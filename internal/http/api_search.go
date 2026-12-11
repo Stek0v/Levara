@@ -264,7 +264,7 @@ func filterScoredByTags(results []pipeline.ScoredResult, tags []string) []pipeli
 // (T5); unknown query_type falls back to CHUNKS.
 //
 // @Summary     Unified search entry point
-// @Description query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
+// @Description query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. PRECISE reranks the top 20 vector candidates with MiniLM. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
 // @Tags        search
 // @Accept      json
 // @Produce     json
@@ -410,7 +410,11 @@ func capabilitiesFromConfig(cfg APIConfig, collection string) router.Capabilitie
 }
 
 func chunksSearch(c *fiber.Ctx, cfg APIConfig, req UnifiedSearchRequest) error {
+	precise := strings.EqualFold(req.QueryType, "PRECISE")
 	if cfg.EmbedEndpoint == "" || cfg.EmbedClient == nil || cfg.Collections == nil {
+		if precise {
+			return c.Status(503).JSON(fiber.Map{"error": "precise search requires vector retrieval"})
+		}
 		return respondSearchItems(c, req, "CHUNKS", []any{})
 	}
 	ctx, cancel := searchRequestContext(c)
@@ -420,7 +424,7 @@ func chunksSearch(c *fiber.Ctx, cfg APIConfig, req UnifiedSearchRequest) error {
 	// req.Rerank is nil and an endpoint is configured, rerank is on by
 	// default; only an explicit "rerank": false disables it.
 	var rerankClient *rerank.Client
-	if rerankWanted(req.Rerank, cfg.RerankEndpoint) {
+	if !precise && rerankWanted(req.Rerank, cfg.RerankEndpoint) {
 		rerankClient = rerank.NewClient(cfg.RerankEndpoint, cfg.RerankModel, 0, cfg.RerankTimeoutMs)
 	}
 
@@ -441,132 +445,212 @@ func chunksSearch(c *fiber.Ctx, cfg APIConfig, req UnifiedSearchRequest) error {
 	// ("Sub-query fan-out").
 	metrics.SearchChunksSubqueryFanout.Observe(float64(len(subQueries) * len(colls)))
 
-	allResults := []fiber.Map{}
-	seen := map[string]bool{}
-	var lastErr error
-	attempts := 0
-	// A.2 (20.04 review): track per-result reranked status. The previous
-	// global wasReranked bool flipped on the first sub-query that managed
-	// a rerank pass and then mislabelled every later result that DIDN'T
-	// go through rerank as `"reranked": true`. Per-result tracking keeps
-	// the contract honest — clients can now trust the field as a per-hit
-	// provenance signal rather than a meta-flag.
-	for _, sq := range subQueries {
-		for _, coll := range colls {
-			var results []pipeline.ScoredResult
-			var err error
-			rerankedThisCall := false
-			if rerankClient != nil && rerankClient.Enabled() {
-				// ACL pre-rerank: overfetch, filter by allowed datasets,
-				// THEN rerank. This guarantees the sidecar never sees text
-				// from datasets the requester is not authorized to read —
-				// critical when RERANK_ENDPOINT points to a third-party
-				// service. Replaces the old sp.SearchByTextWithRerank call,
-				// which leaked forbidden chunks to the reranker (the
-				// response was filtered, but the sidecar already saw them).
-				overfetch := req.TopK * 3
-				if overfetch < 10 {
-					overfetch = 10
+	fetchK := req.TopK
+	if len(req.Tags) > 0 {
+		fetchK *= 3
+	}
+	depths := []int{fetchK}
+	if precise {
+		steps := pipeline.PreciseDepths(len(req.Tags) > 0)
+		depths = steps[:]
+	}
+	globalPrecise := precise && len(colls) > 1
+	// A wider HNSW search can change the ranking, so rebuild the authorized pool each round.
+	for round := 0; ; round++ {
+		fetchK := depths[round]
+		exhausted := true
+		var precisePool pipeline.PrecisePool
+		allResults := []fiber.Map{}
+		seen := map[string]bool{}
+		var lastErr error
+		attempts := 0
+		// A.2 (20.04 review): track per-result reranked status. The previous
+		// global wasReranked bool flipped on the first sub-query that managed
+		// a rerank pass and then mislabelled every later result that DIDN'T
+		// go through rerank as `"reranked": true`. Per-result tracking keeps
+		// the contract honest — clients can now trust the field as a per-hit
+		// provenance signal rather than a meta-flag.
+		for _, sq := range subQueries {
+			for _, coll := range colls {
+				var results []pipeline.ScoredResult
+				var err error
+				rerankedThisCall := false
+				if rerankClient != nil && rerankClient.Enabled() {
+					// ACL pre-rerank: overfetch, filter by allowed datasets,
+					// THEN rerank. This guarantees the sidecar never sees text
+					// from datasets the requester is not authorized to read —
+					// critical when RERANK_ENDPOINT points to a third-party
+					// service. Replaces the old sp.SearchByTextWithRerank call,
+					// which leaked forbidden chunks to the reranker (the
+					// response was filtered, but the sidecar already saw them).
+					overfetch := req.TopK * 3
+					if overfetch < 10 {
+						overfetch = 10
+					}
+					attempts++
+					raw, rerr := sp.SearchByText(ctx, coll, sq, overfetch)
+					if rerr != nil {
+						lastErr = rerr
+						log.Printf("chunksSearch: SearchByText(coll=%s, sq=%q) [rerank path]: %v", coll, sq, rerr)
+						continue
+					}
+					filtered, accessErr := filterScoredSearchDocuments(c, cfg, raw)
+					if accessErr != nil {
+						return accessErr
+					}
+					filtered = filterScoredByTags(filtered, req.Tags)
+					forceRerank := req.Rerank != nil && *req.Rerank
+					rerankedThisCall, results = applyRerankToScored(ctx, cfg, rerankClient, sq, filtered, req.TopK, forceRerank)
+				} else {
+					attempts++
+					results, err = sp.SearchByText(ctx, coll, sq, fetchK)
+					if precise && exhausted {
+						// A short filtered page does not prove exhaustion. Only stop early if
+						// every subquery saw every record in its collection.
+						meta := cfg.Collections.GetMeta(coll)
+						exhausted = meta != nil && len(results) == meta.RecordCount
+					}
+					if !precise {
+						metrics.RerankInvocations.WithLabelValues("disabled").Inc()
+					}
 				}
-				attempts++
-				raw, rerr := sp.SearchByText(ctx, coll, sq, overfetch)
-				if rerr != nil {
-					lastErr = rerr
-					log.Printf("chunksSearch: SearchByText(coll=%s, sq=%q) [rerank path]: %v", coll, sq, rerr)
+				if err != nil {
+					lastErr = err
+					log.Printf("chunksSearch: SearchByText(coll=%s, sq=%q): %v", coll, sq, err)
 					continue
 				}
-				filtered, accessErr := filterScoredSearchDocuments(c, cfg, raw)
-				if accessErr != nil {
-					return accessErr
+				results, err = filterScoredSearchDocuments(c, cfg, filterScoredByTags(results, req.Tags))
+				if err != nil {
+					return err
 				}
-				filtered = filterScoredByTags(filtered, req.Tags)
-				forceRerank := req.Rerank != nil && *req.Rerank
-				rerankedThisCall, results = applyRerankToScored(ctx, cfg, rerankClient, sq, filtered, req.TopK, forceRerank)
-			} else {
-				attempts++
-				fetchK := req.TopK
-				if len(req.Tags) > 0 {
-					fetchK *= 3
+				if globalPrecise {
+					precisePool.Add(filterScoredByTags(results, req.Tags))
+					continue
 				}
-				results, err = sp.SearchByText(ctx, coll, sq, fetchK)
-				metrics.RerankInvocations.WithLabelValues("disabled").Inc()
-			}
-			if err != nil {
-				lastErr = err
-				log.Printf("chunksSearch: SearchByText(coll=%s, sq=%q): %v", coll, sq, err)
-				continue
-			}
-			results, err = filterScoredSearchDocuments(c, cfg, filterScoredByTags(results, req.Tags))
-			if err != nil {
-				return err
-			}
-			for _, r := range results {
-				if seen[r.ID] {
-					continue // dedup across sub-queries
+				for _, r := range results {
+					if seen[r.ID] {
+						continue // dedup across sub-queries
+					}
+					seen[r.ID] = true
+					decision, reason := rerankResponseDecision(req.Rerank, rerankedThisCall)
+					allResults = append(allResults, fiber.Map{
+						"id":              r.ID,
+						"score":           r.Score,
+						"collection":      coll,
+						"metadata":        json.RawMessage(r.Metadata),
+						"reranked":        rerankedThisCall,
+						"rerank_decision": decision,
+						"rerank_reason":   reason,
+					})
 				}
-				seen[r.ID] = true
-				decision, reason := rerankResponseDecision(req.Rerank, rerankedThisCall)
+			}
+		}
+
+		if precise && lastErr != nil {
+			return c.Status(502).JSON(fiber.Map{"error": "precise search vector retrieval failed"})
+		}
+		if globalPrecise {
+			for _, row := range precisePool {
 				allResults = append(allResults, fiber.Map{
-					"id":              r.ID,
-					"score":           r.Score,
-					"collection":      coll,
-					"metadata":        json.RawMessage(r.Metadata),
-					"reranked":        rerankedThisCall,
-					"rerank_decision": decision,
-					"rerank_reason":   reason,
+					"id": row.ID, "collection": row.Collection, "metadata": row.Metadata, "score": row.Score,
 				})
 			}
 		}
-	}
 
-	// Graph-aware reranking: boost results that are graph-neighbors of query entities
-	if cfg.DB != nil && len(allResults) > 1 && globalSearchGraphAllowed(ctx, cfg) {
-		queryEntityNames := extractQueryEntities(ctx, cfg.DB, req.QueryText)
-		if len(queryEntityNames) > 0 {
-			grResults := make([]graphrank.ScoredResult, len(allResults))
-			for i, r := range allResults {
-				score, _ := r["score"].(float32)
-				if score == 0 {
-					if fs, ok := r["fused_score"].(float64); ok {
-						score = float32(fs)
+		// Graph-aware reranking: boost results that are graph-neighbors of query entities
+		if !globalPrecise && cfg.DB != nil && len(allResults) > 1 && globalSearchGraphAllowed(ctx, cfg) {
+			queryEntityNames := extractQueryEntities(ctx, cfg.DB, req.QueryText)
+			if len(queryEntityNames) > 0 {
+				grResults := make([]graphrank.ScoredResult, len(allResults))
+				for i, r := range allResults {
+					score, _ := r["score"].(float32)
+					if score == 0 {
+						if fs, ok := r["fused_score"].(float64); ok {
+							score = float32(fs)
+						}
 					}
+					meta, _ := r["metadata"].(json.RawMessage)
+					grResults[i] = graphrank.ScoredResult{ID: r["id"].(string), Score: score, Metadata: meta}
 				}
-				meta, _ := r["metadata"].(json.RawMessage)
-				grResults[i] = graphrank.ScoredResult{ID: r["id"].(string), Score: score, Metadata: meta}
-			}
-			reranked := graphrank.RerankWithGraph(ctx, cfg.DB, queryEntityNames, grResults, graphrank.DefaultConfig())
-			for i, r := range reranked {
-				allResults[i]["id"] = r.ID
-				allResults[i]["score"] = r.Score
-				allResults[i]["metadata"] = r.Metadata
+				reranked := graphrank.RerankWithGraph(ctx, cfg.DB, queryEntityNames, grResults, graphrank.DefaultConfig())
+				for i, r := range reranked {
+					allResults[i]["id"] = r.ID
+					allResults[i]["score"] = r.Score
+					allResults[i]["metadata"] = r.Metadata
+				}
 			}
 		}
+
+		// RBAC post-filter by allowed datasets
+		if filtered, err := filterSearchDocuments(c, cfg, allResults); err != nil {
+			return err
+		} else {
+			allResults = filtered
+		}
+
+		// Tag-based post-filter
+		allResults = filterByTags(allResults, req.Tags)
+
+		if precise {
+			if !exhausted && len(allResults) < pipeline.PreciseCandidates && round+1 < len(depths) {
+				continue
+			}
+			native := allResults[:min(pipeline.PreciseCandidates, len(allResults))]
+			return respondPreciseChunks(c, ctx, req, native)
+		}
+		if len(allResults) > req.TopK {
+			allResults = allResults[:req.TopK]
+		}
+
+		if attempts > 0 && len(allResults) == 0 && lastErr != nil {
+			log.Printf("chunksSearch: all %d SearchByText attempts failed; last error: %v", attempts, lastErr)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"error":    "search backend unavailable",
+				"detail":   lastErr.Error(),
+				"attempts": attempts,
+			})
+		}
+
+		return respondSearchItems(c, req, "CHUNKS", allResults)
+	}
+}
+
+func respondPreciseChunks(c *fiber.Ctx, ctx context.Context, req UnifiedSearchRequest, rows []fiber.Map) error {
+	candidates := make(pipeline.PrecisePool, 0, len(rows))
+	for _, row := range rows {
+		metadata, ok := row["metadata"].(json.RawMessage)
+		if !ok {
+			metadata, _ = json.Marshal(row["metadata"]) // Community hydration supplies a map.
+		}
+		id, _ := row["id"].(string)
+		candidates = append(candidates, pipeline.ScoredResult{ID: id, Metadata: metadata})
 	}
 
-	// RBAC post-filter by allowed datasets
-	if filtered, err := filterSearchDocuments(c, cfg, allResults); err != nil {
+	ranked := make([]fiber.Map, 0, min(req.TopK, len(rows)))
+	err := withSearchReadFence(ctx, func(fenced context.Context) error {
+		order, err := candidates.Rank(fenced, req.QueryText, req.TopK)
+		if err != nil {
+			return err
+		}
+		for _, hit := range order {
+			row := rows[hit.Index]
+			row["rerank_score"], row["reranked"] = hit.Score, true
+			row["rerank_decision"], row["rerank_reason"] = "forced", "precise_search"
+			ranked = append(ranked, row)
+		}
+		return nil
+	})
+	if err != nil {
+		if ctx.Err() != nil {
+			return fiber.NewError(504, "search deadline exceeded")
+		}
+		if errors.Is(err, pipeline.ErrPreciseUnavailable) {
+			log.Printf("precise search rerank: %v", err)
+			return c.Status(503).JSON(fiber.Map{"error": pipeline.ErrPreciseUnavailable.Error()})
+		}
 		return err
-	} else {
-		allResults = filtered
 	}
-
-	// Tag-based post-filter
-	allResults = filterByTags(allResults, req.Tags)
-
-	if len(allResults) > req.TopK {
-		allResults = allResults[:req.TopK]
-	}
-
-	if attempts > 0 && len(allResults) == 0 && lastErr != nil {
-		log.Printf("chunksSearch: all %d SearchByText attempts failed; last error: %v", attempts, lastErr)
-		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
-			"error":    "search backend unavailable",
-			"detail":   lastErr.Error(),
-			"attempts": attempts,
-		})
-	}
-
-	return respondSearchItems(c, req, "CHUNKS", allResults)
+	return respondSearchItems(c, req, "PRECISE", ranked)
 }
 
 func bm25Search(c *fiber.Ctx, cfg APIConfig, req UnifiedSearchRequest) error {

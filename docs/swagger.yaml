@@ -1,38 +1,10 @@
 basePath: /api/v1
 definitions:
-  http.SearchRequest:
-    properties:
-      collection:
-        description: Filter search to one collection (empty = all)
-        type: string
-      cypher_query:
-        description: Raw Cypher for CYPHER search type
-        type: string
-      domain:
-        description: 'Optional: filter to collections tagged with this domain'
-        type: string
-      query_text:
-        type: string
-      query_type:
-        description: CHUNKS, GRAPH_COMPLETION, etc.
-        type: string
-      rerank:
-        description: 'Optional: rerank results via cross-encoder'
-        type: boolean
-      session_id:
-        description: 'Conversational memory: load prior interactions'
-        type: string
-      tags:
-        description: 'Optional: filter results by metadata tags'
-        items:
-          type: string
-        type: array
-      top_k:
-        type: integer
-    type: object
   http.DatasetDTO:
     properties:
       created_at:
+        type: string
+      github_repo:
         type: string
       id:
         type: string
@@ -42,6 +14,8 @@ definitions:
         type: string
       record_count:
         type: integer
+      total_size:
+        type: integer
       updated_at:
         type: string
     type: object
@@ -50,6 +24,10 @@ definitions:
       chunk_size:
         type: integer
       chunk_strategy:
+        type: string
+      default_collection:
+        description: DefaultCollection is the collection preselected in the chat/search
+          pages ("" = all).
         type: string
       embedding_dimension:
         type: integer
@@ -73,8 +51,59 @@ definitions:
         type: string
       llm_provider:
         type: string
+      locale:
+        type: string
+      theme:
+        type: string
       vector_engine:
         type: string
+    type: object
+  http.UnifiedSearchRequest:
+    properties:
+      collection:
+        description: Filter search to one collection (empty = all)
+        type: string
+      cypher_query:
+        description: Raw Cypher for CYPHER search type
+        type: string
+      domain:
+        description: 'Optional: filter to collections tagged with this domain'
+        type: string
+      include_debug:
+        description: 'Optional: envelope list responses with debug metadata'
+        type: boolean
+      min_score:
+        description: 'Optional: drop hits below this score'
+        type: number
+      query_text:
+        type: string
+      query_type:
+        description: CHUNKS, GRAPH_COMPLETION, etc.
+        type: string
+      rerank:
+        description: |-
+          Rerank is tri-state: nil = use server default (default-on when
+          RerankEndpoint is configured), explicit false = opt out, explicit
+          true = force on. Phase 2 (2026-05-14) flipped the default from
+          opt-in to default-on; clients that previously omitted the flag now
+          get reranked results automatically.
+        type: boolean
+      session_id:
+        description: 'Conversational memory: load prior interactions'
+        type: string
+      strict_grounded:
+        description: 'Optional: abstain if no evidence_ids'
+        type: boolean
+      tags:
+        description: 'Optional: filter results by metadata tags'
+        items:
+          type: string
+        type: array
+      top_k:
+        type: integer
+      verify_results:
+        description: 'Optional: verify metadata JSON and filter malformed rows'
+        type: boolean
     type: object
   http.UserDTO:
     properties:
@@ -93,6 +122,26 @@ definitions:
       updated_at:
         type: string
     type: object
+  runreg.StageEvent:
+    properties:
+      at:
+        type: string
+      chunks_created:
+        type: integer
+      edges_extracted:
+        type: integer
+      elapsed_ms:
+        type: integer
+      entities_extracted:
+        type: integer
+      message:
+        type: string
+      stage:
+        type: string
+      terminal:
+        description: Terminal is true for the synthesized final event on COMPLETED/FAILED.
+        type: boolean
+    type: object
   runreg.Status:
     properties:
       chunks_created:
@@ -103,6 +152,17 @@ definitions:
         type: integer
       entities_extracted:
         type: integer
+      events:
+        description: |-
+          Events is a per-stage transition log (T9). The pipeline appends one
+          entry every time Stage transitions to a new value, plus one terminal
+          entry when Status flips to COMPLETED or FAILED. MCP clients poll
+          cognify_status and read this slice to recover stage history without
+          holding a long-lived SSE connection. Capped to MaxStageEvents to
+          bound memory under runaway producers.
+        items:
+          $ref: '#/definitions/runreg.StageEvent'
+        type: array
       message:
         type: string
       pipeline_run_id:
@@ -123,12 +183,35 @@ info:
   title: Levara API
   version: v1
 paths:
+  /auth/directory/login:
+    post:
+      consumes:
+      - application/json
+      - application/x-www-form-urlencoded
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Directory password login
+      tags:
+      - auth
   /auth/login:
     post:
       consumes:
       - application/json
       - application/x-www-form-urlencoded
-      description: Accepts either form-encoded (Levara Web UI) or JSON body. On
+      description: Accepts either form-encoded (Levara frontend) or JSON body. On
         success returns a 24h HS256 JWT in the response + a secure http-only cookie.
       parameters:
       - description: email + password
@@ -550,6 +633,10 @@ paths:
         name: key
         required: true
         type: string
+      - description: Collection scope; empty selects the default REST collection
+        in: query
+        name: collection
+        type: string
       produces:
       - application/json
       responses:
@@ -566,6 +653,62 @@ paths:
       security:
       - BearerAuth: []
       summary: Fetch a single memory by key
+      tags:
+      - memories
+  /memories/by-id/{id}:
+    delete:
+      parameters:
+      - description: Memory ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: memory not found or inaccessible
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete exactly one memory by ID
+      tags:
+      - memories
+  /memories/stream:
+    get:
+      description: 'Push-based replacement for polling /memories. Emits memory.saved
+        and memory.deleted events for the authenticated owner. Filters: owner_id,
+        type, key_prefix. Keepalive comment every 25s.'
+      parameters:
+      - description: Filter by owner_id (defaults to caller)
+        in: query
+        name: owner_id
+        type: string
+      - description: Filter by memory type
+        in: query
+        name: type
+        type: string
+      - description: Filter to keys starting with this prefix
+        in: query
+        name: key_prefix
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Subscribe to memory mutation events (SSE)
       tags:
       - memories
   /prune/data:
@@ -625,16 +768,17 @@ paths:
       consumes:
       - application/json
       description: query_type selects the strategy. AUTO routes via the adaptive router;
-        explicit values pin a strategy. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES
-        are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION,
-        CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
+        explicit values pin a strategy. PRECISE reranks the top 20 vector candidates
+        with MiniLM. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side;
+        GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL,
+        GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
       parameters:
       - description: Query + options
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/http.SearchRequest'
+          $ref: '#/definitions/http.UnifiedSearchRequest'
       produces:
       - application/json
       responses:
@@ -653,16 +797,17 @@ paths:
       consumes:
       - application/json
       description: query_type selects the strategy. AUTO routes via the adaptive router;
-        explicit values pin a strategy. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES
-        are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION,
-        CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
+        explicit values pin a strategy. PRECISE reranks the top 20 vector candidates
+        with MiniLM. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side;
+        GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL,
+        GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.
       parameters:
       - description: Query + options
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/http.SearchRequest'
+          $ref: '#/definitions/http.UnifiedSearchRequest'
       produces:
       - application/json
       responses:
@@ -697,7 +842,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: Partial settings (omitted fields fall back to env defaults)
+      - description: Partial settings; omitted fields remain unchanged
         in: body
         name: body
         required: true
@@ -712,6 +857,11 @@ paths:
             $ref: '#/definitions/http.SettingsDTO'
         "400":
           description: invalid settings
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: settings persistence failed
           schema:
             additionalProperties: true
             type: object

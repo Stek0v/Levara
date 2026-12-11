@@ -15,6 +15,41 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/auth/directory/login": {
+            "post": {
+                "consumes": [
+                    "application/json",
+                    "application/x-www-form-urlencoded"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Directory password login",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Accepts either form-encoded (Levara frontend) or JSON body. On success returns a 24h HS256 JWT in the response + a secure http-only cookie.",
@@ -626,6 +661,92 @@ const docTemplate = `{
                 }
             }
         },
+        "/memories/by-id/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "memories"
+                ],
+                "summary": "Delete exactly one memory by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Memory ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "memory not found or inaccessible",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/memories/stream": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Push-based replacement for polling /memories. Emits memory.saved and memory.deleted events for the authenticated owner. Filters: owner_id, type, key_prefix. Keepalive comment every 25s.",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "memories"
+                ],
+                "summary": "Subscribe to memory mutation events (SSE)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by owner_id (defaults to caller)",
+                        "name": "owner_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by memory type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter to keys starting with this prefix",
+                        "name": "key_prefix",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/memories/{key}": {
             "get": {
                 "security": [
@@ -647,6 +768,12 @@ const docTemplate = `{
                         "name": "key",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Collection scope; empty selects the default REST collection",
+                        "name": "collection",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -790,7 +917,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.",
+                "description": "query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. PRECISE reranks the top 20 vector candidates with MiniLM. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.",
                 "consumes": [
                     "application/json"
                 ],
@@ -830,7 +957,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.",
+                "description": "query_type selects the strategy. AUTO routes via the adaptive router; explicit values pin a strategy. PRECISE reranks the top 20 vector candidates with MiniLM. CHUNKS/HYBRID/BM25/TEMPORAL/RAG_COMPLETION/SUMMARIES are vector-side; GRAPH_COMPLETION, CYPHER, NATURAL_LANGUAGE, TRIPLET_COMPLETION, CODE, COMMUNITY_LOCAL/GLOBAL, GRAPH_COMPLETION_CONTEXT_EXTENSION/COT are graph-side.",
                 "consumes": [
                     "application/json"
                 ],
@@ -905,7 +1032,7 @@ const docTemplate = `{
                 "summary": "Update user settings",
                 "parameters": [
                     {
-                        "description": "Partial settings (omitted fields fall back to env defaults)",
+                        "description": "Partial settings; omitted fields remain unchanged",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -923,6 +1050,13 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "invalid settings",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "settings persistence failed",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
@@ -1107,52 +1241,13 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "http.UnifiedSearchRequest": {
-            "type": "object",
-            "properties": {
-                "collection": {
-                    "description": "Filter search to one collection (empty = all)",
-                    "type": "string"
-                },
-                "cypher_query": {
-                    "description": "Raw Cypher for CYPHER search type",
-                    "type": "string"
-                },
-                "domain": {
-                    "description": "Optional: filter to collections tagged with this domain",
-                    "type": "string"
-                },
-                "query_text": {
-                    "type": "string"
-                },
-                "query_type": {
-                    "description": "CHUNKS, GRAPH_COMPLETION, etc.",
-                    "type": "string"
-                },
-                "rerank": {
-                    "description": "Optional: rerank results via cross-encoder",
-                    "type": "boolean"
-                },
-                "session_id": {
-                    "description": "Conversational memory: load prior interactions",
-                    "type": "string"
-                },
-                "tags": {
-                    "description": "Optional: filter results by metadata tags",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "top_k": {
-                    "type": "integer"
-                }
-            }
-        },
         "http.DatasetDTO": {
             "type": "object",
             "properties": {
                 "created_at": {
+                    "type": "string"
+                },
+                "github_repo": {
                     "type": "string"
                 },
                 "id": {
@@ -1167,6 +1262,9 @@ const docTemplate = `{
                 "record_count": {
                     "type": "integer"
                 },
+                "total_size": {
+                    "type": "integer"
+                },
                 "updated_at": {
                     "type": "string"
                 }
@@ -1179,6 +1277,10 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "chunk_strategy": {
+                    "type": "string"
+                },
+                "default_collection": {
+                    "description": "DefaultCollection is the collection preselected in the chat/search pages (\"\" = all).",
                     "type": "string"
                 },
                 "embedding_dimension": {
@@ -1214,8 +1316,72 @@ const docTemplate = `{
                 "llm_provider": {
                     "type": "string"
                 },
+                "locale": {
+                    "type": "string"
+                },
+                "theme": {
+                    "type": "string"
+                },
                 "vector_engine": {
                     "type": "string"
+                }
+            }
+        },
+        "http.UnifiedSearchRequest": {
+            "type": "object",
+            "properties": {
+                "collection": {
+                    "description": "Filter search to one collection (empty = all)",
+                    "type": "string"
+                },
+                "cypher_query": {
+                    "description": "Raw Cypher for CYPHER search type",
+                    "type": "string"
+                },
+                "domain": {
+                    "description": "Optional: filter to collections tagged with this domain",
+                    "type": "string"
+                },
+                "include_debug": {
+                    "description": "Optional: envelope list responses with debug metadata",
+                    "type": "boolean"
+                },
+                "min_score": {
+                    "description": "Optional: drop hits below this score",
+                    "type": "number"
+                },
+                "query_text": {
+                    "type": "string"
+                },
+                "query_type": {
+                    "description": "CHUNKS, GRAPH_COMPLETION, etc.",
+                    "type": "string"
+                },
+                "rerank": {
+                    "description": "Rerank is tri-state: nil = use server default (default-on when\nRerankEndpoint is configured), explicit false = opt out, explicit\ntrue = force on. Phase 2 (2026-05-14) flipped the default from\nopt-in to default-on; clients that previously omitted the flag now\nget reranked results automatically.",
+                    "type": "boolean"
+                },
+                "session_id": {
+                    "description": "Conversational memory: load prior interactions",
+                    "type": "string"
+                },
+                "strict_grounded": {
+                    "description": "Optional: abstain if no evidence_ids",
+                    "type": "boolean"
+                },
+                "tags": {
+                    "description": "Optional: filter results by metadata tags",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "top_k": {
+                    "type": "integer"
+                },
+                "verify_results": {
+                    "description": "Optional: verify metadata JSON and filter malformed rows",
+                    "type": "boolean"
                 }
             }
         },
@@ -1245,6 +1411,36 @@ const docTemplate = `{
                 }
             }
         },
+        "runreg.StageEvent": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "chunks_created": {
+                    "type": "integer"
+                },
+                "edges_extracted": {
+                    "type": "integer"
+                },
+                "elapsed_ms": {
+                    "type": "integer"
+                },
+                "entities_extracted": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "stage": {
+                    "type": "string"
+                },
+                "terminal": {
+                    "description": "Terminal is true for the synthesized final event on COMPLETED/FAILED.",
+                    "type": "boolean"
+                }
+            }
+        },
         "runreg.Status": {
             "type": "object",
             "properties": {
@@ -1259,6 +1455,13 @@ const docTemplate = `{
                 },
                 "entities_extracted": {
                     "type": "integer"
+                },
+                "events": {
+                    "description": "Events is a per-stage transition log (T9). The pipeline appends one\nentry every time Stage transitions to a new value, plus one terminal\nentry when Status flips to COMPLETED or FAILED. MCP clients poll\ncognify_status and read this slice to recover stage history without\nholding a long-lived SSE connection. Capped to MaxStageEvents to\nbound memory under runaway producers.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/runreg.StageEvent"
+                    }
                 },
                 "message": {
                     "type": "string"

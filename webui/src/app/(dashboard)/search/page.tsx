@@ -13,6 +13,7 @@ import { Search as SearchIcon, Star } from 'lucide-react'
 const SEARCH_MODES = [
   { value: 'AUTO', label: 'Auto', description: 'Smart routing' },
   { value: 'CHUNKS', label: 'Dense', description: 'Semantic similarity' },
+  { value: 'PRECISE', label: 'Precise', description: 'MiniLM reranks the top 20 semantic matches' },
   { value: 'CHUNKS_LEXICAL', label: 'Sparse (BM25)', description: 'Keyword matching' },
   { value: 'HYBRID', label: 'Hybrid', description: 'Dense + BM25 + RRF' },
   { value: 'RAG_COMPLETION', label: 'RAG', description: 'AI-generated answer' },

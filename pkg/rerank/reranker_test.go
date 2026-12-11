@@ -20,7 +20,7 @@ func TestRerank_Success(t *testing.T) {
 		results := make([]rerankResultItem, len(req.Documents))
 		for i := range req.Documents {
 			score := float64(len(req.Documents)-i) / float64(len(req.Documents))
-			results[i] = rerankResultItem{Index: i, RelevanceScore: &score}
+			results[i] = rerankResultItem{Index: new(i), RelevanceScore: &score}
 		}
 		json.NewEncoder(w).Encode(rerankResponse{Results: results})
 	}))
@@ -114,7 +114,7 @@ func TestRerank_SingleDocument(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		score := 0.99
 		json.NewEncoder(w).Encode(rerankResponse{
-			Results: []rerankResultItem{{Index: 0, RelevanceScore: &score}},
+			Results: []rerankResultItem{{Index: new(0), RelevanceScore: &score}},
 		})
 	}))
 	defer server.Close()
@@ -137,8 +137,8 @@ func TestRerank_CohereFormat(t *testing.T) {
 		s1, s2 := 0.95, 0.30
 		json.NewEncoder(w).Encode(rerankResponse{
 			Results: []rerankResultItem{
-				{Index: 0, RelevanceScore: &s1},
-				{Index: 1, RelevanceScore: &s2},
+				{Index: new(0), RelevanceScore: &s1},
+				{Index: new(1), RelevanceScore: &s2},
 			},
 		})
 	}))
@@ -160,8 +160,8 @@ func TestRerank_AlternativeScoreField(t *testing.T) {
 		s1, s2 := 0.90, 0.10
 		json.NewEncoder(w).Encode(rerankResponse{
 			Results: []rerankResultItem{
-				{Index: 0, Score: &s1},
-				{Index: 1, Score: &s2},
+				{Index: new(0), Score: &s1},
+				{Index: new(1), Score: &s2},
 			},
 		})
 	}))
@@ -190,6 +190,49 @@ func TestRerank_MalformedJSON(t *testing.T) {
 	}
 }
 
+func TestRerankAllRequiresCompleteScores(t *testing.T) {
+	for name, payload := range map[string]string{
+		"missing":       `{"results":[]}`,
+		"duplicate":     `{"results":[{"index":0,"score":1},{"index":0,"score":2}]}`,
+		"outside":       `{"results":[{"index":0,"score":1},{"index":2,"score":2}]}`,
+		"missing index": `{"results":[{"score":1},{"index":1,"score":2}]}`,
+		"missing score": `{"results":[{"index":0},{"index":1,"score":2}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(payload))
+			}))
+			defer server.Close()
+			c := NewClient(server.URL, "model", 1, 1000)
+			if _, err := c.RerankAll(context.Background(), "query", []string{"a", "b"}); err == nil {
+				t.Fatal("invalid complete ranking accepted")
+			}
+		})
+	}
+}
+
+func TestPreciseRejectsRedirectAndDifferentModel(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("redirect forwarded the query and candidates")
+	}))
+	defer target.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirect" {
+			http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
+			return
+		}
+		index, score := 0, 1.0
+		json.NewEncoder(w).Encode(rerankResponse{Model: "other", Results: []rerankResultItem{{Index: &index, Score: &score}}})
+	}))
+	defer srv.Close()
+	for _, path := range []string{"/redirect", "/wrong-model"} {
+		t.Setenv("PRECISE_RERANK_ENDPOINT", srv.URL+path)
+		if _, err := NewPreciseClient().RerankAll(context.Background(), "query", []string{"private"}); err == nil {
+			t.Fatalf("accepted %s", path)
+		}
+	}
+}
+
 func TestRerank_TopNRespected(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req rerankRequest
@@ -200,8 +243,8 @@ func TestRerank_TopNRespected(t *testing.T) {
 		s1, s2 := 0.9, 0.5
 		json.NewEncoder(w).Encode(rerankResponse{
 			Results: []rerankResultItem{
-				{Index: 0, RelevanceScore: &s1},
-				{Index: 2, RelevanceScore: &s2},
+				{Index: new(0), RelevanceScore: &s1},
+				{Index: new(2), RelevanceScore: &s2},
 			},
 		})
 	}))
