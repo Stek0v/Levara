@@ -11,6 +11,7 @@ MCP `search` — `search_type`. Для векторного API существу
 |---|---|---|---|
 | `CHUNKS_LEXICAL` / `BM25` | Идентификатор, имя, точный термин | Заполненный lexical index | REST и MCP |
 | `CHUNKS` | Семантически похожие фрагменты | Совместимые embeddings и vectors | REST и MCP |
+| `PRECISE` | Прямой ответ выше в выдаче | Векторный индекс и отдельный сервер MiniLM | REST и MCP |
 | `HYBRID` / `WEIGHTED_HYBRID` | Совместить lexical и semantic signals | Оба индекса; fusion scores | REST и MCP |
 | `SUMMARIES` | Найти summary chunks | Проиндексированные summaries | REST |
 | `TEMPORAL` | Поиск с временным контекстом | Релевантные временные metadata/graph и поддерживаемый backend | REST |
@@ -70,6 +71,20 @@ search(search_query="who maintains payments", collection="demo",
 PARENT_CHILD возвращает parent metadata, поэтому room/tags проверяются у parents до ограничения выдачи; children могут не содержать эти поля. Parents выбираются по точным IDs, сортируются по лучшему child score; отсутствующие и недоступные parents не занимают result budget.
 
 Admin-only `/api/v1/search/dual` проверяет embedding contract каждой collection через native query pipeline. Одинаковая dimension не позволяет объединять разные encoders. Query alias, общий client/QoS и request deadline сохраняются; поиск collections идёт последовательно в пределах общего deadline.
+
+## Точный поиск с MiniLM
+
+Запустите [локальный MiniLM](../deploy/rerank/README.md) и выберите **Precise** в WebUI. В REST укажите тип поиска в теле запроса.
+
+```json
+{"collection":"demo","query_text":"Как восстановить доступ к аккаунту?","query_type":"PRECISE","top_k":5}
+```
+
+В MCP укажите `search_type="PRECISE"`. Сервер собирает до 20 доступных фрагментов. Если проверку источников и фильтров прошло меньше 20, поиск расширяется до 80, 160 и затем 320 соседей на подзапрос и коллекцию. Начальная глубина равна 20, при фильтре метаданных — 60. В MCP по умолчанию также удаляются почти одинаковые тексты. Для сравнения с WebUI можно передать `dedup: false`.
+
+Для пула до 10 фрагментов MiniLM один раз оценивает каждую пару «вопрос + фрагмент» с лимитом 512 токенов. Для большего пула он сначала оценивает все пары с лимитом 128 токенов. Если хотя бы одна пара длиннее, модель повторно оценивает лучшие 10 с лимитом 512. Остальные фрагменты следуют в порядке первого прохода. `top_k` ограничивает число результатов после сортировки. `rerank_score` штатного MiniLM показывает место внутри одного ответа. Первый результат получает балл, равный размеру пула, последний — 1.
+
+По умолчанию Levara вызывает `http://127.0.0.1:9103/rerank`. Адрес задаёт `PRECISE_RERANK_ENDPOINT`. Для запуска в контейнере передайте эту переменную процессу Levara и укажите адрес MiniLM, доступный из его сетевого пространства. При недоступности MiniLM точный поиск возвращает ошибку.
 
 ## 5. Rerank: defaults, бюджет и fallback
 

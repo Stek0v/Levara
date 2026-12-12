@@ -155,7 +155,7 @@ func TestMCPSearchStrategyTransportParity(t *testing.T) {
 					}
 					properties := descriptor.InputSchema["properties"].(map[string]any)
 					description := properties["search_type"].(map[string]any)["description"].(string)
-					if !strings.Contains(description, "BM25") || !strings.Contains(description, "rejected") {
+					if !strings.Contains(description, "BM25") || !strings.Contains(description, "PRECISE") || !strings.Contains(description, "rejected") {
 						t.Fatalf("strategy description=%q", description)
 					}
 					for _, mode := range properties["mode"].(map[string]any)["enum"].([]any) {
@@ -207,6 +207,45 @@ func TestMCPSearchStrategyTransportParity(t *testing.T) {
 							}
 						})
 					}
+					t.Run("PRECISE-authorized-candidates", func(t *testing.T) {
+						var calls atomic.Int32
+						minilm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+							calls.Add(1)
+							var input struct{ Documents []string }
+							if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.Documents) != 1 || input.Documents[0] != "allowed" {
+								t.Errorf("MiniLM received %v: %v", input.Documents, err)
+							}
+							fmt.Fprint(w, `{"results":[{"index":0,"relevance_score":-1}]}`)
+						}))
+						defer minilm.Close()
+						t.Setenv("PRECISE_RERANK_ENDPOINT", minilm.URL)
+						result := call(map[string]any{"search_query": "summary of project", "collection": "docs", "search_type": "PRECISE"})
+						if result.IsError || result.StructuredContent == nil {
+							t.Fatalf("precise search failed: %+v", result)
+						}
+						if err := validateMCPStructuredOutputSchema(descriptor.OutputSchema, result.StructuredContent, "$"); err != nil {
+							t.Fatal(err)
+						}
+						body := result.StructuredContent.(map[string]any)
+						hits := body["results"].([]any)
+						if calls.Load() != 1 || body["search_type"] != "PRECISE" || body["reranked"] != true || len(hits) != 1 || hits[0].(map[string]any)["id"] != "allowed" {
+							t.Fatalf("precise MCP hits=%v calls=%d", body, calls.Load())
+						}
+						app.Post("/search/text", TenantMiddleware(AccessConfig{DB: db}), searchHandler(h.cfg))
+						req := httptest.NewRequest("POST", "/search/text", strings.NewReader(`{"query_type":"PRECISE","collection":"docs","query_text":"summary of project"}`))
+						req.Header.Set("Authorization", "Bearer "+createJWT("alice", "alice@example.test", h.cfg.JWTSecret))
+						req.Header.Set("Content-Type", "application/json")
+						req.Header.Set("X-Tenant-Id", "t")
+						resp, err := app.Test(req, -1)
+						if err != nil {
+							t.Fatal(err)
+						}
+						defer resp.Body.Close()
+						var restHits []map[string]any
+						if err := json.NewDecoder(resp.Body).Decode(&restHits); err != nil || resp.StatusCode != 200 || len(restHits) != 1 || restHits[0]["id"] != "allowed" || calls.Load() != 2 {
+							t.Fatalf("precise REST status=%d hits=%v calls=%d err=%v", resp.StatusCode, restHits, calls.Load(), err)
+						}
+					})
 					t.Run("AUTO-without-embedding-client", func(t *testing.T) {
 						client := h.cfg.EmbedClient
 						h.cfg.EmbedClient = nil

@@ -59,11 +59,13 @@ func arrayOfObjectsProp(itemSchema map[string]any, desc string) map[string]any {
 // / recall_memory / recall_chat.
 func searchResultItemSchema() map[string]any {
 	return objectSchema(map[string]any{
-		"id":         stringProp("Stable result ID."),
-		"score":      numberProp("Fused / rerank score — higher is better."),
-		"text":       stringProp("Snippet of chunk text or entity name."),
-		"collection": stringProp("Source collection."),
-		"metadata":   stringProp("Serialized chunk or entity metadata (room, tags, dataset_id, ...)."),
+		"id":           stringProp("Stable result ID."),
+		"score":        numberProp("Retrieval score. PRECISE preserves the score from the first retrieval stage."),
+		"rerank_score": numberProp("Within-request reranker score in PRECISE. The bundled MiniLM returns the pool size for the first hit and 1 for the last."),
+		"reranked":     booleanProp("Whether this hit was scored by the reranker."),
+		"text":         stringProp("Snippet of chunk text or entity name."),
+		"collection":   stringProp("Source collection."),
+		"metadata":     stringProp("Serialized chunk or entity metadata (room, tags, dataset_id, ...)."),
 	})
 }
 

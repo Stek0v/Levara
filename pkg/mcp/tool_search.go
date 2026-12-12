@@ -14,11 +14,13 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/stek0v/levara/pipeline"
 	"github.com/stek0v/levara/pkg/bm25"
 	"github.com/stek0v/levara/pkg/embed"
+	"github.com/stek0v/levara/pkg/graph"
 	"github.com/stek0v/levara/pkg/graphrank"
 	"github.com/stek0v/levara/pkg/router"
 )
@@ -26,8 +28,10 @@ import (
 // SearchAccess is supplied by the authenticated transport. Missing callbacks
 // retain the legacy dataset policy for independent pipeline clients.
 type SearchAccess struct {
-	Filter      func(context.Context, []pipeline.ScoredResult) ([]pipeline.ScoredResult, error)
-	GlobalGraph bool
+	Filter          func(context.Context, []pipeline.ScoredResult) ([]pipeline.ScoredResult, error)
+	ReadFence       func(context.Context, func(context.Context) error) error
+	GlobalGraph     bool
+	WorkspaceScoped bool
 }
 type searchAccessKey struct{}
 
@@ -71,9 +75,9 @@ func extractQueryEntitiesForSearch(ctx context.Context, deps Deps, query string)
 	var args []any
 	for i, w := range words {
 		cleaned := strings.TrimFunc(w, func(r rune) bool {
-			return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 		})
-		if len(cleaned) > 2 {
+		if len([]rune(cleaned)) > 2 {
 			conditions = append(conditions, fmt.Sprintf("LOWER(name) LIKE $%d", i+1))
 			args = append(args, "%"+cleaned+"%")
 		}
@@ -135,6 +139,9 @@ func parseSearchArgs(args map[string]any) searchArgs {
 		out.searchType = strings.ToUpper(strings.TrimSpace(st))
 	}
 	if tk, ok := numericArg(args["top_k"]); ok && tk > 0 {
+		if out.searchType == "PRECISE" {
+			tk = min(max(tk, 1), pipeline.PreciseCandidates)
+		}
 		out.topK = int(tk)
 	}
 	out.collection, _ = args["collection"].(string)
@@ -247,7 +254,7 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 		a.searchType = "CHUNKS_LEXICAL"
 	}
 	switch a.searchType {
-	case "AUTO", "FEELING_LUCKY", "CHUNKS", "BASIC", "CHUNKS_LEXICAL", "HYBRID", "WEIGHTED_HYBRID", "PARENT_CHILD", "MULTI_QUERY", "RERANK", "GRAPH_RERANK":
+	case "AUTO", "FEELING_LUCKY", "CHUNKS", "BASIC", "CHUNKS_LEXICAL", "HYBRID", "WEIGHTED_HYBRID", "PARENT_CHILD", "MULTI_QUERY", "RERANK", "GRAPH_RERANK", "PRECISE":
 	default:
 		return toolError("unsupported search_type: " + a.searchType)
 	}
@@ -292,6 +299,13 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 		a.searchType = d.SearchType
 	}
 
+	precise := a.searchType == "PRECISE"
+	if precise {
+		if a.doParentChild || a.doGraphRerank || a.doMultiQuery {
+			return toolError("PRECISE cannot be combined with parent_child, graph_rerank or multi_query")
+		}
+		a.doRerank = false // PRECISE has its own endpoint and ranks once across collections.
+	}
 	applyTypeFlags(a.searchType, &a)
 	if access, ok := ctx.Value(searchAccessKey{}).(SearchAccess); ok && !access.GlobalGraph {
 		a.doGraphRerank = false
@@ -307,6 +321,9 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 		a.doRerank = false
 	}
 	if searchNeedsVector(a) && sp == nil {
+		if precise {
+			return toolError("precise search requires vector retrieval")
+		}
 		return ToolResult{Content: []Content{{
 			Type: "text",
 			Text: "No results (embedding service not configured)",
@@ -317,7 +334,7 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 	// degraded feature flags, without changing retrieval or ACL fences.
 	effectiveType := a.searchType
 	switch {
-	case isLexicalSearchType(a.searchType), isHybridSearchType(a.searchType):
+	case precise, isLexicalSearchType(a.searchType), isHybridSearchType(a.searchType):
 	case a.doParentChild:
 		effectiveType = "PARENT_CHILD"
 	case a.doMultiQuery && deps.LLMProvider() != nil:
@@ -344,7 +361,7 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 	hasMetaFilter := a.roomFilter != "" || len(a.tagFilters) > 0
 	fetchK := a.topK
 	if hasMetaFilter {
-		fetchK = a.topK * searchMetaOverfetchFactor
+		fetchK *= searchMetaOverfetchFactor
 	}
 	allowedDatasetIDs := deps.AllowedDatasetIDs(ctx)
 	if access, ok := ctx.Value(searchAccessKey{}).(SearchAccess); ok && access.Filter != nil {
@@ -362,51 +379,99 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 	}
 
 	var results []map[string]any
+	var precisePool pipeline.PrecisePool
 	wasReranked := false
 
-	for _, coll := range colls {
-		res, reranked, err := runSearchStrategy(ctx, deps, sp, coll, a.query, fetchK, a, allowedDatasetIDs, hybridFallback)
-		if ctxErr := ctx.Err(); ctxErr != nil {
+	if precise {
+		var err error
+		precisePool, err = collectPreciseCandidates(ctx, deps, sp, colls, a, allowedDatasetIDs)
+		if ctx.Err() != nil {
 			return toolError("search canceled")
 		}
+		if errors.Is(err, errPreciseVectorRetrieval) {
+			return toolError("precise search vector retrieval failed")
+		}
 		if err != nil {
 			return toolError("search authorization unavailable")
 		}
-		res, err = filterSearchAccess(ctx, res, allowedDatasetIDs)
-		if err != nil {
-			return toolError("search authorization unavailable")
-		}
-		if reranked {
-			wasReranked = true
-		}
-
-		res = filterSearchMetadata(res, a)
-		if a.doDedup && len(res) > 1 {
-			res = pipeline.DeduplicateResults(res, searchDedupThreshold)
-		}
-
-		for _, r := range res {
-			if !searchMetadataAllowed(r.Metadata, allowedDatasetIDs) {
-				continue
+	} else {
+		for _, coll := range colls {
+			res, reranked, err := runSearchStrategy(ctx, deps, sp, coll, a.query, fetchK, a, allowedDatasetIDs, hybridFallback)
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return toolError("search canceled")
 			}
-			if hasMetaFilter && !ChunkMetaMatches(r.Metadata, a.roomFilter, a.tagFilters) {
-				continue
+			if err != nil {
+				return toolError("search authorization unavailable")
 			}
-			results = append(results, map[string]any{
-				"id":         r.ID,
-				"score":      r.Score,
-				"collection": coll,
-				"metadata":   string(r.Metadata),
-			})
+			res, err = filterSearchAccess(ctx, res, allowedDatasetIDs)
+			if err != nil {
+				return toolError("search authorization unavailable")
+			}
+			if reranked {
+				wasReranked = true
+			}
+
+			res = filterSearchMetadata(res, a)
+			if a.doDedup && len(res) > 1 {
+				res = pipeline.DeduplicateResults(res, searchDedupThreshold)
+			}
+
+			for _, r := range res {
+				if !searchMetadataAllowed(r.Metadata, allowedDatasetIDs) {
+					continue
+				}
+				if hasMetaFilter && !ChunkMetaMatches(r.Metadata, a.roomFilter, a.tagFilters) {
+					continue
+				}
+				results = append(results, map[string]any{
+					"id":         r.ID,
+					"score":      r.Score,
+					"collection": coll,
+					"metadata":   string(r.Metadata),
+				})
+				if len(results) >= a.topK {
+					break
+				}
+			}
 			if len(results) >= a.topK {
 				break
 			}
 		}
-		if len(results) >= a.topK {
-			break
-		}
+
 	}
 
+	if precise && len(precisePool) > 0 {
+		rank := func(ctx context.Context) error {
+			hits, err := precisePool.Rank(ctx, a.query, a.topK)
+			if err != nil {
+				return err
+			}
+			for _, hit := range hits {
+				row := precisePool[hit.Index]
+				results = append(results, map[string]any{
+					"id": row.ID, "collection": row.Collection, "metadata": string(row.Metadata),
+					"score": row.Score, "rerank_score": hit.Score, "reranked": true,
+				})
+			}
+			return nil
+		}
+		var err error
+		if access, ok := ctx.Value(searchAccessKey{}).(SearchAccess); ok && access.ReadFence != nil {
+			err = access.ReadFence(ctx, rank)
+		} else {
+			err = rank(ctx)
+		}
+		if err != nil {
+			if ctx.Err() != nil {
+				return toolError("search canceled")
+			}
+			if errors.Is(err, pipeline.ErrPreciseUnavailable) {
+				return toolError(pipeline.ErrPreciseUnavailable.Error())
+			}
+			return toolError("search authorization unavailable")
+		}
+		wasReranked = true
+	}
 	response := map[string]any{
 		"search_type": effectiveType,
 		"reranked":    wasReranked,
@@ -440,6 +505,64 @@ func ToolSearch(ctx context.Context, deps Deps, args map[string]any) ToolResult 
 	}
 
 	return jsonResult(response)
+}
+
+// A wider approximate search can replace earlier neighbors. Rebuild the pool
+// at each depth, preserving first-seen subquery order for a single collection.
+func collectPreciseCandidates(ctx context.Context, deps Deps, sp SearchPipeline, colls []string, a searchArgs, allowedDatasets []string) (pipeline.PrecisePool, error) {
+	queries := graph.DecomposeQuery(a.query)
+	if len(queries) <= 1 {
+		queries = []string{a.query}
+	}
+	var pool pipeline.PrecisePool
+	for _, depth := range pipeline.PreciseDepths(a.roomFilter != "" || len(a.tagFilters) > 0) {
+		pool = nil
+		exhausted := true
+		for _, coll := range colls {
+			meta := deps.CollectionMeta(coll)
+			if meta.Name != coll || meta.Records > depth {
+				exhausted = false
+			}
+			var rows []pipeline.ScoredResult
+			byID := make(map[string]int)
+			for _, q := range queries {
+				res, _, err := runSearchStrategy(ctx, deps, sp, coll, q, depth, a, allowedDatasets, false)
+				if err != nil {
+					return nil, err
+				}
+				res, err = filterSearchAccess(ctx, res, allowedDatasets)
+				if err != nil {
+					return nil, err
+				}
+				for _, hit := range filterSearchMetadata(res, a) {
+					hit.Collection = coll
+					if i, ok := byID[hit.ID]; ok {
+						if len(colls) > 1 && hit.Score > rows[i].Score {
+							rows[i] = hit
+						}
+						continue
+					}
+					byID[hit.ID] = len(rows)
+					rows = append(rows, hit)
+				}
+			}
+			if a.doDedup {
+				rows = pipeline.DeduplicateResults(rows, searchDedupThreshold)
+			}
+			if len(colls) == 1 {
+				if access, ok := ctx.Value(searchAccessKey{}).(SearchAccess); ok && access.GlobalGraph && !access.WorkspaceScoped && len(rows) > 1 {
+					rows = searchGraphOrder(ctx, deps, coll, a.query, rows)
+				}
+				pool = rows[:min(pipeline.PreciseCandidates, len(rows))]
+			} else {
+				pool.Add(rows)
+			}
+		}
+		if len(pool) == pipeline.PreciseCandidates || exhausted {
+			break
+		}
+	}
+	return pool, ctx.Err()
 }
 
 func recordSearchInteraction(ctx context.Context, deps Deps, args map[string]any, a searchArgs, results []map[string]any) string {
@@ -511,6 +634,8 @@ func searchMetadataDatasetID(metadata json.RawMessage) string {
 	projectID, _ := m["project_id"].(string)
 	return projectID
 }
+
+var errPreciseVectorRetrieval = errors.New("precise vector retrieval failed")
 
 func terminalSearchError(ctx context.Context, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
@@ -625,30 +750,40 @@ func runSearchStrategy(ctx context.Context, deps Deps, sp SearchPipeline, coll, 
 		if err != nil || len(res) == 0 {
 			return res, false, nil
 		}
-		// Convert to graphrank.ScoredResult, rerank, convert back.
-		grRes := make([]graphrank.ScoredResult, len(res))
-		for i, r := range res {
-			grRes[i] = graphrank.ScoredResult{ID: r.ID, Score: r.Score, Metadata: r.Metadata}
-		}
-		queryEntities := extractQueryEntitiesForSearch(ctx, deps, query)
-		grReranked := graphrank.RerankWithGraph(ctx, deps.DB(), queryEntities, grRes, graphrank.DefaultConfig())
-		for i, r := range grReranked {
-			if i >= len(res) {
-				break
-			}
-			res[i] = pipeline.ScoredResult{Collection: coll, ID: r.ID, Score: r.Score, Metadata: r.Metadata}
-		}
-		return res, false, nil
+		return searchGraphOrder(ctx, deps, coll, query, res), false, nil
 	default:
 		res, err := sp.SearchByText(ctx, coll, query, fetchK)
 		if terminal := terminalSearchError(ctx, err); terminal != nil {
 			return nil, false, terminal
 		}
 		if err != nil {
+			if a.searchType == "PRECISE" {
+				return nil, false, fmt.Errorf("%w: %w", errPreciseVectorRetrieval, err)
+			}
 			return nil, false, nil
 		}
 		return res, false, nil
 	}
+}
+
+func searchGraphOrder(ctx context.Context, deps Deps, coll, query string, res []pipeline.ScoredResult) []pipeline.ScoredResult {
+	queryEntities := extractQueryEntitiesForSearch(ctx, deps, query)
+	if len(queryEntities) == 0 {
+		return res
+	}
+	// Convert to graphrank.ScoredResult, rerank, convert back.
+	grRes := make([]graphrank.ScoredResult, len(res))
+	for i, r := range res {
+		grRes[i] = graphrank.ScoredResult{ID: r.ID, Score: r.Score, Metadata: r.Metadata}
+	}
+	grReranked := graphrank.RerankWithGraph(ctx, deps.DB(), queryEntities, grRes, graphrank.DefaultConfig())
+	for i, r := range grReranked {
+		if i >= len(res) {
+			break
+		}
+		res[i] = pipeline.ScoredResult{Collection: coll, ID: r.ID, Score: r.Score, Metadata: r.Metadata}
+	}
+	return res
 }
 
 func filterSearchMetadata(results []pipeline.ScoredResult, a searchArgs) []pipeline.ScoredResult {
