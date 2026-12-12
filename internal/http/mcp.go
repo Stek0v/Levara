@@ -56,14 +56,8 @@ const mcpUserIDKey = mcp.UserIDKey
 const mcpAPIKeyPermissionsKey mcp.ContextKey = "mcp_api_key_permissions"
 const mcpTraceIDKey mcp.ContextKey = "mcp_trace_id"
 
-// configuredMCPToolDescriptors lives in mcp_toolset.go: it applies the
-// effective-toolset resolution (explicit env > personal profile > full).
-
-// RegisterMCPAPI registers both MCP transport eras.
-// POST /mcp — JSON-RPC requests + notifications
-// GET  /mcp — SSE stream for server-initiated messages
-// DELETE /mcp — terminate session
-// POST /mcp/2026-07-28 — stateless current Streamable HTTP transport
+// RegisterMCPAPI shares legacy sessions between /mcp and the optional /mcp-light on this
+// server. Only /mcp has a stateless, versioned endpoint.
 func RegisterMCPAPI(app fiber.Router, cfg APIConfig) {
 	store := mcp.NewSessionStore()
 	store.OnCountChange = func(n int) {
@@ -76,6 +70,15 @@ func RegisterMCPAPI(app fiber.Router, cfg APIConfig) {
 	app.Post("/mcp", handler.handleRPC)
 	app.Get("/mcp", handler.handleSSEStream)
 	app.Delete("/mcp", handler.handleDeleteSession)
+
+	// Opt in at startup because memory can expose more tools than core or ops.
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("LEVARA_MCP_LIGHT")), "true") {
+		light := &mcpHandler{cfg: cfg, sessions: store, pinnedToolset: "memory"}
+		app.Post("/mcp-light", light.handleRPC)
+		app.Get("/mcp-light", light.handleSSEStream)
+		app.Delete("/mcp-light", light.handleDeleteSession)
+	}
+
 	app.Post(latestMCPPath, handler.handleLatestRPC)
 	app.Get(latestMCPPath, methodNotAllowed)
 	app.Delete(latestMCPPath, methodNotAllowed)
@@ -96,8 +99,17 @@ func NewMCPDeps(cfg APIConfig) mcp.Deps {
 type mcpSession = mcp.Session
 
 type mcpHandler struct {
-	cfg      APIConfig
-	sessions *mcp.SessionStore
+	cfg           APIConfig
+	sessions      *mcp.SessionStore
+	pinnedToolset string
+}
+
+// The endpoint chooses the toolset, even when the session originated elsewhere.
+func (h *mcpHandler) toolset() string {
+	if h.pinnedToolset != "" {
+		return h.pinnedToolset
+	}
+	return effectiveMCPToolsetName()
 }
 
 // DB implements mcp.Deps: exposes the shared *sql.DB to tool functions
@@ -826,6 +838,7 @@ func (h *mcpHandler) handleRPC(c *fiber.Ctx) error {
 			}
 		}
 		c.Set("Mcp-Session-Id", sid)
+		toolset := h.toolset()
 		return c.JSON(jsonRPCResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
@@ -840,8 +853,8 @@ func (h *mcpHandler) handleRPC(c *fiber.Ctx) error {
 					"version": "1.0.0",
 				},
 				"toolset": map[string]any{
-					"name":              mcp.ToolsetName(os.Getenv("LEVARA_MCP_TOOLSET")),
-					"tool_count":        len(configuredMCPToolDescriptors()),
+					"name":              toolset,
+					"tool_count":        len(mcp.ToolDescriptorsForMode(toolset)),
 					"contract_revision": mcp.AgentContractVersion,
 				},
 				"instructions": "Call the `levara_instructions` tool for the versioned agent contract (memory model, when-to-save rules, observability toolkit, anti-patterns). Contract revision: " + mcp.AgentContractVersion + ".",
@@ -856,7 +869,7 @@ func (h *mcpHandler) handleRPC(c *fiber.Ctx) error {
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result: map[string]any{
-				"tools": withToolGroups(configuredMCPToolDescriptors()),
+				"tools": withToolGroups(mcp.ToolDescriptorsForMode(h.toolset())),
 			},
 		})
 
@@ -1008,8 +1021,7 @@ func (h *mcpHandler) executeTool(ctx context.Context, sess *mcpSession, name str
 	toolStart := time.Now()
 	var result mcpToolResult
 	actor := workspaceActorFromMCP(ctx)
-	toolset, _ := EffectiveMCPToolsetName()
-	if !mcp.ToolAllowedForMode(toolset, name) {
+	if !mcp.ToolAllowedForMode(h.toolset(), name) {
 		result = mcpToolResult{Content: []mcpContent{{Type: "text", Text: "method not found in active MCP toolset"}}, IsError: true}
 	} else if !accesspkg.APIKeyAllows(actor.APIKeyPermissions, mcpToolAction(name)) {
 		result = mcpToolResult{Content: []mcpContent{{Type: "text", Text: "API key permissions denied"}}, IsError: true}
@@ -1088,7 +1100,7 @@ func (h *mcpHandler) recordMCPAudit(ctx context.Context, sess *mcpSession, name 
 		Outcome:       outcome,
 		ResultSize:    resultSize,
 		ResponseBytes: resultSize,
-		Toolset:       effectiveMCPToolsetName(),
+		Toolset:       h.toolset(),
 	}
 	scope := verifiedAuditScope(ctx)
 	entry.TenantID, entry.ScopeVerified = scope.TenantID, scope.Verified
