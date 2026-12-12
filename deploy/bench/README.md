@@ -6,7 +6,7 @@ portable installer or evidence that a model is suitable for a device.
 
 Use a disposable host or VM with its own database, vector directory and ports.
 Choose the host yourself; do not copy benchmark data over a running service.
-See [testing](../../docs/testing.md) for result requirements and known limits.
+See [testing](../../docs/testing/README.md) for result requirements and known limits.
 
 ## Components
 

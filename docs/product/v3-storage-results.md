@@ -4,6 +4,10 @@ Status: reproducible isolated evidence and a reviewed default-off implementation
 on branch `v3`. All startup figures are process-cold; host-cold validation is
 still required before rollout.
 
+See the [evaluation plan, initial inventory and acceptance criteria](v3-storage-evaluation.md).
+
+For current rollout procedures, see [backup and recovery](../operations/deployment.md#backup-and-recovery).
+
 ## Safety boundary
 
 - Fixtures are deterministic synthetic WALs under capability-scoped temporary

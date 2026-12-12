@@ -8,7 +8,7 @@
 # tenant/audit/SSO/storage facts that belong to a real deployment, not a local
 # smoke. The team preset is strict and requires `-require-auth` (a CLI flag env
 # cannot set), so this script passes that flag for team only — matching
-# docs/profile-presets.md.
+# docs/operations/profile-presets.md.
 #
 # Usage: make profile-smoke  (or: bash deploy/profiles/smoke.sh)
 set -euo pipefail

@@ -21,8 +21,8 @@ code change there.
 
 ## Prerequisites
 
-Start a dedicated SQL-backed server using [getting started](../../docs/getting-started.md)
-and add the LLM settings from [integrations](../../docs/integrations.md). Configure
+Start a dedicated SQL-backed server using [getting started](../../docs/user/getting-started.md)
+and add the LLM settings from [integrations](../../docs/developer/integrations.md). Configure
 SQL or Neo4j for durable graph state. The base Compose file starts Levara and
 Prometheus only; it does not supply that complete graph/model environment.
 

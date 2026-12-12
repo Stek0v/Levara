@@ -2,7 +2,7 @@
 
 This workflow stores a document, processes it, and verifies retrieval from the
 same collection. Start the SQLite-backed semantic server in
-[getting started](../getting-started.md#add-semantic-document-search). It needs a
+[getting started](../user/getting-started.md#add-semantic-document-search). It needs a
 working embedding endpoint with matching dimension. An LLM is optional for
 chunk search and required for full model-based graph extraction.
 
@@ -37,7 +37,7 @@ are attached to the dataset, while `collection` routes the index/search.
 
 Require an explicit successful terminal result. A run ID, an accepted upload or
 an HTTP 200 is not proof that extraction/indexing completed. See
-[document management](../document-management.md) for failed extraction, retries,
+[document management](../user/document-management.md) for failed extraction, retries,
 already-processed no-ops and selected-collection status.
 
 ## 2. Check lexical and semantic retrieval
@@ -64,12 +64,12 @@ search(search_query="who employs Alice", search_type="HYBRID",
 
 REST and MCP default to `AUTO`. The CLI defaults to `CHUNKS`.
 Inspect the returned text and its source, not just the number of hits.
-[Search strategies](../search-strategies-guide.md) covers routing and rerank.
+[Search strategies](../user/search-strategies-guide.md) covers routing and rerank.
 
 ## 3. Optional graph extraction
 
 Configure `LLM_PROVIDER`, `LLM_ENDPOINT`, `LLM_MODEL` and any provider key using
-[integrations](../integrations.md). Graph persistence also needs configured SQL
+[integrations](../developer/integrations.md). Graph persistence also needs configured SQL
 or Neo4j. Model output is variable: do not assert a particular edge just because
 the input contains two names. Inspect the graph after a completed extraction.
 
@@ -90,15 +90,15 @@ Use the WebUI dataset page to inspect extracted text, download the original,
 and grant an individual user viewer/editor/admin access to the whole dataset.
 For one document or an organization group, use its WebUI Access panel, the
 `levara documents` CLI, or the authenticated REST flow in
-[document management](../document-management.md). Shared editors should target the existing
+[document management](../user/document-management.md). Shared editors should target the existing
 dataset ID through WebUI/API; CLI `add --dataset` currently resolves a dataset
 name for the caller.
 
 Deletion is not the inverse of every ingestion path. MCP `delete` takes
 `dataset_id`, not `data_id`, and does not promise complete physical erasure of
 all originals and derivatives. Do not use global `prune` as tutorial rollback.
-Use an isolated tutorial dataset and follow [document management](../document-management.md)
+Use an isolated tutorial dataset and follow [document management](../user/document-management.md)
 for the implemented deletion scope.
 
-Next: [Team deployment](04-team-deploy.md), [document acceptance scenarios](../document-workflow-scenarios.md),
-or [project ingestion](../project-ingest.md) for a complete repository.
+Next: [Team deployment](04-team-deploy.md), [document acceptance scenarios](../testing/document-workflow-scenarios.md),
+or [project ingestion](../developer/project-ingest.md) for a complete repository.

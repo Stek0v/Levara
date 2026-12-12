@@ -69,7 +69,7 @@ benchmark:
 	@echo "Running Benchmark Suite..."
 	@go run ./cmd/benchmark/main.go
 
-# --- Test gates (docs/testing.md) ---
+# --- Test gates (docs/testing/README.md) ---
 
 # Every-commit gate: the focused S0-S4 suites a change must pass before it is
 # committed. Ordered cheapest-first so a static/docs slip fails fast. Each suite
@@ -107,7 +107,7 @@ test-release-candidate:
 	@echo "[RC] workspace retrieval-quality eval"
 	@go test -count=1 ./internal/http -run 'TestWorkspaceRetrievalQualityEval|TestWorkspaceEvalMetricsEmpty'
 	@echo "test-release-candidate: automated gates green."
-	@echo "NOTE: not automated by this target (run manually — see docs/testing.md):"
+	@echo "NOTE: not automated by this target (run manually — see docs/testing/README.md):"
 	@echo "  - Pi-hardware edge smoke (10.23.0.53)"
 	@echo "  - two-server sync/backup mock harness (S3 cross-instance)"
 

@@ -15,11 +15,11 @@ def render(lang, filename):
     body = subprocess.check_output([
         "pandoc", "-f", "gfm", "-t", "html5", "--wrap=none", "--id-prefix=" + lang + "-",
         "--syntax-highlighting=none", filename,
-    ], cwd=DOCS, encoding="utf-8")
+    ], cwd=DOCS / "user", encoding="utf-8")
     # The offline edition provides its own index and language switcher.
     body = re.sub(r'^<p><a href="(?:explainer[^"]*\.md|#).*?</p>$', "", body, count=2, flags=re.M)
     for src in re.findall(r'<img src="([^"]+)"', body):
-        asset = (DOCS / src).resolve()
+        asset = (DOCS / "user" / src).resolve()
         if asset.parent != DOCS.parent / "assets/readme" or asset.suffix != ".svg":
             raise ValueError(f"Unexpected image {src}")
         encoded = b64encode(asset.read_bytes()).decode("ascii")
@@ -27,9 +27,17 @@ def render(lang, filename):
 
     def online(match):
         target, label = match.groups()
-        path = (DOCS / target.split("#")[0]).resolve()
+        relative, separator, anchor = target.partition("#")
+        path = (DOCS / "user" / relative).resolve()
         if DOCS not in path.parents or not path.is_file():
             raise ValueError(f"Missing reference {target}")
+        # The published revision predates the audience directories.
+        legacy = path.name
+        if path.parent == DOCS / "tutorials":
+            legacy = "tutorials/" + path.name
+        elif path == DOCS / "testing/README.md":
+            legacy = "testing.md"
+        target = legacy + separator + anchor
         mark = "онлайн" if lang == "ru" else "online"
         return f'<a href="{REFERENCE}{target}">{label} <small>↗ {mark}</small></a>'
 

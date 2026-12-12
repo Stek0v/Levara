@@ -63,9 +63,9 @@ func TestDocSurfaceCounts(t *testing.T) {
 	files := []string{
 		"../README.md",
 		"../README_RU.md",
-		"api-reference.md",
-		"testing.md",
-		"features-guide.md",
+		"developer/api-reference.md",
+		"testing/README.md",
+		"user/features-guide.md",
 		"api-contract.md",
 	}
 	for _, file := range files {
@@ -132,6 +132,7 @@ func TestDocsInternalLinks(t *testing.T) {
 		}
 	}
 
+	links := make(map[string][]string)
 	checked := 0
 	for _, file := range files {
 		raw, err := os.ReadFile(file)
@@ -151,6 +152,9 @@ func TestDocsInternalLinks(t *testing.T) {
 			if _, err := os.Stat(resolved); err != nil {
 				t.Errorf("%s: broken link -> %s", file, target)
 			}
+			if filepath.IsLocal(resolved) && filepath.Ext(resolved) == ".md" {
+				links[file] = append(links[file], resolved)
+			}
 			checked++
 		}
 	}
@@ -158,4 +162,23 @@ func TestDocsInternalLinks(t *testing.T) {
 		t.Fatalf("suspiciously few links checked (%d) — link regex or file walk broken", checked)
 	}
 	t.Logf("checked %d internal links", checked)
+
+	// Each language index should lead to every published guide within docs/.
+	for _, index := range []string{"README.md", "README.ru.md"} {
+		seen := map[string]bool{index: true}
+		queue := []string{index}
+		for i := 0; i < len(queue); i++ {
+			for _, next := range links[queue[i]] {
+				if !seen[next] {
+					seen[next] = true
+					queue = append(queue, next)
+				}
+			}
+		}
+		for _, file := range files {
+			if filepath.IsLocal(file) && !seen[file] {
+				t.Errorf("%s: no link path to %s", index, file)
+			}
+		}
+	}
 }

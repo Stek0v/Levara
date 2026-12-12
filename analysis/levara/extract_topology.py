@@ -6,7 +6,7 @@ Sources of truth (auditable, re-runnable):
     (fixed argument list; no shell, no user-controlled args)
   - directory walk restricted to the repo root — module sizes for webui/tests
   - domain rules + dispatch/data edges + persona flows declared below as data,
-    derived from analysis/levara/ASSESSMENT.md (2026-10-15).
+    summarized in analysis/levara/MODERNIZATION_BRIEF.md (October 2026).
 
 Every filesystem path is built by rooted(), which accepts only plain relative
 segments (no "..", no separators), joins them onto the repository root, and
@@ -92,19 +92,18 @@ ENTRY_HINTS = ["cmd/server", "cmd/cli", "cmd/backup", "cmd/benchmark",
                "cmd/agent-hosts", "cmd/qwen3rerank"]
 
 OBSERVATIONS = [
-    "internal/http is the god-hub: nearly every domain imports or is dispatched "
-    "through it; its own methods carry the hottest fan-outs (mcpHandler.Q 564).",
-    "cmd/server/main.go hand-wires every subsystem (betweenness 133, highest in "
-    "app code) — single point of wiring failure; runreg exists but is not the sole path.",
-    "Recall path depends on the EXTERNAL embed server :9101 — prod telemetry shows "
-    "p99/p50 = ~1000x variance when it is slow/down (documented incident class).",
-    "Data writes fan out to BOTH SQLite and PostgreSQL through pkg/sqlcompat — "
-    "any storage refactor must keep the dual-DB contract tests green.",
-    "gRPC v1 (internal/grpc/service.go) coexists with v2 (service_v2.go); v1 "
-    "ListCollections/HasCollection are import-graph dead — candidate retirement.",
-    "Symbol-level dead candidates inside internal/http/mcp*.go are suppressed "
-    "from deadEnds: the MCP dispatch table reaches handlers dynamically; "
-    "verify against ToolDescriptors before deleting (see ASSESSMENT.md #3).",
+    "The October 2026 analysis found MCP and HTTP routing concentrated "
+    "in internal/http (mcpHandler.Q fan-out 564).",
+    "At that time cmd/server/main.go wired the subsystems by hand "
+    "(betweenness 133).",
+    "On 2026-10-15 the recall p99/p50 ratio exceeded 1000x. "
+    "Check the external embed dependency before attributing the delay.",
+    "Storage supports SQLite and PostgreSQL through pkg/sqlcompat. "
+    "Verify changes on both backends.",
+    "gRPC v1 ListCollections and HasCollection are reachable over the wire. "
+    "The server registers both v1 and v2.",
+    "MCP adapters can satisfy Go interfaces without direct callers. "
+    "The Go review found no safe deletions (MODERNIZATION_BRIEF.md section 3).",
     "Datastore read/write edges are domain-role heuristics (WRITE_DOMAINS/"
     "READ_DOMAINS), not per-call-site facts; treat as orientation, not proof.",
 ]

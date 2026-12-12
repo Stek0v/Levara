@@ -3,7 +3,7 @@
 ONNX INT8 cross-encoder (`mmarco-mMiniLMv2-L12-H384-v1`) served over HTTP.
 This guide describes configuration, not a current quality or latency ranking.
 Use [evaluation fixtures](eval/README.md) and
-[testing evidence](../../docs/testing.md) when comparing models.
+[testing evidence](../../docs/testing/README.md) when comparing models.
 
 ## MiniLM for precise search
 
@@ -73,7 +73,7 @@ curl -X POST localhost:9100/rerank \
 
 Set Levara's `RERANK_ENDPOINT` to the selected sidecar's `/rerank` URL and
 choose `RERANK_MODEL` and `RERANK_BUDGET_MS` for that configuration. Follow the
-[search strategies guide](../../docs/search-strategies-guide.md) for the
+[search strategies guide](../../docs/user/search-strategies-guide.md) for the
 request's tri-state rerank setting, score-gap skips, fallback behavior and
 the distinction between request metrics and Qwen pair-level fan-out metrics.
 A configured endpoint does not mean every search invokes the sidecar.

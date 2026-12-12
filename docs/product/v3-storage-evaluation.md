@@ -4,6 +4,8 @@ Status: evaluation complete. The selected restart optimization is implemented
 behind the default-off `-hnsw-snapshots` flag; rollout remains a separate
 deployment decision.
 
+See the [measurements, failed trials and rollout limits](v3-storage-results.md).
+
 ## Constraints and baseline
 
 - Branch: `v3`, based on `3b9a85d46b379f4c7a993254dfbc7296cc143d67`.
@@ -15,7 +17,7 @@ deployment decision.
   must leave at least 12 GiB free.
 - Report process-cold startup separately from host-cold startup. Page cache is
   not silently treated as a cold host.
-- Current observed host-cold startup is 41m01s for 326 collections.
+- The evaluation baseline for host-cold startup was 41m01s for 326 collections.
 
 Initial Mac inventory before moving reproducible model caches:
 

@@ -22,9 +22,9 @@ COLLECTION = f"e2e_full_{uuid.uuid4().hex[:6]}"
 _DOCS_DIR = os.path.join(os.path.dirname(__file__), "..")
 TEST_DOCS = {}
 for name, path in [
-    ("CLAUDE.md", os.path.join(_DOCS_DIR, "..", "CLAUDE.md")),
-    ("project-ingest.md", os.path.join(_DOCS_DIR, "docs", "project-ingest.md")),
-    ("deployment.md", os.path.join(_DOCS_DIR, "docs", "deployment.md")),
+    ("CLAUDE.md", os.path.join(_DOCS_DIR, "CLAUDE.md")),
+    ("project-ingest.md", os.path.join(_DOCS_DIR, "docs", "developer", "project-ingest.md")),
+    ("deployment.md", os.path.join(_DOCS_DIR, "docs", "operations", "deployment.md")),
 ]:
     if os.path.exists(path):
         with open(path) as f:

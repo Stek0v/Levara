@@ -46,7 +46,7 @@ structured `action` with output assertions and criterion IDs. Execution requires
 `authority.auto_run=true`, task `allowed_tools`, an authenticated owner and live
 lease, a workspace grant, and a digest-pinned authority manifest granting the
 tool and an existing canonical directory. DevMode is denied; filesystem
-confinement supports Linux and macOS. See [Task Runtime](../../../docs/long-horizon-runtime.md)
+confinement supports Linux and macOS. See [Task Runtime](../../../docs/user/long-horizon-runtime.md)
 for setup; use the external host for other authorized work.
 
 ## Handle blockers and monitoring

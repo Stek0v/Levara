@@ -52,7 +52,7 @@ protected resource calls require credentials. Registration/login, enabled
 identity handshakes and transport discovery have their own access rules.
 Raw gRPC methods require an active global superuser with auth enabled.
 The v1 document upload/cognify/status methods use JWT and live tenant/document
-permissions with metadata SQL. See [document management](../document-management.md)
+permissions with metadata SQL. See [document management](../user/document-management.md)
 or use REST/MCP; `-grpc-port=0` disables the gRPC listener.
 
 Protected MCP operations require a valid credential; use
@@ -86,7 +86,7 @@ A new account may see an empty list. Creating a raw vector collection via
 `POST /api/v1/collections` requires an active global superuser when auth is
 enabled. A regular team member can receive HTTP 403 with a valid token.
 If the deployment needs a separate index, follow the
-[collection setup](../team-onboarding.md#optional-vector-collection)
+[collection setup](../enterprise/team-onboarding.md#optional-vector-collection)
 and match its embedding model and dimension to the server.
 
 JWTs are signed with `JWT_SECRET` — keep it stable across restarts and
@@ -99,9 +99,9 @@ hashing, set `LEVARA_API_KEY_PEPPER` too.
 Dataset sharing is individual, with viewer/editor/admin roles. Document/group
 policy is exposed through the authenticated router, WebUI and CLI. Use the
 file Access panel or `levara documents` and verify both allowed and denied operations in
-[document management](../document-management.md).
+[document management](../user/document-management.md).
 
-For LDAP/AD and SSO, follow [enterprise identity](../enterprise-identity.md).
+For LDAP/AD and SSO, follow [enterprise identity](../enterprise/enterprise-identity.md).
 Direct LDAP/LDAPS/StartTLS, browser OIDC and SQL identity linking are implemented
 locally; provisioning an account still does not prove that the real browser/API
 identity and document permissions are wired on the target deployment.
@@ -126,13 +126,13 @@ curl --fail-with-body -sS -H "Authorization: Bearer $ACCESS_TOKEN" http://127.0.
 
 ## Operations
 
-- Backups: follow the complete SQL/files/object inventory in [deployment](../deployment.md#backup-and-recovery)
+- Backups: follow the complete SQL/files/object inventory in [deployment](../operations/deployment.md#backup-and-recovery)
 - WebUI: a separate Next.js service (port 3000 in development); configure
-  its backend target/reverse proxy using [WebUI operations](../webui-operations.md)
+  its backend target/reverse proxy using [WebUI operations](../operations/webui-operations.md)
 - Upgrades: rebuild the binary; indexes are disposable derivatives and
   reconcile/rebuild on demand
 
 ## Next
 
-- [../deployment.md](../deployment.md) — systemd/launchd/Docker specifics
-- [Profile presets](../profile-presets.md) — configuration requirements by operating model
+- [../deployment.md](../operations/deployment.md) — systemd/launchd/Docker specifics
+- [Profile presets](../operations/profile-presets.md) — configuration requirements by operating model

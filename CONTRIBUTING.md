@@ -11,7 +11,7 @@ make profile-config-check
 make contract-check
 ```
 
-For a persistent local server, follow [getting started](docs/getting-started.md):
+For a persistent local server, follow [getting started](docs/user/getting-started.md):
 select a SQL backend explicitly. A bare server invocation does not configure
 all persistence and model dependencies for you.
 
@@ -26,7 +26,7 @@ SQLite and PostgreSQL where supported.
 A pull request should state the problem, resulting behavior, validation and
 remaining gaps. Performance claims need before/after measurements on the same
 workload and hardware, with raw results. Do not describe an unrun test as passed.
-Consult [testing](docs/testing.md) for release gates, environment variables,
+Consult [testing](docs/testing/README.md) for release gates, environment variables,
 opt-in integrations and the distinction between browser mocks and full E2E.
 
 ## Repository map
@@ -69,7 +69,7 @@ delete obsolete files, and repair Markdown, HTML and fixture references.
 Preserve ADR rationale and raw historical test evidence; remove stale product
 claims. Local `docs/internal` and `docs/marketing` are ignored by Git, so updates
 to them are not automatically published. Test reports must identify source
-revision, environment, command, result and limitations; see [testing](docs/testing.md).
+revision, environment, command, result and limitations; see [testing](docs/testing/README.md).
 
 ## Releases and issues
 

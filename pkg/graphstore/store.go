@@ -3,7 +3,7 @@
 //
 // ADR-001 activation is in progress: SQL graph reads/path traversal are wired
 // into selected HTTP handlers, while some legacy paths still import graphdb
-// directly. See docs/adr/001-graph-layering.md for the full migration plan.
+// directly. See docs/architecture/adr/001-graph-layering.md for the full migration plan.
 package graphstore
 
 import (

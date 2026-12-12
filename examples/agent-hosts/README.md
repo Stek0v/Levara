@@ -54,6 +54,6 @@ is not the recommended authenticated Codex setup. Structural config tests do
 not prove that every installed IDE expands placeholders or loads the same path.
 
 These instructions describe workspace artifacts. Add the separate
-[memory workflow](../../docs/memory-workflow-skill.md) for `set_context`,
+[memory workflow](../../docs/user/memory-workflow-skill.md) for `set_context`,
 `wake_up`, room/hall and durable save/recall rules. Merge into existing project
 instructions rather than replacing them. See [agent tutorial](../../docs/tutorials/02-agent-integration.md).

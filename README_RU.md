@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.12-00ADD8?logo=go&logoColor=white" alt="Go 1.26.12 или новее"></a>
   <a href="./docs/api-contract.md"><img src="https://img.shields.io/badge/MCP-native-2658D8" alt="Нативная поддержка Model Context Protocol"></a>
-  <a href="./docs/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Профили исполнения от Personal до Enterprise"></a>
+  <a href="./docs/operations/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Профили исполнения от Personal до Enterprise"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-28835E" alt="Лицензия MIT"></a>
 </p>
 
@@ -28,16 +28,16 @@ Levara помогает ИИ-помощнику продолжить работ�
 
 | Хочу | С чего начать |
 |---|---|
-| **Понять, что запоминает помощник** | [Один вопрос и три источника](docs/explainer.md#один-вопрос-и-три-разных-источника) |
-| **Попробовать с подключённым помощником** | [Два готовых запроса без терминала](docs/explainer.md#память-в-двух-чатах) · [Найти свой документ](docs/explainer.md#поиск-в-интерфейсе) |
-| **Подключить и настроить** | [Локальный запуск](#быстрый-старт) · [Шпаргалка специалиста](docs/explainer.md#шпаргалка-специалиста) |
-| **Внедрить в компании** | [От Personal до Enterprise](docs/explainer.md#от-личного-сервера-до-компании) · [Проверить права](docs/document-workflow-scenarios.md) |
+| **Понять, что запоминает помощник** | [Один вопрос и три источника](docs/user/explainer.md#один-вопрос-и-три-разных-источника) |
+| **Попробовать с подключённым помощником** | [Два готовых запроса без терминала](docs/user/explainer.md#память-в-двух-чатах) · [Найти свой документ](docs/user/explainer.md#поиск-в-интерфейсе) |
+| **Подключить и настроить** | [Локальный запуск](#быстрый-старт) · [Шпаргалка специалиста](docs/user/explainer.md#шпаргалка-специалиста) |
+| **Внедрить в компании** | [От Personal до Enterprise](docs/user/explainer.md#от-личного-сервера-до-компании) · [Проверить права](docs/testing/document-workflow-scenarios.md) |
 
-[Семь режимов поиска](docs/explainer.md#семь-режимов-поиска) · [Помощь при ошибках](docs/explainer.md#если-что-то-пошло-не-так) · [Схемы работы](docs/operating-modes.ru.md) · [Все инструкции и офлайн-версия](docs/README.ru.md)
+[Семь режимов поиска](docs/user/explainer.md#семь-режимов-поиска) · [Помощь при ошибках](docs/user/explainer.md#если-что-то-пошло-не-так) · [Схемы работы](docs/user/operating-modes.ru.md) · [Все инструкции и офлайн-версия](docs/README.ru.md)
 
 ## Быстрый старт
 
-Если помощник уже подключён, сразу [проверьте память в новом чате](docs/explainer.md#память-в-двух-чатах).
+Если помощник уже подключён, сразу [проверьте память в новом чате](docs/user/explainer.md#память-в-двух-чатах).
 Для установки на свой компьютер нужны Git, Make и версия Go из [go.mod](go.mod).
 Команды рассчитаны на новую локальную базу SQLite и свободный порт 8080.
 В готовой копии v3 пропустите клонирование.
@@ -63,13 +63,13 @@ LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD
 ```
 
 Для других форматов клиента, включая Codex, откройте [настройку подключения, EN](docs/tutorials/02-agent-integration.md).
-Обновите список инструментов и [проверьте сохранение и чтение](docs/explainer.md#память-в-двух-чатах).
+Обновите список инструментов и [проверьте сохранение и чтение](docs/user/explainer.md#память-в-двух-чатах).
 Для этого достаточно SQLite. [Проверка после перезапуска](docs/tutorials/00-getting-started-ru.md)
 использует тот же файл базы.
 
 Для поиска по смыслу подключите совместимый сервис, задайте `EMBEDDING_ENDPOINT`,
 `EMBEDDING_MODEL` и перезапустите с `-profile=standalone-embed` и фактическим
-`-dim`. В примере взято 768 для [учебной модели](docs/getting-started.md#add-semantic-document-search).
+`-dim`. В примере взято 768 для [учебной модели](docs/user/getting-started.md#add-semantic-document-search).
 Новые документы нужно обработать. Для PRECISE дополнительно нужен
 [MiniLM](deploy/rerank/README.md). Примеры клиентов есть в [examples/agent-hosts](examples/agent-hosts).
 
@@ -90,36 +90,36 @@ curl -fsS http://127.0.0.1:8080/api/v1/admin/mcp/summary | jq '{toolset, adverti
 Перед запуском Compose задайте публикацию портов на loopback либо включите
 аутентификацию для сетевого доступа. В базовом compose-файле порты публикуются
 на всех интерфейсах хоста, а auth по умолчанию выключена. Используйте
-[рецепт Docker](docs/deployment.md#docker) с явными настройками.
+[рецепт Docker](docs/operations/deployment.md#docker) с явными настройками.
 
 Production-подобные примеры конфигурации Personal, Solo Pro, Team и Enterprise
-смотрите в [docs/profile-presets.md](docs/profile-presets.md).
+смотрите в [docs/operations/profile-presets.md](docs/operations/profile-presets.md).
 
 ## Проверки и качество
 
-[Проверки от 12 декабря 2026 года](docs/testing.md#проверка-режимов-levara)
+[Проверки от 12 декабря 2026 года](docs/testing/README.md#проверка-режимов-levara)
 охватывают режимы MCP, сохранение памяти, синхронизацию и запуск с PostgreSQL.
-[Сравнение PRECISE](docs/testing.md#точный-поиск-на-русских-запросах)
+[Сравнение PRECISE](docs/testing/README.md#точный-поиск-на-русских-запросах)
 показывает позиции прямых ответов и задержки на одном архиве.
 
 ## Карта возможностей
 
 Полный список возможностей, продуктовых поверхностей и групп MCP-инструментов —
-в [docs/capability-map.md](docs/capability-map.md). Сгенерированный каталог
+в [docs/architecture/capability-map.md](docs/architecture/capability-map.md). Сгенерированный каталог
 API — [docs/api-contract.md](docs/api-contract.md); bootstrap-маршруты
-идентичности описаны в [API guide](docs/api-reference.md).
+идентичности описаны в [API guide](docs/developer/api-reference.md).
 
 ## Документы и совместная работа
 
 Загрузите документ через WebUI или CLI, проверьте извлечение текста и
 индексацию, затем сверьте ответ с источником. Полный процесс описан в
-[управлении документами](docs/document-management.md), а ошибки, повторная
-обработка и проверки доступа — в [приёмочных сценариях](docs/document-workflow-scenarios.md).
+[управлении документами](docs/user/document-management.md), а ошибки, повторная
+обработка и проверки доступа — в [приёмочных сценариях](docs/testing/document-workflow-scenarios.md).
 
 В панели доступа можно дать пользователю или группе организации роль
 `viewer`, `editor` или `admin` для одного документа. Проверьте доступ к этому
 файлу, отказ при чтении соседнего и результат после отзыва. Роли на весь набор
-назначаются отдельно. [Настройка команды](docs/team-onboarding.md).
+назначаются отдельно. [Настройка команды](docs/enterprise/team-onboarding.md).
 
 ## Как это работает
 
@@ -170,7 +170,7 @@ Levara отделяет авторитетные записи от произв�
 являются границами авторизации; проверки JWT/API key и workspace policy
 применяются независимо.
 
-[Task Runtime](docs/long-horizon-runtime.ru.md) хранит план и подтверждения
+[Task Runtime](docs/user/long-horizon-runtime.ru.md) хранит план и подтверждения
 в SQL. Для MCP нужны `LEVARA_LONG_HORIZON_RUNTIME=1` и набор `long-horizon` или
 `full`. WebUI показывает задачи в режиме чтения. Встроенный исполнитель требует
 `full`, `LEVARA_TASK_WORKER=1` и явных полномочий. Он умеет читать и записывать
@@ -209,7 +209,7 @@ Levara использует три разных переключателя пр�
 | CLI | Локальные бинарники | server, client, backup, contract и host tooling | Операторы и автоматизация |
 | WebUI | `:3000` в разработке | Приложение Next.js | Пользователи, операторы и reviewers |
 
-Настройка адресов, SQL и моделей описана в [руководстве по развёртыванию](docs/deployment.md).
+Настройка адресов, SQL и моделей описана в [руководстве по развёртыванию](docs/operations/deployment.md).
 
 ## Эксплуатация и WebUI
 
@@ -236,7 +236,7 @@ WebUI — реальная эксплуатационная поверхност
 
 Настройку, мониторинг, заметки по безопасности, Playwright-проверки и рабочие
 процессы смотрите в
-[docs/webui-operations.md](docs/webui-operations.md).
+[docs/operations/webui-operations.md](docs/operations/webui-operations.md).
 
 ## Безопасность и enterprise-границы
 
@@ -244,11 +244,11 @@ WebUI — реальная эксплуатационная поверхност
 к workspace и tenant membership, строгая проверка запуска и экспорт аудита.
 `room` и `hall` упорядочивают память; они не назначают и не ограничивают права.
 
-[Корпоративный вход](docs/enterprise-identity.md) поддерживает LDAP/AD,
+[Корпоративный вход](docs/enterprise/enterprise-identity.md) поддерживает LDAP/AD,
 браузерный OIDC, проверку OIDC-токенов и SAML. SCIM управляет пользователями
 и группами. Для пилота проверьте членство, доступ и отзыв на своём каталоге.
 
-Для [объектов и аудита](docs/enterprise-storage-audit.md) реализованы S3,
+Для [объектов и аудита](docs/enterprise/enterprise-storage-audit.md) реализованы S3,
 AWS KMS и очередь доставки событий MCP и workspace во внешний приёмник.
 Проверяйте восстановление, смену ключей и доставку на реальных системах.
 Полное юридическое удержание данных пока не обеспечено. Для локальной
@@ -274,12 +274,12 @@ make test-release-candidate
 | Документ | Назначение |
 |---|---|
 | [docs/api-contract.md](docs/api-contract.md) | Сгенерированный инвентарь REST, gRPC, MCP и схем |
-| [docs/testing.md](docs/testing.md) | Результаты, воспроизведение и ограничения проверок |
-| [docs/profile-presets.md](docs/profile-presets.md) | Рабочие примеры продуктовых профилей |
-| [docs/product-ladder.md](docs/product-ladder.md) | Источник истины возможностей и enterprise-границ |
-| [docs/webui-operations.md](docs/webui-operations.md) | Настройка WebUI, мониторинг и процессы |
-| [docs/memory-workflow-skill.ru.md](docs/memory-workflow-skill.ru.md) | Установка и использование skill автоматической памяти Levara |
-| [docs/long-horizon-runtime.ru.md](docs/long-horizon-runtime.ru.md) | Настройка Task Runtime, жизненный цикл, evidence и восстановление |
+| [docs/testing/README.md](docs/testing/README.md) | Результаты, воспроизведение и ограничения проверок |
+| [docs/operations/profile-presets.md](docs/operations/profile-presets.md) | Рабочие примеры продуктовых профилей |
+| [docs/architecture/product-ladder.md](docs/architecture/product-ladder.md) | Источник истины возможностей и enterprise-границ |
+| [docs/operations/webui-operations.md](docs/operations/webui-operations.md) | Настройка WebUI, мониторинг и процессы |
+| [docs/user/memory-workflow-skill.ru.md](docs/user/memory-workflow-skill.ru.md) | Установка и использование skill автоматической памяти Levara |
+| [docs/user/long-horizon-runtime.ru.md](docs/user/long-horizon-runtime.ru.md) | Настройка Task Runtime, жизненный цикл, evidence и восстановление |
 
 ## Участие в разработке
 

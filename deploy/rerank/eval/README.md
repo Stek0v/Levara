@@ -2,7 +2,7 @@
 
 This directory provides corpus helpers for rerank chaos, soak and performance
 experiments. It does not establish current end-to-end ingestion compatibility
-or a measured quality improvement. See [testing](../../../docs/testing.md).
+or a measured quality improvement. See [testing](../../../docs/testing/README.md).
 
 ## Files and local inspection
 

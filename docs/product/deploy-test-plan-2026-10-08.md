@@ -1,27 +1,26 @@
-# Levara post-deploy test plan — 2026-10-08
+# Levara post-deploy checks
 
-Target revision: `47a50e03e448bab0f6b12282ec2a7896ac63f143`
+Use this checklist for an authorized rollout. The [2026-10-08 record](#historical-baseline) shows how the inputs varied across three hosts. Capture them again before each rollout.
 
-## Current deployment baseline
+## Record the target
 
-| Environment | Artifact | Service | Data baseline | Dependency baseline |
-|---|---|---|---|---|
-| Local Mac arm64 | `dfe75f…efffad` | launchd `com.stek0v.levara`, HTTP `127.0.0.1:8081` | 326 collections | PostgreSQL, embed and LLM connected |
-| `base` linux/amd64 | `502a43…136b3` | systemd `levara.service`, HTTP `127.0.0.1:8080`, gRPC `50051` | 114 collections | PostgreSQL, embed and LLM connected; Qwythos context 32768 |
-| RPi5 linux/arm64 | `afa4b3…550723` | systemd `levara.service`, HTTP `0.0.0.0:8090` | 330 collections | SQLite and embed connected; external LLM currently unreachable |
+- Set `BASE_URL` to the reachable HTTP origin of the intended instance, including its port. Record the gRPC address if enabled, the active profile, authentication policy, model endpoints and which dependencies are required.
+- Record `TARGET_REVISION`, the expected artifact SHA-256 for each architecture, the previous binary and its checksum, service manager, configuration backup, collection counts and expected record IDs. Keep credentials out of the report.
+- Agree on a maintenance window, startup budget and rollback trigger from the latest measured cold start. Use separate disposable roots and credentials for writes, faults and load.
+- From the intended client, check `curl -fsS "$BASE_URL/version"` and `curl -fsS "$BASE_URL/health"`. Supply credentials through the normal protected client configuration where required. See the [deployment guide](../operations/deployment.md).
 
 ## P0 — release acceptance on every deployment
 
 1. **Provenance and process identity**
    - Compare the installed SHA-256 with the artifact baseline.
-   - Require `/version.version` to equal the full target revision and `build_time` to be non-empty/non-`unknown`.
+   - Require the `version` field of `/version` to equal `TARGET_REVISION` and `build_time` to be non-empty/non-`unknown`.
    - Verify one intended service-manager PID and listener; make sure eval/sandbox processes use their original ports.
    - DoD: all assertions pass twice, 20 seconds apart, with no PID or restart-counter change.
 
 2. **Readiness and dependencies**
    - Require `/health` and `/metrics` HTTP 200.
    - Require `/health/details`: backend, configured database and embed are `connected`; collection count equals the baseline.
-   - Local additionally requires PostgreSQL and LLM connected. Base additionally requires Qwythos, embed and rerank units active and model endpoints reachable. Pi records external LLM degradation separately and must not classify it as database/embed failure.
+   - Check each required model endpoint and service unit. Report an optional external LLM outage separately from database or embedding failures.
    - DoD: no service restart, panic, fatal log entry or collection-count drift during a 10-minute observation.
 
 3. **MCP transport and authentication**
@@ -52,23 +51,22 @@ Target revision: `47a50e03e448bab0f6b12282ec2a7896ac63f143`
    - Restart only inside an agreed maintenance window and verify acknowledged writes after an interrupted-tail fixture survive a second independent reopen.
    - DoD: no acknowledged write disappears; malformed/null snapshot inventories are rejected without replacing prior state.
 
-7. **Sync Mac ↔ Pi**
+7. **Sync between two authorized peers**
    - Use a unique fixture collection and explicit push/pull direction; vectors remain excluded unless deliberately requested.
    - Verify ownership/tenant metadata, idempotent replay, conflict handling and duplicate/supersession semantics.
-   - Run once with Pi temporarily unreachable, then resume through `ProxyJump base`.
+   - Simulate an unreachable peer in isolation, then resume over the configured route.
    - DoD: both sides converge to the expected logical records with no cross-tenant exposure or unrelated collection change.
 
 ## P1 — restart and rollback gates
 
 8. **Cold restart measurements**
-   - Mac: schedule a 60-minute maintenance window; measure WAL replay progress and time to listener for both large chat collections. Current observed cold start was about 47 minutes, including 962,786 records in `chat-imports` and the larger `chat-imports-v2` replay.
-   - Base: require readiness within 5 minutes after model endpoints are healthy; start model dependencies first, verify Qwythos context `32768`, then start Levara. Fail if CUDA OOM or dependency restart causes a PID cascade.
-   - Pi: require readiness within 5 minutes; verify SQLite, embed sidecar and service ordering, then confirm temperature below 80°C and `get_throttled=0x0` after restart.
+   - Measure WAL replay and time to listener separately. Confirm readiness within the agreed budget after required dependencies become healthy.
+   - On GPU hosts, verify model context size and available memory. On small boards, verify temperature, throttling and service order. Fail on out-of-memory errors or cascading restarts.
    - DoD: each host returns to its exact version/count baseline inside its measured maintenance budget and remains stable for 10 minutes.
 
 9. **Rollback drill**
    - Restore only the timestamped binary backup created by this deployment, restart the same service manager, and verify old `/version`, health and collection counts.
-   - Base additionally removes/archives the `zzzz-levara-stable.conf` drop-in only if rolling back the Qwythos context decision; validate GPU capacity before restoring 65536.
+   - Restore changed configuration only when covered by the rollback plan. Check hardware capacity before raising model context limits.
    - Roll forward again with the recorded SHA and repeat P0.
    - DoD: rollback and roll-forward are both reproducible without data restore, count drift or orphan listeners.
 
@@ -76,15 +74,33 @@ Target revision: `47a50e03e448bab0f6b12282ec2a7896ac63f143`
 
 10. **Representative load**
     - Run isolated read-heavy and mixed read/write profiles with fixed corpus/query digests; record throughput, error rate, p50/p95/p99, RSS, CPU and goroutines.
-    - Base records GPU memory for Levara-adjacent models. Pi records temperature, throttling, swap and storage latency. Mac separates startup replay from steady-state latency.
-    - Numeric gates: warm heartbeat baseline `500 RPS` for `60s`, achieved rate `>=98%`, errors `<=0.1%`, p95 `<200ms`; durable-audit run `500 RPS` for `600s` with the same rate/error gates and p95 overhead `<=2ms`; mixed heartbeat/recall/save for `120s` with each foreground p95 `<200ms` and errors `<=0.1%`; healthy backlog drain `<=300s`; owned server peak RSS `<=1GiB`.
+    - Record GPU memory when applicable, board temperature, throttling, swap and storage latency. Separate startup replay from steady-state latency.
+    - For the [T29 workload](t29-target-load-plan-2026-10-07.md), use a warm heartbeat baseline of `500 RPS` for `60s`, achieved rate `>=98%`, errors `<=0.1%`, p95 `<200ms`; durable-audit run `500 RPS` for `600s` with the same rate/error gates and p95 overhead `<=2ms`; mixed heartbeat/recall/save for `120s` with each foreground p95 `<200ms` and errors `<=0.1%`; healthy backlog drain `<=300s`; owned server peak RSS `<=1GiB`.
     - DoD: zero correctness failures; all numeric gates hold without OOM, restart or unbounded memory growth. Preserve failed measurements instead of lowering a gate after execution.
 
 11. **Soak and failure injection**
-    - Four-hour steady read soak, then controlled embed/LLM unavailability, PostgreSQL restart on Mac/base, Pi network interruption and sync retry.
+    - Four-hour steady read soak, then controlled embed/LLM unavailability, a restart of the disposable database, peer network interruption and sync retry.
     - Health details must distinguish optional-provider degradation from database/embed failure; recovery must not require manual data repair.
     - DoD: no data loss, restart loop, authorization weakening or stale private data after provider recovery.
 
 ## Execution order
 
-Run P0 immediately and after every binary/config change. Run P1 isolation tests against disposable tenants and collections before enabling wider access. Schedule the Mac cold restart and rollback drill in a maintenance window because the measured startup path is roughly 47 minutes. Run P2 only after P0/P1 pass and retain the exact artifact SHA, fixture digest and environment snapshot with every result.
+Run P0 immediately and after every binary/config change. Run P1 isolation tests against disposable tenants and collections before enabling wider access. Schedule restart and rollback drills within the agreed window. Run P2 only after P0/P1 pass and retain the exact artifact SHA, fixture digest and environment snapshot with every result.
+
+## Historical baseline
+
+The following settings were recorded on 2026-10-08. They describe the original test plan only.
+
+Target revision: `47a50e03e448bab0f6b12282ec2a7896ac63f143`
+
+### Recorded host settings
+
+| Environment | Artifact | Service | Data baseline | Dependency baseline |
+|---|---|---|---|---|
+| Local Mac arm64 | `dfe75f…efffad` | launchd `com.stek0v.levara`, HTTP `127.0.0.1:8081` | 326 collections | PostgreSQL, embed and LLM connected |
+| `base` linux/amd64 | `502a43…136b3` | systemd `levara.service`, HTTP `127.0.0.1:8080`, gRPC `50051` | 114 collections | PostgreSQL, embed and LLM connected; Qwythos context 32768 |
+| RPi5 linux/arm64 | `afa4b3…550723` | systemd `levara.service`, HTTP `0.0.0.0:8090` | 330 collections | SQLite and embed connected; external LLM unreachable during this check |
+
+- Mac had an observed cold start of about 47 minutes, including replay of 962,786 records in `chat-imports` and the larger `chat-imports-v2` WAL. The plan allocated 60 minutes and required PostgreSQL and the LLM.
+- The Linux GPU host had a five-minute readiness budget after its model services. Its Qwythos context was limited to 32768 by `zzzz-levara-stable.conf`. Returning to 65536 required a separate capacity check.
+- The Pi had a five-minute budget, a temperature target below 80°C and `get_throttled=0x0`. The sync route used `ProxyJump base`. The wildcard address in the table denotes a bind address. Clients need a reachable host.

@@ -1,8 +1,11 @@
 # Функциональный аудит Levara и план декомпозиции
 
-Дата: 2026-09-27. Статус: проект решения — финальные решения по cut/freeze
-принимает владелец. Документ опирается на [product ladder](../product-ladder.md),
-[market segments](market-segments.md), [unimplemented roadmap](unimplemented-roadmap.md)
+Исторический аудит от 2026-09-27. Числа и предложения относятся к этой дате.
+Решения Р1–Р4 отмечены в тексте. Статусы реализации и оставшиеся критерии
+собраны в [дорожной карте](unimplemented-roadmap.md).
+
+Документ опирается на [product ladder](../architecture/product-ladder.md),
+[market segments](market-segments.md)
 и замеры рабочего дерева от 2026-09-27 (см. «Метод»).
 
 ## 1. Метод и источники
@@ -378,8 +381,8 @@ graph-контекста стратегий `GRAPH_COMPLETION` и `CONTEXT_EXTEN
 domain→collection→document над таблицами `knowledge_domains/_collections/
 _documents`, env-гейт `LEVARA_DCD_ROUTER` (+ `LEVARA_DCD_ROUTE_MAX_CANDIDATES`,
 `LEVARA_DCD_ROUTE_MIN_CONFIDENCE`); бустит VSA-кандидатов
-(`rerankVSACandidatesByDCDRoute`). Ключевое: у `knowledge_*` таблиц нет
-продакшн-писателя — единственные INSERT в тестах; без заполненной таксономии
+(`rerankVSACandidatesByDCDRoute`). В день аудита таблицы `knowledge_*`
+заполнялись только в тестах. Без заполненной таксономии
 DCD резолвит ноль кандидатов и на поиск не влияет. Behavior-аналитика —
 read-model API (`/memory-behavior`: recall_before_save_rate, repeat_save_rate,
 zero_result_rate, context_bytes; `/memory-reviews`; `/memory-scaffold`) +
@@ -399,13 +402,12 @@ zero_result_rate, context_bytes; `/memory-reviews`; `/memory-scaffold`) +
 **РЕШЕНО владельцем 2026-09-27: вариант C (promote)** — осознанно вопреки
 рекомендации A. Обязательные условия promote:
 
-1. **Эпик «писатель таксономии `knowledge_*`»** — без прод-источника данных
-   DCD-роутер мёртв (сегодня единственные INSERT — тестовые). Кандидаты:
-   автогенерация доменов в cognify-пайплайне из графа либо ручное заполнение
-   через CLI/WebUI с review.
+1. **Заполнение таксономии `knowledge_*`.** В октябре принят
+   [ручной импорт через CLI](taxonomy-writer-design.md). Генерация
+   предложений по графу остаётся проектом.
 2. **Quality-gate перед дефолтным включением**: DCD-boost и VSA-обогащение
    включаются по умолчанию только после подтверждения на retrieval-бенчмарках
-   (`retrieval_quality.py` — серверный gate; `memory_eval`/A-B — агентский).
+   (для DCD нужны стратегии с графом, для агента — сравнение на `memory_eval`).
    До прохождения gate runtime-гейтинг (`LEVARA_DCD_ROUTER` и конфиг VSA)
    сохраняется — это условие promote, а не его отмена.
 3. Кластер остаётся в общем релизном гейте, включая combined race `pkg/vsamemory`.
@@ -466,7 +468,7 @@ Roadmap (P3) уже планирует compatibility/sunset с измерени�
 
 Шаг верификации Ф0: smoke «чистой установки» выбранного toolset на SQLite
 (лейбл-тест: install → MCP-конфиг → `wake_up`), результат фиксируется в
-`docs/testing.md`. Итог Ф0 — обновлённый статус-блок этого документа.
+`docs/testing/README.md`. Итог Ф0 — обновлённый статус-блок этого документа.
 
 ### Фаза 1 — упаковка без переезда кода (1–2 недели)
 
@@ -500,7 +502,7 @@ Roadmap (P3) уже планирует compatibility/sunset с измерени�
 2. Repo-split (levara-core / модули) — только если появится вторая команда или
    требование лицензирования; до этого моно-репо с жёсткими границами пакетов
    дешевле.
-3. Sunset gRPC v1 raw-admin по плану compatibility (2 релиза наблюдения).
+3. Предложение о sunset gRPC v1 raw-admin снято решением Р4. Сохранены административный доступ и наблюдаемость.
 
 ## 8. Риски и меры
 

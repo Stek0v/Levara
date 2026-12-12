@@ -17,7 +17,7 @@ Its vectors have 768 dimensions, so start a matching fresh Levara test instance:
 ```
 
 Build the server with `make build` first. This raw-vector example does not
-require SQL; [durable memory](../../docs/getting-started.md) does. Levara does not
+require SQL; [durable memory](../../docs/user/getting-started.md) does. Levara does not
 start Ollama. Do not reuse a `mem0` collection
 created with a different dimension. The script sends no token; run only against
 your isolated local development server, or adapt its requests for authenticated
@@ -68,4 +68,4 @@ server/collection. Do not treat the example scores as a retrieval-quality target
   insert/search payloads — Levara will create the collection on first use.
 
 For files, processing status and individual sharing, use
-[document management](../../docs/document-management.md).
+[document management](../../docs/user/document-management.md).

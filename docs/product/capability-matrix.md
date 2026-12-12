@@ -1,7 +1,7 @@
 # Матрица возможностей и контрактов Levara
 
 Профили, поиск и каталог сверены 12 декабря 2026 года.
-[Схемы и проверка результата](../operating-modes.ru.md) показывают, какие
+[Схемы и проверка результата](../user/operating-modes.ru.md) показывают, какие
 данные и разрешения нужны в каждом сценарии.
 
 «Объявлено» означает наличие descriptor, route inventory или proto; «реализовано» — наличие dispatch/handler; «условно» — требуется флаг или настроенный backend; «отсутствует» — специализированного интерфейса нет. Точный набор полей задают [MCP descriptors](../../pkg/mcp/tools.go), [REST handlers](../../internal/http/api.go) и [proto v1](../../proto/levara.proto)/[v2](../../proto/levara_v2.proto).
@@ -68,9 +68,9 @@ MCP в этой таблице означает одинаковый tool dispat
 | Sync | sync/sync_status | manifest/run/status/export/import; collection import status | Отсутствует отдельный sync RPC | Отдельной sync command нет |
 | Feedback/ops | add_feedback/stats; doctor/instructions/runtime/ingestion/errors/heartbeat/reconcile/index status/retry | feedback/status/heartbeats/admin/MCP analytics/cache/error/health | Info, Compact, LLMCache* | health/status/cache |
 | Identity/governance | Call auth, API-key action gate, document/workspace policy; отдельного provisioning tool нет | auth/users/tenants/ACL/document grants/groups/settings/API keys/bridges | JWT interceptors, scoped ingest/document jobs, global admin guard | team apply; documents policy/recipients/register/shared/grant/revoke/group-create/group-members |
-| Notebooks | Отсутствует | [Маршруты удалены](../notebook-sunset.md), флаг их не восстанавливает | Отсутствует | Отсутствует |
+| Notebooks | Отсутствует | [Маршруты удалены](../operations/notebook-sunset.md), флаг их не восстанавливает | Отсутствует | Отсутствует |
 
-[Поиск](../search-strategies-guide.md) использует `AUTO` и 10 результатов в REST и MCP.
+[Поиск](../user/search-strategies-guide.md) использует `AUTO` и 10 результатов в REST и MCP.
 WebUI запрашивает 20, CLI выбирает `CHUNKS` и 10. PRECISE доступен через
 `query_type` в REST и `search_type` в MCP. В обоих случаях он требует векторного
 поиска и пересортировки непустого списка через MiniLM. Режимы генерации

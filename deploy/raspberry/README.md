@@ -2,8 +2,8 @@
 
 Use a 64-bit ARM64 system and size the server, vectors and separate model
 processes together. A device's RAM size alone does not establish document
-capacity or retrieval latency. Start with [local setup](../../docs/getting-started.md)
-and [profile presets](../../docs/profile-presets.md).
+capacity or retrieval latency. Start with [local setup](../../docs/user/getting-started.md)
+and [profile presets](../../docs/operations/profile-presets.md).
 
 ## Installer path
 
@@ -24,9 +24,18 @@ Replace the example SSH host with your own; this is not a production endpoint.
 The script installs the server as `/usr/local/bin/levara` (despite the client
 binary having that name in a source checkout). Its SQLite path is
 `/var/lib/levara/levara.db`, while vector data is under `/var/lib/levara/data`.
-The generated unit selects dimension/shards according to its model branch;
-inspect `systemctl cat levara` rather than assuming the separate checked-in
-[levara.service](levara.service) was copied verbatim.
+The installer and the separate [example unit](levara.service) both use HTTP
+port `8080`. The installer chooses dimension and shard count by model. Check
+`systemctl cat levara` for the effective unit and overrides before testing.
+
+The existing Pi used for the reranker example runs Levara on port `8090`.
+For the checks below, set the origin in your shell to match your installation.
+
+```sh
+LEVARA_URL=http://127.0.0.1:8080    # installer default
+# LEVARA_URL=http://127.0.0.1:8090  # existing Pi
+curl -fsS "$LEVARA_URL/health"
+```
 
 ## Persistent rerank on the current Pi host
 
@@ -72,7 +81,7 @@ Environment=RERANK_MODEL=mmarco-mMiniLMv2-L12-H384-v1-int8
 EOF
 sudo systemctl daemon-reload
 sudo systemctl restart levara.service
-curl -fsS http://127.0.0.1:8090/health/details | jq -e '.services.rerank.status == "connected"'
+curl -fsS "$LEVARA_URL/health/details" | jq -e '.services.rerank.status == "connected"'
 ```
 
 Rollback removes the Levara endpoint first, then disables the sidecar. Restore
@@ -138,17 +147,18 @@ claims about 50K/200K vectors or fixed latency on every Pi.
 ```bash
 systemctl status levara --no-pager
 journalctl -u levara -n 50 --no-pager
-curl -fsS http://127.0.0.1:8080/health
+curl -fsS "$LEVARA_URL/health"
 ```
 
 [monitor.sh](monitor.sh) and [backup.sh](backup.sh) are repository helpers; the
-installer does not copy them to `/opt/levara/`. Inspect their configured paths
-and scope before installing or scheduling them. In particular, back up the
+installer does not copy them to `/opt/levara/`. The monitor hardcodes port
+`8080`. Adjust its URLs for a custom port and verify both helpers' paths
+before installing or scheduling them. In particular, back up the
 actual SQLite path as well as the separate data directory and any original
-object storage. Follow the [complete inventory and restore process](../../docs/deployment.md#backup-and-recovery),
+object storage. Follow the [complete inventory and restore process](../../docs/operations/deployment.md#backup-and-recovery),
 not an unchecked cron copy of a helper.
 
-Further guides: [integrations](../../docs/integrations.md),
-[document processing](../../docs/document-management.md),
-[search/rerank](../../docs/search-strategies-guide.md),
-[testing](../../docs/testing.md).
+Further guides: [integrations](../../docs/developer/integrations.md),
+[document processing](../../docs/user/document-management.md),
+[search/rerank](../../docs/user/search-strategies-guide.md),
+[testing](../../docs/testing/README.md).

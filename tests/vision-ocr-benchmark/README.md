@@ -4,7 +4,7 @@ This directory contains a runner for OCR and entity-extraction experiments.
 It does not contain an accepted ranking of models. Earlier sample accuracy,
 latency and RAM numbers were illustrative, not measurements, and have been
 removed. Current product validation is described in
-[testing](../../docs/testing.md).
+[testing](../../docs/testing/README.md).
 
 ## Prepare inputs and a target
 

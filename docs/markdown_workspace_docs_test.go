@@ -80,7 +80,7 @@ func TestMarkdownWorkspaceAgentInstructionsNameRequiredTools(t *testing.T) {
 }
 
 func TestMarkdownWorkspaceDeploymentRecipeLinksExist(t *testing.T) {
-	raw, err := os.ReadFile("markdown-workspace-deployment-recipes.md")
+	raw, err := os.ReadFile("operations/markdown-workspace-deployment-recipes.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func internalDocRaw(t *testing.T, name string) []byte {
 }
 
 func TestTestingGuideCoversProductLadder(t *testing.T) {
-	raw, err := os.ReadFile("testing.md")
+	raw, err := os.ReadFile("testing/README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,13 +135,13 @@ func TestTestingGuideCoversProductLadder(t *testing.T) {
 		"Automation Backlog",
 	} {
 		if !strings.Contains(text, required) {
-			t.Fatalf("testing.md missing %q", required)
+			t.Fatalf("testing/README.md missing %q", required)
 		}
 	}
 }
 
 func TestProfilePresetsCoverProductLadder(t *testing.T) {
-	raw, err := os.ReadFile("profile-presets.md")
+	raw, err := os.ReadFile("operations/profile-presets.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestProfilePresetsCoverProductLadder(t *testing.T) {
 		"make test-release-candidate",
 	} {
 		if !strings.Contains(text, required) {
-			t.Fatalf("profile-presets.md missing %q", required)
+			t.Fatalf("operations/profile-presets.md missing %q", required)
 		}
 	}
 	for _, rel := range []string{
@@ -172,11 +172,11 @@ func TestProfilePresetsCoverProductLadder(t *testing.T) {
 }
 
 func TestProductDocsDoNotDriftFromProfileConstants(t *testing.T) {
-	productRaw, err := os.ReadFile("product-ladder.md")
+	productRaw, err := os.ReadFile("architecture/product-ladder.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	presetsRaw, err := os.ReadFile("profile-presets.md")
+	presetsRaw, err := os.ReadFile("operations/profile-presets.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,10 +191,10 @@ func TestProductDocsDoNotDriftFromProfileConstants(t *testing.T) {
 	}
 	for _, p := range []string{profile.Personal, profile.SoloPro, profile.Team, profile.Enterprise} {
 		if !strings.Contains(product, p) {
-			t.Fatalf("product-ladder.md missing profile constant %q", p)
+			t.Fatalf("architecture/product-ladder.md missing profile constant %q", p)
 		}
 		if !strings.Contains(presets, p) {
-			t.Fatalf("profile-presets.md missing profile constant %q", p)
+			t.Fatalf("operations/profile-presets.md missing profile constant %q", p)
 		}
 		raw, err := os.ReadFile(filepath.Join("..", "deploy", "profiles", presetFiles[p]))
 		if err != nil {
@@ -211,7 +211,7 @@ func TestProductDocsDoNotDriftFromProfileConstants(t *testing.T) {
 		"SCIM-to-SSO identity linking",
 	} {
 		if !strings.Contains(product, implemented) {
-			t.Fatalf("product-ladder.md missing implemented state %q", implemented)
+			t.Fatalf("architecture/product-ladder.md missing implemented state %q", implemented)
 		}
 	}
 }
@@ -265,7 +265,7 @@ func TestMarkdownWorkspaceOpsExamples(t *testing.T) {
 }
 
 func TestMarkdownWorkspaceUserScenarios(t *testing.T) {
-	raw, err := os.ReadFile("markdown-workspace-user-scenarios.md")
+	raw, err := os.ReadFile("user/markdown-workspace-user-scenarios.md")
 	if err != nil {
 		t.Fatal(err)
 	}

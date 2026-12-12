@@ -11,8 +11,8 @@ instead of editing tool inventories by hand.
 ## Current Project Shape
 
 - Main README: [`README.md`](README.md)
-- Product ladder: [`docs/product-ladder.md`](docs/product-ladder.md)
-- Runtime profiles: [`docs/profile-presets.md`](docs/profile-presets.md)
+- Product ladder: [`docs/architecture/product-ladder.md`](docs/architecture/product-ladder.md)
+- Runtime profiles: [`docs/operations/profile-presets.md`](docs/operations/profile-presets.md)
 - Security review checklist: `docs/internal/security-diff-checklist.md` (local-only, gitignored)
 - REST/gRPC/MCP contract artifacts: [`docs/api-contract.md`](docs/api-contract.md)
   and [`docs/contract.json`](docs/contract.json)
@@ -39,9 +39,9 @@ make test-release-candidate
 
 - Do not reintroduce pre-Levara names, adapter experiments, or external
   benchmark scaffolding into top-level docs.
-- Keep product claims aligned with `docs/product-ladder.md`.
-- Keep enterprise claims aligned with `docs/enterprise-identity.md`: OIDC bearer,
+- Keep product claims aligned with `docs/architecture/product-ladder.md`.
+- Keep enterprise claims aligned with `docs/enterprise/enterprise-identity.md`: OIDC bearer,
   SAML SP, limited SCIM Users and basic S3 exist; native LDAP, browser OIDC,
   SCIM↔SSO linkage, group/document ACL and production KMS/SIEM remain gaps.
-- Use `docs/testing.md` for observed test results and their limits; do not turn
+- Use `docs/testing/README.md` for observed test results and their limits; do not turn
   historical benchmark pass labels into current security or quality claims.

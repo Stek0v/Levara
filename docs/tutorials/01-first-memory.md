@@ -1,6 +1,6 @@
 # Tutorial 01 — First Memory
 
-Use the SQLite-backed loopback server in [getting started](../getting-started.md).
+Use the SQLite-backed loopback server in [getting started](../user/getting-started.md).
 No embedding or LLM service is needed for this lexical memory exercise.
 The commands below are source-checked examples, not a claim of a current live run.
 [Русский старт](00-getting-started-ru.md).
@@ -52,9 +52,9 @@ session context through `set_context`.
 
 Recall before investigating unfamiliar decisions. Save verified durable facts
 and decisions with their reasons, rather than raw chat, secrets, code paths or
-temporary task state. Follow [the memory skill](../memory-workflow-skill.md) and
+temporary task state. Follow [the memory skill](../user/memory-workflow-skill.md) and
 the repository's memory contract. Do not repeatedly create demonstration records
 in a shared project collection.
 
 Continue with [agent integration](02-agent-integration.md),
-[documents](03-knowledge-base.md), or [search strategies](../search-strategies-guide.md).
+[documents](03-knowledge-base.md), or [search strategies](../user/search-strategies-guide.md).

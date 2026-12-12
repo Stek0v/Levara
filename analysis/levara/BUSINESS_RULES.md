@@ -1,35 +1,27 @@
-# BUSINESS RULES — `levara`
+# Levara business rules and data objects
 
-Extracted 2026-10-15 via `code-modernization` `modernize-extract-rules`
-(Method B lenses — calculations / validations / lifecycle — run in the main
-thread; subagent quota exhausted until 2026-10-19). Every High-confidence
-citation was verified by reading the cited source lines directly (gortex
-`get_symbol_source` / `search_text` transcripts in the session record).
-Medium = documented contract + partial code verification; the open question
-is listed in "Rules requiring SME confirmation".
+**Historical review, 2026-10-15 to 2026-10-16.** These 27 rules describe the
+[modernization pilot](MODERNIZATION_BRIEF.md). Line numbers, defaults and
+examples refer to that snapshot. See the [API contract](../../docs/api-contract.md)
+for the generated tool inventory.
 
-Coverage note: this pass prioritizes the refactor blast zone (memory/MCP
-recall-save, access, storage/backup, embed, search, graph upsert). Webui,
-ingestion detail, LLM-cache internals and governor tuning were not mined —
-a follow-up pass can extend the catalog before `/modernize-brief` if those
-areas enter scope. **Verified secondary rule source (2026-10-16):** the
-decomposition issue ledger
-`docs/product/decomposition-issues-2026-10-05.md` (I01–I83, each with
-RED/GREEN evidence) pins further behavioral rules already enforced by
-tests — notably I06 (REST save derives owner from caller, foreign hints
-rejected), I44 (unsupported MCP search labels rejected before effects,
-honest AUTO fallback), I45 (vector capabilities advertised only when an
-EmbedClient-backed pipeline exists), I47/I48 (zero-match with explicit
-filters returns empty — confirms RULE-023 — and metadata filters run
-before source-text egress/dedup/ranking), I50 (HYBRID keeps the successful
-leg when the other fails, but fails closed on authorization/cancellation).
-Treat the ledger as an extension of this catalog when writing the brief.
+[Validation](#validation) · [Calculation](#calculation) ·
+[Lifecycle](#lifecycle) · [Policy](#policy) · [Data objects](#data-objects) ·
+[Owner decisions](#owner-decisions)
 
-**Totals: 27 rules — Validation 8, Calculation 6, Lifecycle 6, Policy 7.
-P0: 8 (behavior-contract anchors). All SME questions resolved 2026-10-16.**
-(2026-10-16 update: former SME Q1/Q5/Q6/Q7 were resolved by direct source
-verification and folded into the cards; Q3's matrix is now code-verified and
-reduced to a canonical-status confirm. See the SME table for what remains.)
+Eight rules were release-critical (P0). High confidence means the reviewer
+checked the cited code directly. Medium confidence indicates partial code
+verification against the documented contract. **Q10 remained open** after
+the pilot corrected the editor role matrix in RULE-007.
+
+The review covered memory, MCP, access, storage, backup, embedding, search and
+graph upserts. It excluded WebUI internals, detailed ingestion, the LLM cache
+and governor tuning. The [issue ledger](../../docs/product/decomposition-issues-2026-10-05.md)
+adds evidence from I01–I83. I06 derives REST ownership from the caller.
+I44 covers explicit search labels and AUTO fallback. I45 ties vector capability
+to an embedding client. I47–I48 cover empty results and filter order. I50
+preserves the successful HYBRID leg while failing closed on authorization or
+cancellation.
 
 | ID | Name | Cat | Pri | Source | Conf |
 |---|---|---|---|---|---|
@@ -55,14 +47,11 @@ reduced to a canonical-status confirm. See the SME table for what remains.)
 | RULE-020 | Index job gated on embed availability | Lifecycle | P1 | `pkg/mcp/tool_save_recall_memory.go:138-170` | High |
 | RULE-021 | Recall cascade: vector first, LIKE fallback, embed errors never fail recall | Policy | P0 | `pkg/mcp/tool_save_recall_memory.go:495-563` | High |
 | RULE-022 | Vector ranking restored after hydration | Policy | P2 | `pkg/mcp/tool_save_recall_memory.go:557-560` | High |
-| RULE-023 | Filters applied pre-rerank; tags ANY/OR; empty filter result is final | Policy | P0 | `docs/search-strategies-guide.md:68`, `internal/http/api_search.go:460` | Medium |
-| RULE-024 | Bounded overfetch ≠ exhaustive top-k | Policy | P2 | `docs/search-strategies-guide.md:68` | Medium |
+| RULE-023 | Filters applied pre-rerank; tags ANY/OR; empty filter result is final | Policy | P0 | `docs/user/search-strategies-guide.md:68`, `internal/http/api_search.go:460` | Medium |
+| RULE-024 | Bounded overfetch ≠ exhaustive top-k | Policy | P2 | `docs/user/search-strategies-guide.md:68` | Medium |
 | RULE-025 | wake_up budget and pin priority | Policy | P1 | `AGENTS.md` pin policy; `pkg/mcp` wake_up tool | Medium |
 | RULE-026 | Sync excludes vector collections by default | Policy | P1 | `AGENTS.md` Sync section | Medium |
 | RULE-027 | Recall LIKE path is owner-scoped | Policy | P0 | `pkg/mcp/tool_save_recall_memory.go:564-566` | High |
-
-No instruction-shaped content was found in any source read during this
-extraction (injectionFlags: none).
 
 ---
 
@@ -178,7 +167,7 @@ comparison is case-insensitive.
 (112-combination oracle against the live policy). Owner note: the
 original B1 confirmation ("канон") was given on the pre-correction matrix
 (editor shown without delete/share); the corrected cells need one
-re-confirm — see SME table Q10.
+re-confirm — see [Q10](#owner-decisions).
 
 ### RULE-008: API-key permissions gate separately from role
 **Category:** Validation
@@ -383,7 +372,7 @@ re-confirm — see SME table Q10.
 ### RULE-023: Filters applied pre-rerank; tags ANY/OR; empty filter result is final
 **Category:** Policy
 **Priority:** P0
-**Source:** `docs/search-strategies-guide.md:68`; code refs `internal/http/api_search.go:460`, `internal/grpc/service.go:1035`
+**Source:** `docs/user/search-strategies-guide.md:68`; code refs `internal/http/api_search.go:460`, `internal/grpc/service.go:1035`
 **Plain English:** Room/tags/ACL filters run before dedup, fusion caps and rerank; matching any one selected tag is enough; and if an explicit filter matches nothing, the answer is an empty result — never an unfiltered fallback.
 **Specification:**
   Given a search with explicit room/tags/ACL filters
@@ -397,7 +386,7 @@ re-confirm — see SME table Q10.
 ### RULE-024: Bounded overfetch ≠ exhaustive top-k
 **Category:** Policy
 **Priority:** P2
-**Source:** `docs/search-strategies-guide.md:68`
+**Source:** `docs/user/search-strategies-guide.md:68`
 **Plain English:** The fixed overfetch window bounds candidate recall; the system does not promise a complete filtered top-k for rare filters.
 **Specification:**
   Given a rare filter that eliminates most of the overfetch window
@@ -443,19 +432,40 @@ re-confirm — see SME table Q10.
 
 ---
 
-## Rules requiring SME confirmation — RESOLVED 2026-10-16
+## Data objects
 
-All owner decisions recorded verbatim below; cards above are final for
-this pass.
+The table maps fields to the rules that use them. It captures the fields
+reviewed in October 2026 and omits unrelated schema details.
+
+| Object | Fields (type) | Consumed/produced by rules | Source |
+|---|---|---|---|
+| **Memory row** (`memories` table) | id (string, canonical SQL+vector key); key, value (string); type (hall-typed string); room, hall (string, filterable); owner_id (string, isolation scope); collection (string); pin_priority (numeric, optional); superseded/archived flags | RULE-001..004, 013..016, 019..022, 027 | `pkg/mcp/tool_save_recall_memory.go` (`memoryRowColumns`, `appendMemoryFilters`:434) |
+| **ToolResult** (MCP tool return) | ok (bool); message (string, truncated value echo); index_status (string); index_job_id (string); error text on failure | RULE-002, 013, 020, 021 | `pkg/mcp/tool_save_recall_memory.go:172-180`; `pkg/mcp` ToolResult type |
+| **Breaker** (embed circuit state) | threshold (int, default 3); failures (int); cooldown (duration, default 30s); openUntil (time); generation (int); probing (bool) | RULE-011, 012, 020, 021 | `pkg/embed/breaker.go:29-35,38-46` |
+| **Decision** (access verdict) | Allowed (bool); Role (string); Reason (string); DevMode (bool); Authenticated (bool); APIKeyAllowed (bool) | RULE-007, 008 | `pkg/access/policy.go:41-47` |
+| **WorkspaceRequest** | UserID, TenantID, ProjectID (string); Action (action vocab); APIKeyPermissions | RULE-007, 008 | `pkg/access/policy.go:33-38` |
+| **VisibleDataset** | ID, Name (string); OwnerID (string); CreatedAt (time); RecordCount, TotalSize (numeric); GitHubRepo (string) | RULE-007 (listing surface) | `pkg/access/policy.go:50-57` |
+| **VerifiedOptions** (backup input) | DataDir, WorkspacePath, UploadsPath, OutputDir (paths); DBProvider (sqlite\|postgres); StorageBackend; Standalone (bool); NodeID (sanitized); Shards (1..64); Dimension (1..65536); Timeout; MaxFiles | RULE-005 | `pkg/backup/verified.go:40,107` |
+| **VerifiedManifest** (backup artifact) | Format; CreatedAt (RFC3339Nano); DBProvider; NodeID; Shards, Dimension (int); Roots (exactly 3); Files (1..MaxFiles) | RULE-006 | `pkg/backup/verified.go:65,217,527` |
+| **Graph edge** (temporal KG) | source entity, relationship (rel), target; valid_from / valid_until (time window); superseded_by (edge id); dataset_id (tenant scope; "" = global) | RULE-017, 018 | `pkg/orchestrator/pgupsert.go:35-40`; `pkg/graph` |
+| **Hall vocabulary** | fact, event, decision, preference, advice, discovery (closed set; empty = unset) | RULE-001 | `pkg/memoryhall/hall.go` (`hallVocab`) |
+| **Index job** (deferred embedding) | ID (string); Status (enum, surfaced as `index_status`) | RULE-020 | `pkg/mcp/tool_save_recall_memory.go:138-170`; `pkg/memoryindex` |
+| **Embedder contract** | Dimension() int — output vector dim must match collection index (768, gemma) | RULE-020, 021; dual-run equivalence axis | `pkg/embed/local.go:22-46`; `pkg/embcontract/contract.go` |
+| **Overfetch window** (search) | topK*3, floor 10 (gRPC); ACL/room/tags applied inside window | RULE-009, 010, 023, 024 | `internal/grpc/service.go:1035-1037` |
+
+## Owner decisions
+
+The pilot recorded these decisions on 2026-10-16. Q10 qualifies the earlier
+Q3 answer. The current policy tests pin the observed behavior.
 
 | Q | Rule | Owner decision (2026-10-16) |
 |---|---|---|
 | Q2 | RULE-016/021 | PRESERVE the `includeSuperseded` error asymmetry as-is ("согласуется с Rule-021 и общей философией «обычный путь — availability, отладочный — честность»"). Both branches go into equivalence tests. |
-| Q3 | RULE-007 | Matrix confirmed CANONICAL ("b1 - канон") — admin all / editor read+write / viewer read / other deny, frozen as-is. |
+| Q3 | RULE-007 | The original confirmation ("b1 - канон") used a simplified matrix. See Q10 for the corrected editor permissions. |
 | Q4 | RULE-008 | Invariant CONFIRMED ("подтвердить инвариант… и закрыть его тестами в первой фазе — до любых перестроек internal/http"): API-key permissions may only narrow, never widen, role access; must be closed with tests in PHASE 1, before any internal/http restructuring. |
 | Q8 | RULE-023 | Dual tag matching is a CONTRACT for this pass ("оставить контрактом"); tags unification = separate mini-project AFTER verify, not during the god-package split. |
 | Q9 | RULE-015 family | Confirmed as a GAP; behavior FROZEN as-is for this pass; fix — explicit `supersedes_memory_id` should set `superseded_by` — is a SEPARATE post-refactor step with its own acceptance. |
-| Q10 | RULE-007 | **NEW (2026-10-16):** the B1 "канон" confirmation was given on a mis-read matrix (editor shown without delete/share). Code truth: `normalizeAction` folds delete/share into the write class (finding M25), so editor effectively holds write+delete+share at RoleAllows level. Re-confirm: is the write-class collapse the intended canon (viewer stays protected, editor == admin at this layer), or should editor be split out in a later behavior-change pass? Phase 1 tests pin the CURRENT semantics either way. |
+| Q10 | RULE-007 | **Open at pilot close.** In `RoleAllows`, `normalizeAction` groups deletion and sharing with writes (M25). Should editors retain that behavior or should a later change distinguish those actions? The pilot preserved the tested behavior. |
 
 Resolved 2026-10-16 by source verification (folded into cards): Q1
 (default type = `project`), Q5 (REST overfetch ×3/floor 10 identical to

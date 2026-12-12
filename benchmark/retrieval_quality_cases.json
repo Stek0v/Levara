@@ -4,16 +4,16 @@
   "strategies": ["CHUNKS_LEXICAL", "CHUNKS", "HYBRID"],
   "primary_strategy": "HYBRID",
   "documents": [
-    "docs/search-strategies-guide.md",
-    "docs/profile-presets.md",
-    "docs/markdown-native-workspace.md",
-    "docs/long-horizon-runtime.ru.md",
-    "docs/enterprise-identity.md",
-    "docs/document-management.md",
-    "docs/integrations.md",
-    "docs/recipes/git-commits-to-brain.md",
-    "docs/cron-profiles.md",
-    "docs/memory-commit.md"
+    "docs/user/search-strategies-guide.md",
+    "docs/operations/profile-presets.md",
+    "docs/developer/markdown-native-workspace.md",
+    "docs/user/long-horizon-runtime.ru.md",
+    "docs/enterprise/enterprise-identity.md",
+    "docs/user/document-management.md",
+    "docs/developer/integrations.md",
+    "docs/developer/recipes/git-commits-to-brain.md",
+    "docs/operations/cron-profiles.md",
+    "docs/developer/memory-commit.md"
   ],
   "cases": [
     {"id":"search-identifier","kind":"semantic","doc":0,"query":"Как найти артикул или уникальный код в загруженных материалах?","answer_all":["CHUNKS_LEXICAL","BM25"]},

@@ -6,7 +6,7 @@ The frontend is a separate service; the Go backend does not serve it at `/ui`.
 ## Local start
 
 Set `LEVARA_AUTH_PUBLIC_ORIGIN=http://127.0.0.1:3000` in the **Go server**
-environment before starting the [SQLite backend](../docs/getting-started.md)
+environment before starting the [SQLite backend](../docs/user/getting-started.md)
 on `127.0.0.1:8080`. Use that exact browser origin for cookie sessions.
 In a separate terminal run these commands from this directory.
 
@@ -50,9 +50,9 @@ transcripts, including revoked access. Private chats are not automatically visib
 to global administrators. Browser login supports configured OIDC/SAML methods.
 Task Runtime is read-only in the WebUI; diary, supersession, consolidation and
 backup/restore remain supported MCP/CLI/operator workflows. See
-[document management](../docs/document-management.md),
-[acceptance scenarios](../docs/document-workflow-scenarios.md) and
-[enterprise identity](../docs/enterprise-identity.md).
+[document management](../docs/user/document-management.md),
+[acceptance scenarios](../docs/testing/document-workflow-scenarios.md) and
+[enterprise identity](../docs/enterprise/enterprise-identity.md).
 
 ## Checks and tests
 
@@ -68,12 +68,12 @@ behavior, not real backend authentication/extraction or external model quality.
 
 `npm run test:e2e:integration` runs the wider suite containing live-backend
 scenarios. Do not point it at an existing service by habit; inspect test targets,
-provide a dedicated backend/data/credentials and follow [testing](../docs/testing.md).
+provide a dedicated backend/data/credentials and follow [testing](../docs/testing/README.md).
 The mocked upload suite can be run with
 `LEVARA_API_URL=http://127.0.0.1:1 npx playwright test e2e/upload-flow.spec.ts`.
 
 Build/start commands are `npm run build` and `npm run start`. Operational
 configuration, proxying and deployment checks are in
-[WebUI operations](../docs/webui-operations.md). Aggregate analytics should not
+[WebUI operations](../docs/operations/webui-operations.md). Aggregate analytics should not
 be treated as a fully isolated per-tenant reporting surface; verify its access
 scope before exposing it to untrusted users.

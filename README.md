@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.12-00ADD8?logo=go&logoColor=white" alt="Go version: see go.mod"></a>
   <a href="./docs/api-contract.md"><img src="https://img.shields.io/badge/MCP-native-2658D8" alt="Native Model Context Protocol support"></a>
-  <a href="./docs/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Personal through enterprise runtime profiles"></a>
+  <a href="./docs/operations/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Personal through enterprise runtime profiles"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-28835E" alt="MIT license"></a>
 </p>
 
@@ -28,16 +28,16 @@ which sources the assistant may access.
 
 | I want to | Start here |
 |---|---|
-| **Understand what the assistant remembers** | [One question and three sources](docs/explainer.en.md#one-question-and-three-sources) |
-| **Try my connected assistant** | [Two prompts without a terminal](docs/explainer.en.md#memory-across-two-chats) · [Find a document](docs/explainer.en.md#search-in-the-web-interface) |
-| **Connect and configure** | [Local setup](#quick-start) · [Technical quick reference](docs/explainer.en.md#technical-quick-reference) |
-| **Deploy for an organization** | [Personal through Enterprise](docs/explainer.en.md#from-one-person-to-an-organization) · [Test access, RU](docs/document-workflow-scenarios.md) |
+| **Understand what the assistant remembers** | [One question and three sources](docs/user/explainer.en.md#one-question-and-three-sources) |
+| **Try my connected assistant** | [Two prompts without a terminal](docs/user/explainer.en.md#memory-across-two-chats) · [Find a document](docs/user/explainer.en.md#search-in-the-web-interface) |
+| **Connect and configure** | [Local setup](#quick-start) · [Technical quick reference](docs/user/explainer.en.md#technical-quick-reference) |
+| **Deploy for an organization** | [Personal through Enterprise](docs/user/explainer.en.md#from-one-person-to-an-organization) · [Test access, RU](docs/testing/document-workflow-scenarios.md) |
 
-[Seven search modes](docs/explainer.en.md#seven-search-modes) · [Troubleshooting](docs/explainer.en.md#troubleshooting) · [Deployment profiles](docs/profile-presets.md) · [All guides and offline edition](docs/README.md)
+[Seven search modes](docs/user/explainer.en.md#seven-search-modes) · [Troubleshooting](docs/user/explainer.en.md#troubleshooting) · [Deployment profiles](docs/operations/profile-presets.md) · [All guides and offline edition](docs/README.md)
 
 ## Quick start
 
-Already connected? [Check memory in a new chat](docs/explainer.en.md#memory-across-two-chats).
+Already connected? [Check memory in a new chat](docs/user/explainer.en.md#memory-across-two-chats).
 For a local install, use Git, Make and the Go version in [go.mod](go.mod).
 These commands assume a fresh SQLite database and port 8080 available.
 Skip the clone step if you already have this v3 checkout.
@@ -63,13 +63,13 @@ For a client that accepts MCP configuration in JSON, add this server.
 ```
 
 For other formats, including Codex, see [agent integration](docs/tutorials/02-agent-integration.md).
-Refresh the tool list and [check the write and read](docs/explainer.en.md#memory-across-two-chats).
+Refresh the tool list and [check the write and read](docs/user/explainer.en.md#memory-across-two-chats).
 SQLite is enough for this exercise. To [check persistence after a restart](docs/tutorials/01-first-memory.md),
 reuse the same database file.
 
 For semantic search, set `EMBEDDING_ENDPOINT` and `EMBEDDING_MODEL`,
 restart with `-profile=standalone-embed` and match `-dim` to the service output.
-The example uses 768 for the [tutorial model](docs/getting-started.md#add-semantic-document-search).
+The example uses 768 for the [tutorial model](docs/user/getting-started.md#add-semantic-document-search).
 Process new documents before searching. PRECISE also needs [MiniLM](deploy/rerank/README.md).
 
 Check what your server advertises:
@@ -90,38 +90,38 @@ Host-specific configs for Codex, Claude Code, Cursor and Cline live in
 
 Choose loopback port publishing or authenticated network access before starting
 Compose. The base compose file publishes host ports on all interfaces and leaves
-auth disabled by default. Follow the [Docker recipe](docs/deployment.md#docker)
+auth disabled by default. Follow the [Docker recipe](docs/operations/deployment.md#docker)
 with explicit settings.
 
-See [docs/profile-presets.md](docs/profile-presets.md) for production-shaped
+See [docs/operations/profile-presets.md](docs/operations/profile-presets.md) for production-shaped
 Personal, Solo Pro, Team, and Enterprise configuration examples.
 
 ## Verification and quality
 
-[Local verification](docs/testing.md#проверка-режимов-levara) covers MCP discovery,
+[Local verification](docs/testing/README.md#проверка-режимов-levara) covers MCP discovery,
 memory persistence, a two-node sync and protected Team and Enterprise startup.
-[Search measurements](docs/testing.md#точный-поиск-на-русских-запросах) describe
+[Search measurements](docs/testing/README.md#точный-поиск-на-русских-запросах) describe
 one archive and include failed attempts as well as latency on successful runs.
 
 ## Capability map
 
 The full capability, product-surface and MCP tool-group inventory lives in
-[docs/capability-map.md](docs/capability-map.md). The generated API inventory
+[docs/architecture/capability-map.md](docs/architecture/capability-map.md). The generated API inventory
 is [docs/api-contract.md](docs/api-contract.md); bootstrap identity endpoints
-are described in the [API reader guide](docs/api-reference.md).
+are described in the [API reader guide](docs/developer/api-reference.md).
 
 ## Work with documents and colleagues
 
 Upload a document through WebUI or CLI, check extraction and indexing status,
-then verify an answer against its source. Use [document management](docs/document-management.md)
-for the complete workflow and [acceptance scenarios](docs/document-workflow-scenarios.md)
+then verify an answer against its source. Use [document management](docs/user/document-management.md)
+for the complete workflow and [acceptance scenarios](docs/testing/document-workflow-scenarios.md)
 for partial failures, retries and access checks.
 
 To share one document, open its Access panel or use `levara documents` to grant
 a tenant user or group a viewer/editor/admin role. The recipient sees direct
 grants under “Documents shared directly with you”; the rest of the dataset stays
 closed. For AD, LDAP and SSO deployment choices, start with
-[enterprise identity](docs/enterprise-identity.md).
+[enterprise identity](docs/enterprise/enterprise-identity.md).
 
 ## How it works
 
@@ -172,7 +172,7 @@ server advertises `core`; the effective name and source are visible in
 `memory`. Tool profiles are not authorization boundaries; JWT/API-key and
 workspace policy checks still apply independently.
 
-[Task Runtime](docs/long-horizon-runtime.md) uses SQL and requires
+[Task Runtime](docs/user/long-horizon-runtime.md) uses SQL and requires
 `LEVARA_LONG_HORIZON_RUNTIME=1` with `long-horizon` or `full` for MCP.
 The WebUI provides read-only inspection. With `full`, `LEVARA_TASK_WORKER=1`
 and explicit authority, the built-in worker can read or write Markdown
@@ -212,7 +212,7 @@ opening listeners. It does not validate IdP connectivity or the entire deploymen
 | WebUI | `:3000` in development | Next.js application | Users, operators and reviewers |
 
 Configure addresses, SQL and model endpoints using the
-[deployment guide](docs/deployment.md).
+[deployment guide](docs/operations/deployment.md).
 
 ## Operations and WebUI
 
@@ -236,7 +236,7 @@ Operational APIs and MCP tools expose:
 - Prometheus metrics, JSONL audit export, backup/restore and macOS watchdog
   runbooks.
 
-See [docs/webui-operations.md](docs/webui-operations.md) for setup, monitoring,
+See [docs/operations/webui-operations.md](docs/operations/webui-operations.md) for setup, monitoring,
 security notes, Playwright checks, and operational workflows.
 
 ## Security and enterprise boundaries
@@ -250,11 +250,11 @@ SAML SP flows, SCIM Users/Groups and stable SSO identity linking. Document
 user/group grants are available through REST, CLI and WebUI. A real AD/IdP
 deployment still needs an explicit acceptance test; an Enterprise preset alone
 does not establish it.
-See [enterprise identity](docs/enterprise-identity.md) for supported operations,
-route prefixes and lifecycle limits, and [document management](docs/document-management.md)
+See [enterprise identity](docs/enterprise/enterprise-identity.md) for supported operations,
+route prefixes and lifecycle limits, and [document management](docs/user/document-management.md)
 for document grants, group access and revocation.
 
-[Object storage and auditing](docs/enterprise-storage-audit.md) support S3,
+[Object storage and auditing](docs/enterprise/enterprise-storage-audit.md) support S3,
 AWS KMS and queued webhook delivery of MCP and workspace events. Verify key
 rotation, restore and delivery with your own services. End-to-end legal hold
 remains open. Local storage can still involve remote inference. Check model,
@@ -280,13 +280,13 @@ Useful references:
 | Document | Purpose |
 |---|---|
 | [docs/api-contract.md](docs/api-contract.md) | Generated REST, gRPC, MCP and schema inventory |
-| [docs/testing.md](docs/testing.md) | Results, reproduction commands and coverage limits |
-| [docs/profile-presets.md](docs/profile-presets.md) | Runnable product-profile examples |
-| [docs/product-ladder.md](docs/product-ladder.md) | Capability and enterprise boundary source of truth |
+| [docs/testing/README.md](docs/testing/README.md) | Results, reproduction commands and coverage limits |
+| [docs/operations/profile-presets.md](docs/operations/profile-presets.md) | Runnable product-profile examples |
+| [docs/architecture/product-ladder.md](docs/architecture/product-ladder.md) | Capability and enterprise boundary source of truth |
 | [docs/product/unimplemented-roadmap.md](docs/product/unimplemented-roadmap.md) | Open acceptance items and decisions, with statuses |
-| [docs/webui-operations.md](docs/webui-operations.md) | WebUI setup, monitoring and workflows |
-| [docs/memory-workflow-skill.md](docs/memory-workflow-skill.md) | Install and operate the automatic Levara memory workflow skill |
-| [docs/long-horizon-runtime.md](docs/long-horizon-runtime.md) | Task Runtime setup, lifecycle, evidence and recovery guide |
+| [docs/operations/webui-operations.md](docs/operations/webui-operations.md) | WebUI setup, monitoring and workflows |
+| [docs/user/memory-workflow-skill.md](docs/user/memory-workflow-skill.md) | Install and operate the automatic Levara memory workflow skill |
+| [docs/user/long-horizon-runtime.md](docs/user/long-horizon-runtime.md) | Task Runtime setup, lifecycle, evidence and recovery guide |
 
 ## Contributing
 

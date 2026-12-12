@@ -1,8 +1,8 @@
 # Levara Market Segments
 
 This document turns the original campaign notes into a usable GTM map. It should
-stay aligned with `docs/product-ladder.md`,
-and `docs/profile-presets.md`.
+stay aligned with `docs/architecture/product-ladder.md`,
+and `docs/operations/profile-presets.md`.
 
 ## Segment Map
 
@@ -97,20 +97,20 @@ and `docs/profile-presets.md`.
 | marketing/solo-pro (local) | S2, S5 |
 | marketing/team (local) | S4 |
 | marketing/enterprise (local) | enterprise discovery, security review |
-| [enterprise identity](../enterprise-identity.md) and [document scenarios](../document-workflow-scenarios.md) | Team/Enterprise acceptance boundaries |
+| [enterprise identity](../enterprise/enterprise-identity.md) and [document scenarios](../testing/document-workflow-scenarios.md) | Team/Enterprise acceptance boundaries |
 
 ## Claim Guardrails
 
 - State that LDAP/LDAPS/StartTLS, browser OIDC, SAML, SCIM Users/Groups and SQL
   identity linking are implemented locally; do not claim real AD/IdP or vendor
-  certification without deployment evidence. Follow [enterprise identity](../enterprise-identity.md).
+  certification without deployment evidence. Follow [enterprise identity](../enterprise/enterprise-identity.md).
 - State that AWS S3/KMS implementations pass local contract tests; do not claim
   production SIEM, Azure/GCS controls, external KMS acceptance or end-to-end
   legal hold without provider evidence.
 - Document/group authorization is exposed by authenticated REST, CLI and
   WebUI; state that recipient discovery is scoped to one registered document's
   tenant and does not provide global directory search.
-- Use [testing evidence](../testing.md) for verified results and known
+- Use [testing evidence](../testing/README.md) for verified results and known
   limitations. Historical multi-user JSON does not prove authenticated owner
   isolation, successful fresh workspace writes or independent-node sync.
 - Strict profiles validate configured fields; they do not certify deployment

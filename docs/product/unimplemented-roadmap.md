@@ -1,71 +1,182 @@
-# Roadmap: состояние реализации и оставшаяся приёмка
+# Дорожная карта Levara
 
-Обновлено **2026-09-14** по рабочему дереву и сохранённым проверкам. Существенная
-часть механизмов реализована локально, но весь список **не закрыт**. Реализация
-этого блока собрана в текущей ветке, но не развёрнута. Совмещённый `internal/http -race`
-зелёный; полный release gate репозитория и внешняя приёмка остаются открыты.
-Здесь собраны задачи разработки и критерии приёмки.
+Сверено 2026-12-13 с кодом и сохранёнными результатами. [Октябрьская приёмка](decomposition-tasklist-2026-10-05.md)
+закрыла **32 из 32 задач** в заявленных границах. Ниже собраны проверки за
+этими границами и оставшиеся вопросы. Даты и цифры относятся к конкретным
+прогонам. Состояние рабочих серверов нужно проверять отдельно.
 
-«Реализовано локально» означает наличие кода и проверок отдельных блоков,
-а не завершённую интеграцию, внешнюю приёмку или готовность релиза. Перечисленные
-ниже критерии остаются открытыми до соответствующего итогового прогона.
-Приоритеты: P1 — доступ, идентичность и исполнение задач; P2 — эксплуатация,
-качество и интеграции; P3 — удобство и обоснованные эксперименты.
+- [Что ещё проверить](#что-ещё-проверить)
+- [Решения по продукту и архитектуре](#решения-по-продукту-и-архитектуре)
+- [Инциденты и измерения](#инциденты-и-измерения)
+- [Журнал проблем I01–I269 и исправлений N01–N10](decomposition-issues-2026-10-05.md)
+- [Проверки, ограничения и неудачные прогоны](decomposition-evidence-2026-10-05.md)
 
-| Область | Реализовано локально | Главный остаток |
-|---|---|---|
-| Identity | LDAP/LDAPS/StartTLS, browser OIDC/SAML, SCIM Groups/EnterpriseUser subset | Реальные AD/IdP, сквозной отзыв, общий integration gate |
-| Документы | Модель ACL и защищённые REST/CLI/WebUI user/group grants, document-scoped recipients/shared discovery, source versioning, авторизованная загрузка, structured preflight/source CAS и artifact lifecycle, inline HTTP/MCP и document-scoped gRPC cognify/status, publication-aware `query_entity`; глобальные REST vector/collection/reembed/migration routes ограничены active superuser при required auth | Составные gRPC/sync/workspace mutation paths, legacy provenance migration, сквозной legal hold и внешний AD/IdP group flow |
-| Task Runtime / memory | Реальный workspace executor и проверка receipt/артефактов | Совмещённая приёмка recovery/authority, контракт, три релиза |
-| Хранение / аудит | S3 SDK/multipart, AWS KMS/BYOK, SQL-spool/webhook и CLI | Внешние сервисы и сквозной legal hold |
-| Onboarding / backup | Team CLI и проверяемый offline standalone/local backup | Интеграция, ограничения restore, эксплуатация расписания |
-| Качество / интерфейсы | Базовые parsers/adapters/sync UI уже существуют | Corpus/OCR, model presets, две ноды sync, SLO и эксперименты |
-| Выпуск | Добавлены отдельные руководства | Остальные docs/маркетинг, generated contracts, общий gate, ревью, коммиты |
+## Что ещё проверить
 
-## Актуальная очередь выполнения
+### Доступ и документы · P1
 
-- [x] Inline HTTP/MCP publication и provenance: атомарные source attempts,
-  revision/hash CAS, точные terminal statuses и защищённый graph egress.
-- [x] Доступ к отдельным документам: REST/CLI/WebUI policy, user/group
-  grant/revoke, recipients/shared discovery и credential fence до commit/drain.
-  Результат сохранён коммитом `0fbebf1`.
-- [x] Карта обычной загрузки: REST/Web, CLI и MCP add сходятся в общий authorized
-  coordinator; gRPC v1 также имеет document-scoped cognify/status.
-- [x] CLI upload как клиент настоящего authenticated `/add`: создание и повторный
-  выбор dataset, exact file bytes и текст проверены на SQLite/PostgreSQL.
-- [x] Authenticated metadata-backed контракт `IngestData` для batch: dataset ID без
-  имени, конфликт request/item dataset, ровно один payload на item, корректные
-  gRPC statuses, invalid item N до первого Save, partial backend failure,
-  cancellation, late completion, duplicate/retry и обе SQL. CLI и gRPC блок
-  сохранён коммитом `308d628`.
-- [ ] **P2:** решить судьбу trusted-local `IngestData` без metadata DB: сохранить
-  compatibility и добавить journal/batch cleanup либо ограничить режим одним
-  item. Сейчас прямые записи этого режима не гарантируют rollback всего batch.
-- [x] **P1:** document-scoped gRPC v1 `CognifyDocuments` и
-  `CognifyDocumentsStatus`: exact source revision/hash, scoped JWT/tenant,
-  all-source writer preflight, атомарный attempt claim, общий runner и per-source
-  publication/status, detached observer и Send fence. Targeted независимый
-  SQLite/PostgreSQL/race gate пройден. Raw `PipelineCognify` сохраняет admin
-  контракт. [Дизайн, DoD и corner cases](grpc-document-cognify.md).
-- [ ] **P1:** первым воспроизвести `BatchEmbedAndIndex`: отзыв JWT/session,
-  deactivate/demotion после interceptor во время заблокированного embedding.
-  Проверить live admin/credential перед provider transfer и каждым storage
-  effect; сохранить raw-admin контракт и отсутствие deadlock при SQL pool=1.
-  Сейчас это подтверждённый по коду кандидат, без запуска reproducer.
-- [ ] **P1/P2:** закрыть остальные составные mutation paths: gRPC writes, sync
-  graph/collection import, dualwrite/backfill, workspace write/revert/GC и
-  legacy dataset rename/delete с повторной авторизацией внутри транзакции.
-- [ ] **P1/P2:** распространить hold и concurrent revoke на все производные и
-  составные операции; затем выполнить внешний AD/IdP/SCIM group flow.
-- [ ] **P2:** выяснить intermittent MCP heartbeat INSERT failure в старом
-  inline transport test: сохранить безопасный SQL error kind, отделить
-  terminal publication от optional telemetry и подтвердить teardown/нагрузку.
-  `-race -count=5` и последовательные четыре варианта проходят; причина
-  промежуточного overlapping failure пока не доказана.
-- [ ] **P2:** прогнать размеченный PDF/Office/HTML/OCR corpus, storage/KMS/SIEM,
-  двухнодовый sync, backup schedule/restore и эксплуатационные SLO.
-- [ ] **Release gate:** generated contracts, SQLite/PostgreSQL/race, WebUI,
-  `make test-commit`, независимое ревью, актуальные docs/маркетинг и scoped commit.
+- Проверить отзыв JWT или сессии, деактивацию и понижение роли во время
+  `BatchEmbedAndIndex`. При заблокированном провайдере проверить права до
+  отправки текста и каждой записи, в том числе с пулом из одного SQL-соединения.
+  Это гипотеза из разбора кода. Сохранить административный контракт raw gRPC v1.
+  [Document-scoped gRPC](grpc-document-cognify.md) имеет отдельный контракт.
+- При изменении прав проверить сложные записи gRPC, импорт графа и коллекций
+  при синхронизации, dual-write, backfill, запись, откат и очистку workspace,
+  переименование и удаление старых наборов данных. Нужна повторная проверка
+  в транзакции. Проследить запрет удаления (legal hold) от исходника до
+  фрагментов, векторов, графа, копий и физической очистки. T14 и T24 подтвердили
+  локальные сценарии, включая отзыв прав и повтор после отказа хранилища.
+- [T12](t12-ingest-evidence-2026-10-06.md) охватывает авторизованную загрузку
+  с БД метаданных. Для trusted-local `IngestData` без неё возможна частичная
+  запись. Выбрать журнал с очисткой либо ограничение одним элементом.
+  Для длительных gRPC-заданий проверить отмену, сохранность идентификатора
+  запуска, одновременных наблюдателей, зависание получателя и общий лимит байтов.
+- При повторении старого сбоя записи MCP heartbeat в SQL сохранить категорию
+  ошибки без содержимого запроса. Различать завершение публикации, телеметрию
+  и остановку тестового сервера. Последовательные варианты и `-race -count=5`
+  проходили, причина при параллельном запуске не установлена.
+
+### Корпоративный контур · P1–P2
+
+- [Идентификация](../enterprise/enterprise-identity.md). После T25 с локальными подписанными
+  протоколами проверить реальный AD напрямую и через IdP. Для LDAP нужны TLS,
+  ограниченная служебная учётная запись, экранирование фильтров, вложенные
+  группы и отказ каталога. Для OIDC и SAML проверить вход, возврат, истечение
+  сессии, повтор ответа, ротацию, рассинхронизацию часов и выход.
+- Проверить SCIM и группы на реальном домене. Сопоставлять по стабильному ID,
+  исключить склейку по email, проверить переименование, повторное создание,
+  деактивацию и отзыв ранее выданных ключей. Изменение доступа к документу
+  должно действовать до чтения, поиска, rerank, раскрытия графа и передачи
+  контекста в LLM. Проверить прямую ссылку, соседнюю организацию и экспорт.
+- [Хранение и аудит](../enterprise/enterprise-storage-audit.md). T28 проверил MinIO,
+  локальный KMS и аудит на обеих SQL-базах. Для целевого поставщика повторить
+  multipart с потерей подтверждения, диапазоны, шифрование, ротацию и отзыв
+  ключа, тайм-аут, повреждённый объект, хранение по регионам и legal hold.
+  Для SIEM проверить переполнение очереди, повторную доставку с тем же ID,
+  обработку дублей и восстановление после отказа.
+- [Подключение команды](../enterprise/team-onboarding.md). Проверить предварительное
+  членство, пробный и повторный запуск, дубликаты email, Unicode, ограничения
+  частоты запросов, частично выданные ключи и доступ двух пользователей.
+  Исключить утечку административного токена в отчёт.
+
+### Надёжность и эксплуатация · P2
+
+- T26–T27 подтвердили журнал и ограниченный исполнитель workspace. Для
+  расширения гарантий повторить на трёх последовательных релизах цепочку
+  из трёх реальных действий с подтверждениями. Включить смену прав, подмену
+  манифеста, симлинки, истечение аренды, тайм-аут, исчерпание попыток,
+  аварийную остановку и восстановление после записи до подтверждения.
+  Shell и сеть вне контракта. При добавлении изменений задач через UI
+  сохранить проверки версий, аренды и повторного запроса.
+- T21 подтвердил сходимость двух узлов. Для интерфейса проверить задержку
+  репликации, объяснение конфликтов, недоступного соседа, пустую историю
+  и расхождение часов. Кластер T23 остаётся экспериментальным.
+- T22 подтвердил автономное восстановление локальной копии. Проверить
+  расписание, восстановление в изолированное окружение, активные записи,
+  непустой журнал загрузки, смену хранилища, повреждённый архив, заполненный
+  диск и несовместимую версию. Зафиксировать дату успешного восстановления.
+- Повторить [профиль нагрузки T29](t29-target-load-plan-2026-10-07.md)
+  на целевой конфигурации. Проверить правила Prometheus через `promtool`
+  и контролируемый сбой, включая исчезновение метрик и плановое обслуживание.
+  [Проверки после установки](deploy-test-plan-2026-10-08.md) требуют нового
+  снимка версий, адресов и числа коллекций перед каждым запуском.
+
+### Качество и выпуск · P2–P3
+
+- Расширить [проверки извлечения T13](../../pkg/extract/testdata/t13/report.md)
+  реальными Office, HTML, аудио и минимум десятью PDF. Включить сканы,
+  таблицы на нескольких страницах, кириллицу, колонки, защищённые, повреждённые
+  и большие файлы. Сверить числа, структуру и страницы. Качество Whisper
+  требует отдельного измерения.
+- Проверить пресеты моделей при тайм-аутах и частичном ответе, авторизацию
+  до rerank, качество ссылок и стоимость на одном корпусе. Для изменения
+  значений по умолчанию DCD и VSA нужны замеры на внешнем размеченном корпусе.
+  Следующие эксперименты перечислены в F6, F10 и F11 ниже.
+- Для каждой версии сверить [матрицу возможностей](capability-matrix.md),
+  руководства, примеры и [проверки](../testing/README.md). При изменении API
+  обновлять контракты генератором. Повторить `make contract-check`,
+  `make test-commit`, `make test-release-candidate`, затронутые проверки
+  SQLite, PostgreSQL и WebUI, затем независимое ревью. [Результаты T32](decomposition-evidence-2026-10-05.md#t29-strict-acceptance-and-t32-current-final-gates--2026-10-08)
+  относятся к сборке от 2026-10-08.
+
+## Решения по продукту и архитектуре
+
+Идентификаторы **Ф1/T1–T11** относятся к [аудиту 2026-09-27](functional-audit-2026-09-27.md).
+В октябре использовали другую нумерацию. Например, октябрьский T11 касается
+качества ответов, а сентябрьский Ф1/T11 касается границ пакетов.
+
+| Ф1 | Результат и границы |
+|---|---|
+| T1, T10 | После временного отключения notebooks октябрьский T31 вывел интерфейс и исполнение. [История SQL сохранена](../operations/notebook-sunset.md). Удаление таблиц не требуется. |
+| T2 | Явный `LEVARA_MCP_TOOLSET` имеет приоритет. Явный профиль `personal` выбирает `core`. Без обеих настроек сохраняется `full`. См. [профили](../operations/profile-presets.md). |
+| T3, T4 | Краткий старт и [проверка установки](../testing/README.md#personal-install-smoke--2026-09-27-ф1-t4) с чистой SQLite без модели дали 17/17. Время ручной настройки клиента не измеряли. Редакционное согласование позиционирования в эту проверку не входит. |
+| T5, T6 | [Уровни продукта](../architecture/product-ladder.md) и [контракт core](../contract-core.json) входят в репозиторий. `make contract-check` сверяет полный и сокращённый контракты. По решению Р4 административный raw gRPC v1 сохранён с наблюдением `GRPCRawMethodUsage`. |
+| T7 | `make release-artifact` собирает пользовательские бинарники отдельно от WebUI и инструментов разработки. Проверки упаковки отражены в T30 и T32. |
+| T8 | [Ручная загрузка таксономии](taxonomy-writer-design.md) принята в T17. Автоматические предложения относятся к будущей фазе B. |
+
+**Ф1/T9. Сравнение наборов инструментов A+ и B.** В [тесте маршрутизации](../testing/README.md)
+после уточнения описаний GLM-5.3 выбрал правильный инструмент в 85,7% случаев
+для `core` и в 100% для `memory`. Два из 14 сценариев требовали инструментов,
+отсутствующих в `core`. Схемы занимали 4 273 и 6 522 токена соответственно.
+Для проверки поведения памяти по-прежнему нужны `zero_result_rate`,
+`repeat_save_rate`, `recall_before_save_rate`, `context_bytes` и стоимость
+схем. Сравнивать на двух чистых БД с одинаковыми данными и порядком сценариев
+[оценки памяти](../../benchmark/memory_eval/README.md), фиксированной моделью
+и минимум тремя повторами.
+
+**Ф1/T11. Границы пакетов.** Остаётся предложение выделить интерфейсы
+`chatimport`, Task Runtime, аналитики и RAG. Для каждого модуля определить
+владельца контракта и проверки. Контроль зависимостей должен обнаруживать
+прямой импорт модуля из ядра. Внутри общего `internal/http` проверка импортов
+этого не увидит, поэтому сначала нужны границы подпакетов.
+
+## Инциденты и измерения
+
+F1–F11 относятся к разбору 2026-09-29 и 2026-09-30. Эти записи позволяют
+повторить проверку при сходных симптомах. Для рабочего сервера нужны свежие
+наблюдения.
+
+| ID | Состояние и критерий проверки |
+|---|---|
+| F1 | Исправлено. Перенос задания при недоступном embed учитывает попытку, после пяти попыток доступен `memory_index_retry`. С детерминированным провайдером S3 завершил 1000/1000 заданий без дублей и остатка очереди, S2 также прошёл. |
+| F2 | Историческое расхождение сборок. [План установки](deploy-test-plan-2026-10-08.md) уже указывает другую ревизию. Для каждого выпуска сверять SHA-256, `/version`, результаты проверок и резервную копию. Слияние ветки и состояние сервера из плана не следуют. |
+| F3 | Старый `chat-imports` имел размерность 256, `chat-imports-v2` — 768. Проверить за сутки отсутствие ошибок размерности и максимум одну компакцию WAL старой коллекции. Перед выводом архива подтвердить полноту по источникам, сессиям и фрагментам и качество на отложенных запросах. См. [оценку V3](v3-storage-results.md). |
+| F4 | 2026-09-30 после очистки восстанавливаемых файлов было свободно 30 ГиБ. Для повторной оценки учитывать WAL, подкачку, резервные копии и временное место на перестройку. |
+| F5 | [Правила для MPS](../operations/embed-ops-runbook.md) разделяют рабочую и тестовую нагрузку. Watchdog молчит при успешной проверке и пишет при вмешательстве в `embed-local.log`. Нужна проверка отказа на изолированном тестовом провайдере. |
+| F6 | [Прогон 59 запросов](../testing/fact-quality-results-2026-09-29.md#документный-поиск) дал 45/59 для lexical и hybrid, 31/59 для semantic. **Открыто.** [Проверка эталонов](../testing/README.md#повторение-старых-тестов-по-документации) проходит на исходных снимках. В текущих руководствах часть фраз изменилась ещё до переноса. Сверить критерии с корпусом, затем повторить `benchmark/retrieval_quality.py` на отдельной SQLite и проверить видимость всех загруженных документов. |
+| F7 | При ошибочном JSON в `chat_distill` проверить строгий формат и повтор разбора. Цель за неделю — в среднем менее одного сбоя в сутки. Октябрьский T08 проверял права и отмену, частоту ошибок модели он не измерял. |
+| F8 | Повтор подключения при раннем старте `cognify-resume` реализован. Первый отказ может попасть в лог. Проверять успешное продолжение после готовности HTTP и отсутствие зависших заданий. |
+| F9 | Для воспроизведения локальных проверок есть `make ci-local`. Версии и состав сверять с текущими workflow и `scripts/ci_local.sh`. |
+| F10 | Цель ≥30/39 строгих совпадений остаётся открытой. Подробности ниже. |
+| F11 | После F6 сравнить ранжирование на одинаковых сохранённых кандидатах. Считать попарную разницу качества и задержки на [независимом наборе](../testing/fact-quality-evaluation.md). |
+
+### F10. Ответы на фиксированные 39 вопросов
+
+2026-09-30 использовались одинаковые первые пять фрагментов и неизменные
+критерии. Исходная оценка была 22/39. Вариант промпта с примерами откатили
+после ошибочного исполнения инструкции из данных в q023.
+
+| Модель | Strict pass | Decision | Citations | Примечание |
+|---|---:|---:|---:|---|
+| **GLM-5.3** (Z.ai, v4) | **28/39** | **39/39** | **39/39** | все 11 остатков — только строка ответа |
+| gemma4:e2b (2B, v3) | 27/39 | 37/39 | 38/39 | локальный референс |
+| gemma4:e2b (v4) | 24/39 | 38/39 | 37/39 | правила краткости перекомпенсировали |
+| gemma3:4b (v3) | 21/39 | — | — | |
+| GLM-5.3 (v3) | 20/39 | 39/39 | 39/39 | естественные формулировки ≠ frozen-строки |
+| qwen2.5:7b-instruct (v3) | 15/39 | 20/39 | 19/39 | игнорирует конвенции статусов |
+
+[Повтор T11 от 2026-10-06](t11-quality-evidence-2026-10-06.md) для внешнего
+по отношению к Levara генератора дал 38 верных решений, 25 точных строк,
+37 полных цитат и 24 совпадения всех трёх критериев из 39. Это отдельный
+эксперимент от поиска фактов, где в top-5 попали все нужные факты в 36/36
+положительных запросов. При введении допустимых вариантов формулировок или
+типизированных значений сохранить исходный критерий и публиковать вторую
+оценку отдельно.
+
+## История локальных проверок сентября 2026 года
+
+Следующие записи описывают состояние на даты прогонов. Актуальные границы
+приёмки приведены [в октябрьском отчёте](decomposition-tasklist-2026-10-05.md).
 
 ### Document-scoped gRPC и сопутствующие regressions — 2026-09-14
 
@@ -88,7 +199,7 @@ JWT/API key decoder owns strings; production tenant defect не заявляет
 Приёмка этого блока локальная: embedding/LLM fixtures и настоящие SQL/индексы;
 blocked Send — callback-модель. Реальный flow-control load, зависший BEGIN,
 два перекрывающихся RPC, durable registry, потерянный первый run ID и job cancel
-не объявляются закрытыми. Результаты — в [testing](../testing.md).
+не объявляются закрытыми. Результаты — в [testing](../testing/README.md).
 
 ### Закрытые регрессии 2026-09-09
 
@@ -132,14 +243,14 @@ payload по заявленной schema, включая bounded stage events; �
 тестов/подтестов, 0 FAIL; единственный skip — opt-in DCD load-baseline.
 
 С реализацией согласованы:
-[продуктовая лестница](../product-ladder.md),
-[руководство по идентичности](../enterprise-identity.md),
-[управление документами](../document-management.md),
-[Git-коммиты](../recipes/git-commits-to-brain.md) и свежий раздел
-[testing](../testing.md). Остальная документация остаётся частью общего release
+[продуктовая лестница](../architecture/product-ladder.md),
+[руководство по идентичности](../enterprise/enterprise-identity.md),
+[управление документами](../user/document-management.md),
+[Git-коммиты](../developer/recipes/git-commits-to-brain.md) и свежий раздел
+[testing](../testing/README.md). Остальная документация остаётся частью общего release
 gate и должна обновляться только вместе с подтверждённым поведением.
 Сценарии документов — в
-[приёмочной матрице](../document-workflow-scenarios.md).
+[приёмочной матрице](../testing/document-workflow-scenarios.md).
 
 ### Закрытый preflight и source replacement 2026-09-10
 
@@ -184,243 +295,3 @@ dataset delete и prune сначала
 cleanup идемпотентен; отказ backend возвращает `artifact_cleanup_pending` и
 оставляет строку для retry. Общий source сохраняет active artifact, пока остаётся
 хотя бы одна dataset-связь. Verified backup распознаёт новый inventory path.
-
-## Идентичность и права — P1
-
-**Реализовано локально:** LDAP/LDAPS/StartTLS с проверкой сертификатов,
-безопасными bind/search/filter escaping, стабильными AD/LDAP ID и bounded nested
-groups; browser OIDC с PKCE/state/nonce, SAML с подписью/replay checks,
-SQL-сессии/logout и безопасный redirect. Provisioning связан со входом по
-issuer/subject без склейки по email. Добавлены SCIM Groups, EnterpriseUser subset,
-provisioning audit, деактивация и отзыв ключей. Это выбранный subset, не полный SCIM.
-
-Для документов написаны ACL пользователей/групп, наследование, tenant boundary,
-CAS, tombstones/hold и проверки происхождения результатов. Защищённые REST,
-CLI и WebUI подключают policy, grant/revoke и управление составом групп;
-recipient discovery ограничен exact tenant зарегистрированного документа, а
-получатель видит прямые/group grants отдельно. Отзыв API key и browser session
-повторно проверяется под SQL fence до commit для изменений и до drain ответа для
-policy/group/recipient/shared discovery. Оставшиеся transport/mutation и legacy
-provenance пути ещё не закрывают полный lifecycle во всех каналах.
-
-Оставшаяся сквозная и внешняя приёмка (часть негативных сценариев уже проверена
-локально):
-
-- Проверить два равноценных корпоративных пути: федерацию AD через IdP и
-  прямой LDAP/LDAPS на реальных AD/IdP. Для LDAP нужны проверка сертификата,
-  безопасные bind/search, ограниченная service account, escaping фильтров,
-  nested groups, disabled/locked account и недоступность каталога.
-- Подтвердить browser login/callback/session/logout на целевой конфигурации.
-  Приёмка: неверные issuer/audience, неподписанный или повторный ответ, nonce/state, clock skew,
-  expiry, rotation, logout и безопасный redirect. Проверка bearer сама по себе
-  не закрывает браузерную сессию. Локальный logout не обещает IdP single logout.
-- Подтвердить связку provisioning и входа по стабильному ID без склейки по email.
-  Проверить rename, повторный create, конкуренцию, email conflict, deactivate,
-  re-provision и уже выданные JWT/API-ключи. Отзыв должен действовать на всех
-  поверхностях, включая активные сессии и фоновые операции.
-- Провести внешнюю приёмку доступа к документу пользователю/группе внутри
-  организации через реальный AD/IdP/SCIM: назначение и отзыв роли, понятное
-  наследование, аудит, tenant boundary. Локальные REST/CLI/WebUI сценарии
-  назначения, 409 refresh, group membership и revoke уже проходят. Смена групп и
-  отзыв доступа должны применяться до поиска, rerank, graph expansion,
-  чтения raw/artifacts и отправки контекста в LLM. Проверить прямой URL,
-  чужой ID, кэши, выгрузки и concurrent revoke.
-- Согласовать эксплуатационный контракт реализованных SCIM Groups,
-  provisioning audit и EnterpriseUser subset; проверить membership и tenant
-  enrollment. Определить своевременное применение изменений LDAP:
-  непрерывного directory change feed пока нет.
-
-В аналитические read models agent trajectories / memory behavior добавлены
-owner/tenant-фильтры до агрегации, экспорта и чтения отдельных объектов.
-Остаётся общий regression gate; collection/client селекторы не заменяют ACL.
-
-## Task Runtime — P1/P2
-
-Помимо CAS/leases, receipts/checkpoints, bootstrap, read-only Tasks в WebUI
-и opt-in scheduler реализован executor **workspace_read/workspace_write**:
-authority manifest/digest/path checks, реальные эффекты и receipts, deadline,
-budgets, concurrency/retry и kill-switch. Shell/network в его область не входят;
-это не универсальный sandbox. Локально исправлен reclaim orphan steps после
-истечения lease; работающий старый runtime эту правку ещё не получил.
-
-Оставшиеся критерии:
-
-- P1: подтвердить полный lifecycle реального executor с разрешённой областью, deadline,
-  budgets, ограничением concurrency, retry/backoff и kill-switch. Три шага
-  должны выполнить наблюдаемые действия и оставить receipts; no-op успех
-  не считается выполнением работы.
-- P1: enforce authority в каждой точке вызова tool/file/network, включая
-  redirects, symlinks, смену манифеста, операции после expiry и передачу
-  полномочий между шагами. Запрещённое действие должно отклоняться до эффекта.
-- P2: если нужны UI-мутации, использовать те же version/lease/idempotency
-  примитивы. Проверить stale version, чужую задачу, restart, длинный план,
-  большие списки и согласованность MCP/WebUI. Текущий refresh — не обещание
-  обновления за пять секунд.
-- P2: подтвердить recovery, гонку worker/ручного клиента, исчерпание попыток,
-  зависший шаг и deadlock на реальном executor. Выход из ограниченной стадии
-  требует воспроизводимого полного lifecycle на трёх последовательных
-  релизах; наличие CI load gate или стабильной схемы не заменяет эту историю.
-
-Для gated memory commit реализованы live credential checks, связь task/receipt,
-owner/collection/workspace revision, проверка результата и bytes/digest доступного
-артефакта. `receipt-validated` означает проверку этих связей, не истинности текста;
-по умолчанию используется `unverified`. Preview сохраняет SQL-план с содержимым.
-Остаются реальный MCP→HTTP artifact verifier при SQL pool=1, повторные revoke/
-evidence-change проверки на общем diff и обновление descriptor/schema.
-Руководство: [memory commit](../memory-commit.md).
-
-## Корпоративное хранение и аудит — P2
-
-**Реализовано локально:** AWS S3 SDK, range/ETag, multipart resume/abort и
-reconciliation; AWS KMS/BYOK envelope encryption, rotation/old-key read,
-bounded TTL-cache и метрики. Для аудита добавлены SQL-spool, webhook,
-bounded retry/dead-letter, стабильные event ID, at-least-once delivery и CLI.
-Это локально проверенные выбранные backends; внешняя приёмка ещё открыта.
-GCS/Azure/Vault добавлять при подтверждённой потребности в конкретном backend.
-Руководство: [хранение и аудит](../enterprise-storage-audit.md).
-
-Таблица сохраняет критерии итоговой приёмки, даже если отдельные локальные
-контрактные тесты уже прошли:
-
-| Возможность | Критерий приёмки | Ошибки и границы |
-|---|---|---|
-| KMS/BYOK | Выбранные backend, например AWS KMS/Vault Transit: envelope encryption, TTL кэша ключей, версии, rotation и чтение старых объектов; конфигурация и метрики | Удалённый ключ, повреждённый envelope, outage, timeout и истечение кэша; ограниченная очередь, явная ошибка |
-| Object storage | Общий put/get/list/delete/range contract, побайтовый roundtrip; encryption, region/residency и lifecycle recipe | Большие multipart, Unicode, пустые объекты, concurrent write, network flap; resume/abort и восстановление без частичного успеха |
-| SIEM | Webhook/syslog либо выбранный sink: схема, audit actor, batch, bounded retry, dead-letter и документированная at-least-once доставка | Медленный/недоступный приёмник, duplicate retry, большой event, заполнение буфера; потеря не должна быть молчаливой |
-| Legal hold | Авторизованная установка/снятие, audit; блокировка delete/overwrite на API/storage/sync путях | Hold во время удаления, parent/child и sync-конфликт; чтение/экспорт продолжают работать, потеря данных не допускается |
-
-Не добавлять вымышленные env-флаги в руководства до появления реализации.
-Строгий Enterprise preset проверяет обязательную конфигурацию; end-to-end
-проверка конкретного IdP, storage или SIEM остаётся отдельным gate.
-
-## Документы, поиск и модели — P2/P3
-
-**Реализовано локально:** общий authorized ingest coordinator подключён к
-REST/Web, MCP add и authenticated metadata-backed gRPC. Права проверяются до
-Save; точные повторы не создают новый Save; неизменяемые объекты попытки и журнал
-защищают от partial failure.
-Автоматический offline recovery ограничен standalone/local SQLite с
-исключительным владением записью. Source versioning в обеих SQL исключает
-устаревшие публикации после A→B→A и удаления/повторного создания источника.
-Проверки raw/artifact доступа и происхождения результатов также добавлены.
-
-Текущий проход закрыл inline HTTP/MCP, legacy/registered publication,
-missing-file/malformed-hash fixtures, partial/stale worker, direct document
-grant/revoke и graph egress на обеих SQL. CLI upload теперь также проверен против
-настоящего authenticated `/add` на SQLite/PostgreSQL: файл сохраняется побайтово,
-а повторный текст попадает в тот же dataset. Metadata-backed `IngestData`
-проверяет весь batch до Save, принимает существующий dataset только по ID,
-различает transport errors и очищает partial/late storage attempt;
-SQLite/PostgreSQL `-race` проходят. Trusted-local режим без metadata DB остаётся
-прямым compatibility path без journal и гарантии batch rollback.
-Следующий порядок интеграции:
-
-- P1/P2: обычная authenticated upload transport matrix и document-scoped
-  gRPC cognify/status закрыты локально. Следующий шаг — составные mutations.
-  Trusted-local no-DB batch rollback остаётся открытым; отдельные решения нужны
-  для job cancel, durable run registry и общего raw-byte budget. `PipelineCognify`
-  сохраняет global-admin raw contract.
-- P1/P2: закрыть составные gRPC writes, sync graph/collection import,
-  dualwrite/backfill и workspace write/revert/GC. Глобальные REST
-  raw-vector/collection/reembed/migration endpoints уже ограничены active
-  superuser при required auth. Legacy dataset delete/rename должны повторять авторизацию
-  внутри транзакции изменения, закрывая окно конкурентного отзыва.
-- P1/P2: распространить legal hold на все эти пути. Coordinator и атомарный
-  hold-aware prune уже защищены; это не доказывает защиту остальных операций.
-  REST/CLI/WebUI ACL, document-scoped recipient discovery, прямые URL, group
-  membership и tenant boundary проверены; остаётся распространить legal hold и
-  concurrent revoke на все производные и составные mutation paths.
-
-Оставшиеся критерии качества и жизненного цикла:
-
-- P2: качество извлечения на размеченном корпусе PDF/Office/HTML/таблиц,
-  включая минимум десять разных PDF: сканы, несколько колонок, таблица между
-  страницами, кириллица, защищённые/повреждённые и большие документы. Базовые
-  парсеры и structured-extraction route существуют; проценты точности требуют
-  реальных запусков OCR/schema sidecar и проверки фактов/чисел/ссылок на страницы.
-- P2: provenance и удаление должны покрывать raw, extracted/structured artifacts,
-  chunks, embeddings, graph и ответы. Проверять повторный импорт, partial failure,
-  tombstone, удаление/отзыв во время обработки и отсутствие недоступного текста
-  в LLM payload. Не считать наличие одного ACL helper сквозным доказательством.
-- P2: удобная установка embed/rerank вместе с выбранным preset. Текущие endpoint
-  adapters уже работают; нужны проверенные рецепты, timeout/partial-response
-  fallback, ACL-before-rerank, метрики и качество на одном corpus.
-- P3: встроенные embeddings только при подтверждённой потребности в едином
-  бинарнике. Приёмка: offline без модели, повреждённый cache, ARM/AMD64,
-  ограниченная RAM и явная переиндексация при смене пространства embeddings.
-- P3: для graph extras и экспериментального routing принять решение
-  promote/keep-flag/remove на основании quality/performance gates. DCD filtering
-  ещё не равнозначен реализованным observe/boost; его подробные ограничения
-  ведутся в локальном DCD architecture roadmap.
-- P3 [решено владельцем 2026-09-27 — freeze, не sunset]: план compatibility/sunset
-  legacy vector API отменён решением Р4
-  ([functional audit](functional-audit-2026-09-27.md)): raw/global-admin
-  gRPC v1 остаётся задокументированной admin-only поверхностью; deprecation и
-  удаление не планируются. Использование наблюдается per-method счётчиками
-  `levara_grpc_requests_total{method,status}` и alert-правилом
-  `GRPCRawMethodUsage` (prometheus-verify.rules.yml). Открытые P1/P2 пункты по
-  составным raw-путям остаются в этой очереди без изменений — это осознанная
-  цена freeze. Существующие endpoints остаются действующими.
-
-## Эксплуатация и интерфейсы — P2/P3
-
-**Реализовано локально:** CLI `team apply` с offline validation/dry-run,
-приватным журналом и повторяемым созданием local-password users/keys/datasets/
-grants; реальные локальные HTTP/CLI и проверки A/B на обеих SQL.
-Нет автоматического tenant/admin provisioning. Рецепт и ограничения —
-[подключение команды](../team-onboarding.md).
-
-Verified backup включает SQL/workspace/raw/structured и нужные native indexes,
-checksums, restore в новые ресурсы и дату успешной проверки. Проверены локальные
-SQLite/PostgreSQL и Linux fixtures. Область — **offline standalone/local**,
-не общий online/multi-node/cloud-object backup. Подготовленные service/timer
-ещё не активированы. В sync исправлены errors/counts/ACK и проверены локальные
-roundtrips двух SQL peers; двухнодовый интерфейс пока не расширен.
-
-Оставшаяся интеграционная и эксплуатационная приёмка:
-
-- P2: подтвердить Team onboarding на общем diff с dry-run и повторяемым созданием пользователей/ключей,
-  коллекций и индивидуальных grants. В конце — проверка входа и отрицательная
-  проверка доступа A/B. Дубли email, Unicode, отказ сервера и частичное выполнение
-  должны давать понятный отчёт без утечки admin token. Документировать
-  предварительный tenant enrollment, rate limits и неопределённую выдачу ключа.
-- P2: расширить существующую sync-страницу до наблюдения двух независимых нод,
-  pending/lag и объяснения конфликтов. Проверить offline peer, пустую историю,
-  clock skew и обновление состояния. Сам экран sync уже есть.
-- P2: довести эксплуатационную приёмку verified backup по расписанию: SQL + workspace + raw/structured artifacts
-  и необходимые индексы, восстановление в sandbox, дата последнего успешного
-  восстановления. Проверить активные записи, повреждённый архив, полный диск
-  и несовместимую версию. Отдельно решить backup/restore с непустым ingest journal
-  и изменившимся storage destination; старые ссылки очистки нельзя переносить
-  без проверки. Сохранить явные offline/local границы в отдельном backup recipe.
-  Наличие команды backup не доказывает recoverability.
-- P3: Prometheus rules/examples уже поставляются. Нужны согласованные SLO,
-  применимость к выбранной конфигурации, promtool и проверка искусственного
-  инцидента; учитывать maintenance, flapping и missing series.
-- P3: для Raft/sharding зафиксировать проверенную область эксплуатации либо
-  явно оставить experimental; нужны durable metadata, recovery, partition,
-  membership и многонодовый E2E до заявлений о production readiness.
-- P3: расширять workspace dashboard/evaluation только для подтверждённых
-  пробелов текущей страницы: lag, freshness, explainability и correctness
-  source citations. Не создавать второй backlog уже реализованных операций.
-
-## Документация, доказательства и выпуск
-
-- Обновить оставшиеся руководства identity/document management/Task Runtime,
-  сценарии, README, product-ladder, configuration recipes и маркетинг. Удалять
-  устаревшее; актуальное согласовать с проверенной областью реализации.
-- Дополнить testing свежими командами, ревизией, результатами и ограничениями.
-  Прежние прогоны сохранять только с исторической датой. Браузерные 56 PASS
-  использовали подменённые API-ответы; отдельная proxy/cookie fixture не заменяет
-  живой IdP. [Отчёт о тестировании](../testing.md) перечисляет проверенные
-  сценарии и оставшиеся ограничения.
-- Обновить descriptors/input/output/dispatch/profile visibility, затем
-  последовательно `make contract` и `make contract-check`; generated contracts
-  не редактировать вручную.
-- Получить зелёные `make test-commit`, затронутые PostgreSQL/SQLite suites
-  и WebUI checks на итоговом diff; выполнить независимое интеграционное ревью.
-- Сделать scoped commits с сохранением посторонних изменений. Внешние и
-  многорелизные критерии оставлять открытыми до фактической приёмки.
-
-Порядок продолжения: документы/отзыв/hold → совмещённые проверки и контракты →
-документация и коммиты → качество, эксплуатация и внешняя приёмка.

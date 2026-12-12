@@ -1,10 +1,10 @@
 # Быстрый старт Levara
 
 Сначала запустите долговечную память с SQLite, затем добавьте модель для
-семантического поиска. Полный справочник запуска: [getting started](../getting-started.md).
+семантического поиска. Полный справочник запуска: [getting started](../user/getting-started.md).
 Эти команды описывают исходный код, а не состояние чужого сервера.
 
-Если помощник уже подключён, [начните с двух чатов](../explainer.md#память-в-двух-чатах) без терминала.
+Если помощник уже подключён, [начните с двух чатов](../user/explainer.md#память-в-двух-чатах) без терминала.
 
 ## 1. Собрать и запустить
 
@@ -66,7 +66,7 @@ HTTP 200 не исключает ошибку MCP-инструмента. Это
 MCP-конфигурацию в существующий файл. Endpoint MCP — `/mcp`, REST/CLI base —
 `/api/v1`. WebUI запускается отдельно на порту 3000, см. [WebUI](../../webui/README.md).
 
-После [настройки эмбеддингов](../getting-started.md#add-semantic-document-search)
+После [настройки эмбеддингов](../user/getting-started.md#add-semantic-document-search)
 проверьте поиск без генеративной модели. Для нового учебного набора в Bash
 потребуются `curl` и `jq`. Используйте изолированный локальный сервер.
 
@@ -93,7 +93,7 @@ curl -fsS "$LEVARA_URL/cognify/${RUN_ID:?}/status" | jq '{status,message,chunks_
 ```
 
 В обоих случаях проверьте, что найден текст про 14 дней. Для сравнения с
-[PRECISE](../search-strategies-guide.md#точный-поиск-с-minilm) подключите MiniLM
+[PRECISE](../user/search-strategies-guide.md#точный-поиск-с-minilm) подключите MiniLM
 и повторите второй запрос с `--type=PRECISE`.
 
 Для файла используйте `add --file=./report.pdf --dataset=reports`.
@@ -102,11 +102,11 @@ curl -fsS "$LEVARA_URL/cognify/${RUN_ID:?}/status" | jq '{status,message,chunks_
 
 ## Дальше
 
-- [Какой режим выбрать и что означает ответ](../operating-modes.ru.md).
+- [Какой режим выбрать и что означает ответ](../user/operating-modes.ru.md).
 
 - [Первая память](01-first-memory.md) — scope и восстановление.
 - [База документов](03-knowledge-base.md) — ingestion → processing → search.
-- [Работа с документами](../document-management.md) — оригиналы, ошибки и индивидуальный доступ.
-- [Профили](../profile-presets.md) — personal, solo_pro, team, enterprise.
-- [LDAP/AD и SSO](../enterprise-identity.md) — поддерживаемые интеграции и пробелы.
-- [Проверки](../testing.md) — тесты без live-сервисов и отдельные интеграционные сценарии.
+- [Работа с документами](../user/document-management.md) — оригиналы, ошибки и индивидуальный доступ.
+- [Профили](../operations/profile-presets.md) — personal, solo_pro, team, enterprise.
+- [LDAP/AD и SSO](../enterprise/enterprise-identity.md) — поддерживаемые интеграции и пробелы.
+- [Проверки](../testing/README.md) — тесты без live-сервисов и отдельные интеграционные сценарии.
