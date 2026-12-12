@@ -1377,9 +1377,10 @@ func (h *mcpHandler) toolSearch(ctx context.Context, args map[string]any) mcpToo
 	if _, ok := ctx.Value(searchEvidenceKey{}).(*searchEvidence); !ok {
 		ctx = context.WithValue(ctx, searchEvidenceKey{}, &searchEvidence{sources: make(map[searchDocumentSource]struct{})})
 	}
+	_, workspaceScoped := ctx.Value(workspaceSearchScopeKey{}).(workspaceSearchTarget)
 	return mcp.ToolSearch(mcp.WithSearchAccess(ctx, mcp.SearchAccess{Filter: func(ctx context.Context, results []pipeline.ScoredResult) ([]pipeline.ScoredResult, error) {
 		return filterMCPDocumentResults(ctx, h.cfg, results)
-	}, GlobalGraph: globalSearchGraphAllowed(ctx, h.cfg)}), h, args)
+	}, ReadFence: withSearchReadFence, GlobalGraph: globalSearchGraphAllowed(ctx, h.cfg), WorkspaceScoped: workspaceScoped}), h, args)
 }
 
 // toolListData applies live inclusion policy to filtered document metadata and

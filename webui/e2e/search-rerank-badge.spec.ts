@@ -52,6 +52,7 @@ test.describe('Search /search rerank badge (Phase 2)', () => {
     })
 
     await page.goto('/search')
+    await page.getByRole('button', { name: 'Precise', exact: true }).click()
     await page.getByPlaceholder('Enter your query...').fill('alpha')
     await page.getByRole('button', { name: /Search/i }).click()
 
@@ -64,6 +65,7 @@ test.describe('Search /search rerank badge (Phase 2)', () => {
     // own default (on when sidecar configured, off otherwise).
     expect(lastBody, 'WebUI sent /search/text but never captured').not.toBeNull()
     const body = lastBody as Record<string, unknown>
+    expect(body.query_type).toBe('PRECISE')
     expect(body).not.toHaveProperty('rerank')
 
     // The reranked Badge text "reranked" must appear exactly once — only
