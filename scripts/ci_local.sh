@@ -3,7 +3,7 @@
 # lint-prom-rules + secrets-scan) without consuming GitHub Actions capacity.
 #
 # Version manifest (parity with .github/workflows/go-ci.yml):
-#   golangci-lint v2.12.2, gitleaks v8.24.3, promtool v2.55.1,
+#   golangci-lint v2.15.0, gitleaks v8.24.3, promtool v2.55.1,
 #   govulncheck latest, node 22, python >= 3.12 (best effort).
 # Deviations from CI: test shards run as one merged pass (same coverage);
 # Playwright browsers are already installed locally; postgres databases are
@@ -100,12 +100,9 @@ PGUSER_LOCAL=$(whoami)
 # --- jobs (names mirror branch-protection contexts where 1:1) -----------------
 run_job vet_build bash -c 'go vet ./... && go build ./...'
 
-# go1.27.x bumped the stdlib export-data format beyond what
-# golangci-lint (v2.15.0 at the time of writing) can decode. The lint job
-# therefore pins GOTOOLCHAIN=go1.26.6 (the go.mod language directive);
-# all other jobs build and test on the go1.27.3 toolchain line, which
-# carries the GO-2026-6809 stdlib fix.
-run_job golangci-lint env GOTOOLCHAIN=go1.26.6 "$GOLANGCI" run --timeout=5m ./cmd/... ./docs/... ./internal/... ./pipeline/... ./pkg/... ./proto/...
+# Keep lint on the module's Go version, matching the CI job.
+lint_go=$(awk '$1 == "go" { print "go" $2; exit }' go.mod)
+run_job golangci-lint env GOTOOLCHAIN="$lint_go" "$GOLANGCI" run --timeout=5m ./cmd/... ./docs/... ./internal/... ./pipeline/... ./pkg/... ./proto/...
 
 run_job test bash -c "go list ./... | grep -v '/webui/node_modules/' | grep -v '/internal/http\$' | xargs go test -count=1"
 

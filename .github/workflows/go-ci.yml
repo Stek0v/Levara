@@ -131,14 +131,12 @@ jobs:
     name: golangci-lint
     runs-on: ubuntu-latest
     env:
-      # go1.27.x export-data format is beyond golangci-lint v2.15.0; lint
-      # on the directive version instead (see scripts/ci_local.sh note).
-      GOTOOLCHAIN: go1.26.6
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version-file: go.mod
           cache-dependency-path: go.sum
       - uses: golangci/golangci-lint-action@v7
         with:
