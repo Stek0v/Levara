@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ru" viewBox="0 0 540 392" role="img" aria-labelledby="title desc">
+  <title id="title">Как помощник выбирает источники</title>
+  <desc id="desc">Срок проверяют в правилах, дату читают в письме, причину ищут в памяти. Если данных не хватает, помощник уточняет вопрос.</desc>
+  <rect width="540" height="392" rx="18" fill="#f4f1e9"/>
+  <path d="M270 48v16H98v20m172-20h172v20M270 64v20M98 148v20h344v-20m-172 0v40m0 92v30" stroke="#62778d" stroke-width="2" fill="none"/>
+  <path d="m264 182 6 8 6-8m-12 119 6 8 6-8" stroke="#62778d" stroke-width="2" fill="none"/>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#17202a">
+    <rect x="75" y="12" width="390" height="40" rx="10" fill="#18345a"/>
+    <text x="270" y="39" font-weight="bold" font-size="21" fill="white">Когда можно вернуть заказ?</text>
+    <g transform="translate(98 84)">
+      <rect x="-81" width="162" height="64" rx="10" fill="white" stroke="#b4bfcc"/>
+      <text y="25" font-weight="bold" fill="#204eb6">Правила</text>
+      <text y="49" font-size="17">Проверить срок</text>
+    </g>
+    <g transform="translate(270 84)">
+      <rect x="-81" width="162" height="64" rx="10" fill="white" stroke="#b4bfcc"/>
+      <text y="25" font-weight="bold" fill="#204eb6">Письмо</text>
+      <text y="49" font-size="17">Узнать дату</text>
+    </g>
+    <g transform="translate(442 84)">
+      <rect x="-81" width="162" height="64" rx="10" fill="white" stroke="#b4bfcc"/>
+      <text y="25" font-weight="bold" fill="#204eb6">Память</text>
+      <text y="49" font-size="17">Найти причину</text>
+    </g>
+    <rect x="20" y="191" width="500" height="92" rx="10" fill="#e0eafb"/>
+    <text x="270" y="217" font-size="20" font-weight="bold">Сверить версию и даты</text>
+    <text x="270" y="242">Данных достаточно?</text>
+    <text x="270" y="266">Да → ответ с источником   ·   Нет → уточнить</text>
+    <rect x="20" y="311" width="500" height="66" rx="10" fill="#d8eee5"/>
+    <text x="270" y="338" font-weight="bold" fill="#145139">Сохранить только новое решение с причиной</text>
+    <text x="270" y="361" font-size="17">Письмо и дату заказа оставить в почте</text>
+  </g>
+</svg>

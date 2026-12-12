@@ -19,46 +19,38 @@
   <a href="./docs/api-contract.md">API contract</a>
 </p>
 
-Levara is local-first context infrastructure for AI agents. It combines durable
-memory, hybrid search, a temporal knowledge graph, a verifiable Markdown
-workspace, synchronization, observability, and scoped long-running tasks in one
-Go server binary. The optional WebUI runs as a separate Next.js service.
+Levara helps an AI assistant pick up work in a new chat. Ask why the team
+changed its return period. The assistant can find the decision in project
+memory and check the current rule in the original document. You choose
+which sources the assistant may access.
 
 ## Why Levara
 
-AI agents are powerful inside one prompt window and forgetful outside it. Chat
-history is noisy, vector search alone loses provenance, and shared agent
-workspaces need explicit access, audit, and recovery semantics.
+| I want to | Start here |
+|---|---|
+| **Understand what the assistant remembers** | [One question and three sources](docs/explainer.en.md#one-question-and-three-sources) |
+| **Try my connected assistant** | [Two prompts without a terminal](docs/explainer.en.md#memory-across-two-chats) · [Find a document](docs/explainer.en.md#search-in-the-web-interface) |
+| **Connect and configure** | [Local setup](#quick-start) · [Technical quick reference](docs/explainer.en.md#technical-quick-reference) |
+| **Deploy for an organization** | [Personal through Enterprise](docs/explainer.en.md#from-one-person-to-an-organization) · [Test access, RU](docs/document-workflow-scenarios.md) |
 
-Levara gives agents a context control plane:
-
-- **Deliberate memory** — facts, decisions, preferences, advice and discoveries
-  are stored under a project-specific `room × hall` taxonomy and survive
-  across sessions, agents and machines.
-- **Small, correct recall** — wake-up briefings and filtered recall return the
-  knowledge that matters, with provenance-preserving supersession instead of
-  silently stale vectors.
-- **One engine, four scales** — the same core serves a local developer, a
-  multi-device setup, a team and enterprise governance boundaries as opt-in
-  layers.
-
-[Operating modes and diagrams (RU)](docs/operating-modes.ru.md) ·
-[Deployment profiles](docs/profile-presets.md) ·
-[Search strategies](docs/search-strategies-guide.md)
+[Seven search modes](docs/explainer.en.md#seven-search-modes) · [Troubleshooting](docs/explainer.en.md#troubleshooting) · [Deployment profiles](docs/profile-presets.md) · [All guides and offline edition](docs/README.md)
 
 ## Quick start
 
-This example uses the v3 integration branch with AUTO and PRECISE. For an
-existing checkout of that version, skip the clone step. SQLite is enough
-for the first agent wake-up.
+Already connected? [Check memory in a new chat](docs/explainer.en.md#memory-across-two-chats).
+For a local install, use Git, Make and the Go version in [go.mod](go.mod).
+These commands assume a fresh SQLite database and port 8080 available.
+Skip the clone step if you already have this v3 checkout.
 
 ```bash
-git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git && cd Levara
-make build && set -a && source deploy/profiles/personal.local.env.example && set +a
-./levara-server -profile=standalone -host=127.0.0.1 -port=8080 -grpc-port=0 -dim=768
+git clone --branch codex/v3-webui-audit https://github.com/Stek0v/Levara.git && cd Levara
+make build
+LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
+./levara-server -profile=standalone -host=127.0.0.1 -port=8080 \
+  -grpc-port=0 -dim=768 -data-dir="$PWD/data"
 ```
 
-Connect an MCP client:
+For a client that accepts MCP configuration in JSON, add this server.
 
 ```json
 {
@@ -70,16 +62,12 @@ Connect an MCP client:
 }
 ```
 
-Then ask the agent to wake up and remember:
+For other formats, including Codex, see [agent integration](docs/tutorials/02-agent-integration.md).
+Refresh the tool list and [check the write and read](docs/explainer.en.md#memory-across-two-chats).
+SQLite is enough for this exercise. To [check persistence after a restart](docs/tutorials/01-first-memory.md),
+reuse the same database file.
 
-```text
-Wake up on this project, then save the decision that we use PostgreSQL for
-shared state. Put it in the auth room and recall existing auth decisions first.
-```
-
-SQLite supports `wake_up`, `save_memory` and `recall_memory` without models.
-The Personal example exposes 13 `core` tools on `/mcp` unless you override
-the toolset. For semantic search, set `EMBEDDING_ENDPOINT` and `EMBEDDING_MODEL`,
+For semantic search, set `EMBEDDING_ENDPOINT` and `EMBEDDING_MODEL`,
 restart with `-profile=standalone-embed` and match `-dim` to the service output.
 The example uses 768 for the [tutorial model](docs/getting-started.md#add-semantic-document-search).
 Process new documents before searching. PRECISE also needs [MiniLM](deploy/rerank/README.md).

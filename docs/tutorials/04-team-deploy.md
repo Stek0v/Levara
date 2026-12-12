@@ -13,7 +13,7 @@ optionally Docker.
 sudo -u postgres createuser levara --pwprompt
 sudo -u postgres createdb levara -O levara
 
-git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git && cd Levara
+git clone --branch codex/v3-webui-audit https://github.com/Stek0v/Levara.git && cd Levara
 make build
 ```
 

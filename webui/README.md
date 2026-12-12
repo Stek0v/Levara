@@ -5,12 +5,14 @@ The frontend is a separate service; the Go backend does not serve it at `/ui`.
 
 ## Local start
 
-Start the SQLite-backed backend from [getting started](../docs/getting-started.md)
-on `127.0.0.1:8080`. From this directory:
+Set `LEVARA_AUTH_PUBLIC_ORIGIN=http://127.0.0.1:3000` in the **Go server**
+environment before starting the [SQLite backend](../docs/getting-started.md)
+on `127.0.0.1:8080`. Use that exact browser origin for cookie sessions.
+In a separate terminal run these commands from this directory.
 
 ```bash
 npm ci
-LEVARA_API_URL=http://127.0.0.1:8080 npm run dev
+LEVARA_API_URL=http://127.0.0.1:8080 npm run dev -- -H 127.0.0.1 -p 3000
 ```
 
 Open `http://127.0.0.1:3000`. For semantic search and processing configure the

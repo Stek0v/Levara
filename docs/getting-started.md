@@ -5,13 +5,15 @@ for semantic document search. The server does not start model services for you.
 These instructions describe the checked-in source; they are not a live service
 health report.
 
+Already connected? [Try the two-chat exercise](explainer.en.md#memory-across-two-chats) without a terminal.
+
 ## Prerequisites and build
 
 Use the Go version declared in [go.mod](../go.mod).
 The first recipe uses embedded SQLite; PostgreSQL and Docker are optional.
 
 ```bash
-git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git
+git clone --branch codex/v3-webui-audit https://github.com/Stek0v/Levara.git
 cd Levara
 make build
 ```
@@ -51,6 +53,7 @@ legacy MCP catalogue to report `core` with 13 tools. The last command uses
 
 ## First durable memory, without models
 
+Use an empty training collection. Reusing the same key can replace your existing record.
 The legacy MCP endpoint accepts a one-shot JSON-RPC tool call without a session.
 Provide `collection` explicitly on independent calls; a separate `set_context`
 call does not establish context for another sessionless request.
@@ -62,7 +65,7 @@ curl -fsS http://127.0.0.1:8080/mcp \
 
 curl -fsS http://127.0.0.1:8080/mcp \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite","limit":3}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite"}}}'
 ```
 
 Check for `first-memory` in the returned tool content. MCP can report a tool

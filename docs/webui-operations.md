@@ -69,10 +69,11 @@ SQL and model endpoints come from the chosen deployment, not the WebUI.
 
 ## Connection Model
 
-There are two relevant WebUI environment variables:
+Match the browser address, the Next.js proxy target and the backend cookie configuration.
 
 | Variable | Where it applies | Default | Use |
 |---|---|---|---|
+| `LEVARA_AUTH_PUBLIC_ORIGIN` | Go server | unset | Exact trusted browser origin for cookie writes behind a proxy. Include the scheme and port, omit the path and trailing slash |
 | `LEVARA_API_URL` | Next.js server process | `http://127.0.0.1:8081` | Target for Next rewrites from `/api/*`, `/health`, `/health/details` |
 | `NEXT_PUBLIC_API_URL` | Browser bundle | empty | Optional direct browser API base; only set when the browser must bypass Next rewrites |
 
@@ -97,6 +98,13 @@ status polling. Configure backend CORS accordingly.
 
 ### 1. Start the backend
 
+Before starting the Go server, set the address you will **open in the browser**.
+A successful read of `/api/v1/auth/me` alone does not verify cookie writes.
+
+```bash
+export LEVARA_AUTH_PUBLIC_ORIGIN=http://127.0.0.1:3000
+```
+
 Follow [getting started](getting-started.md) for Personal/SQLite or
 [deployment](deployment.md) for PostgreSQL and embeddings. The repository's
 `start-levara.sh` is a local development helper: it can stop a process on 8081
@@ -113,10 +121,11 @@ curl --fail-with-body -sS http://127.0.0.1:8080/health
 ```bash
 cd webui # from the repository root
 npm ci
-LEVARA_API_URL=http://127.0.0.1:8080 npm run dev
+LEVARA_API_URL=http://127.0.0.1:8080 npm run dev -- -H 127.0.0.1 -p 3000
 ```
 
-Open `http://localhost:3000`.
+Open `http://127.0.0.1:3000` and sign in. Use the same host you set above.
+Check [a real upload and search](explainer.en.md#search-in-the-web-interface).
 
 For file types, extracted-text inspection, processing failures and reprocessing,
 follow [document management](document-management.md). Upload completion means
@@ -292,12 +301,11 @@ If Cognify progress or other SSE streams are used, the proxy must not buffer SSE
 responses. For nginx-style proxies, disable response buffering for stream paths
 such as `/api/v1/cognify/*/stream`.
 
-Team CORS should include the WebUI origin if the browser ever calls the backend
-directly:
-
-```bash
-CORS_ALLOWED_ORIGINS=https://levara.example.com
-```
+For a shared deployment using a proxy, set the exact public HTTPS origin on
+the **Go server**, for example `LEVARA_AUTH_PUBLIC_ORIGIN=https://levara.example.com`.
+Keep browser requests on that same origin. For direct cross-origin clients,
+verify the actual CORS configuration. The [server bootstrap](../cmd/server/bootstrap.go)
+uses a fixed local list. Setting `CORS_ALLOWED_ORIGINS` alone has no effect.
 
 ---
 
@@ -314,7 +322,7 @@ CORS_ALLOWED_ORIGINS=https://levara.example.com
 | Workspace watcher | recommended | required for shared workspace UX |
 | Audit export | optional | enabled |
 | Sync token | required for Solo Pro sync | required only for configured sync |
-| CORS | localhost origins | explicit WebUI origins |
+| `LEVARA_AUTH_PUBLIC_ORIGIN` behind proxy | `http://127.0.0.1:3000` | exact public HTTPS origin |
 
 ### WebUI
 
@@ -512,6 +520,7 @@ curl --fail-with-body -sS -X POST "$LEVARA_ORIGIN/mcp" \
 | Symptom | Likely cause | Check / fix |
 |---|---|---|
 | WebUI loads but Dashboard cards fail | `LEVARA_API_URL` points at the wrong backend | Check authenticated health request; rebuild/restart WebUI with correct env |
+| Cookie sign-in works, but upload returns 403 | Wrong project permissions or browser origin | Check the failed request and grant. For proxied writes compare the address bar with `LEVARA_AUTH_PUBLIC_ORIGIN` on the Go server, including the port |
 | Browser calls `localhost:8081` directly and hits CORS | `NEXT_PUBLIC_API_URL` is set | Prefer empty `NEXT_PUBLIC_API_URL`; otherwise add WebUI origin to backend CORS |
 | Test auth hits 429 | Auth rate limit reached | Wait for the window and reuse fixture credentials; rerun on an isolated test server with recorded rate policy |
 | Cognify progress does not finish | Failed status request or backend run disappeared | Check polling errors and `/api/v1/cognify/<runId>/status`, then backend logs |

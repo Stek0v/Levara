@@ -4,13 +4,15 @@
 семантического поиска. Полный справочник запуска: [getting started](../getting-started.md).
 Эти команды описывают исходный код, а не состояние чужого сервера.
 
+Если помощник уже подключён, [начните с двух чатов](../explainer.md#память-в-двух-чатах) без терминала.
+
 ## 1. Собрать и запустить
 
 Нужна версия Go из [go.mod](../../go.mod). Для повторения примера выбрана
 ветка v3 с AUTO и PRECISE. Если она уже открыта, начните с `make build`.
 
 ```bash
-git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git
+git clone --branch codex/v3-webui-audit https://github.com/Stek0v/Levara.git
 cd Levara
 make build
 LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
@@ -36,6 +38,8 @@ export LEVARA_URL=http://127.0.0.1:8080/api/v1
 
 ## 2. Сохранить и вспомнить
 
+Используйте пустую учебную коллекцию. Повторная запись с тем же ключом может заменить существующую.
+
 ```bash
 curl -fsS http://127.0.0.1:8080/mcp \
   -H 'Content-Type: application/json' \
@@ -43,7 +47,7 @@ curl -fsS http://127.0.0.1:8080/mcp \
 
 curl -fsS http://127.0.0.1:8080/mcp \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite","limit":3}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite"}}}'
 ```
 
 Проверьте ключ `first-memory` и отсутствие `error` / `result.isError`.

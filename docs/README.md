@@ -1,49 +1,59 @@
-# Levara Documentation
+# Levara documentation
 
-Local-first context infrastructure for AI agents: durable memory, hybrid
-search, a temporal knowledge graph, a verifiable Markdown workspace, sync,
-observability, and scoped long-running tasks in one Go server binary. The optional WebUI is a separate Next.js service.
+[Русский](README.ru.md) · [Project overview](../README.md) · [Troubleshooting](explainer.en.md#troubleshooting) · [Offline edition](#offline-edition)
 
-Entry points by role:
+Already connected? [Try two chats](explainer.en.md#memory-across-two-chats). Compare record IDs to check that your assistant retrieved the saved decision. No installation is needed for this exercise.
 
-| I want to… | Start here |
+## Understand Levara
+
+- [Levara in plain English](explainer.en.md) covers what survives a new chat and [when to read a source just once](explainer.en.md#one-question-and-three-sources).
+- [Seven modes for one question](explainer.en.md#seven-search-modes) explains when to search by words, meaning or ask for a written answer.
+- [Operating diagrams, RU](operating-modes.ru.md) show where data lives and what results mean.
+
+## Use it
+
+- [Upload and find a file](explainer.en.md#search-in-the-web-interface) → [check its version or share it, RU](document-management.md).
+- [Let the assistant choose sources](memory-workflow-skill.md) → [verify its actions against examples, RU](features-guide.md).
+- [Use Markdown workspaces, RU](markdown-native-workspace.md) → [connect selected files, RU](recipes/markdown-files-to-brain.md).
+- [Resume a long-running task](long-horizon-runtime.md) → check steps, evidence and blockers.
+
+## Connect it
+
+| Goal | Guide |
 |---|---|
-| Выбрать режим и понять результат от личного запуска до Enterprise | [Схемы работы и примеры ответов](operating-modes.ru.md) · [Объяснение без терминов](explainer.md) |
-| Compare REST, WebUI, CLI and MCP search | [Search strategies](search-strategies-guide.md) · [Results and limits](testing.md#проверка-режимов-levara) |
-| Understand what Levara is in 5 minutes | [README.md](../README.md) ([RU](../README_RU.md)) |
-| Install and run the server | [getting-started.md](getting-started.md) |
-| Learn by doing (RU, step-by-step) | [tutorials/00-getting-started-ru.md](tutorials/00-getting-started-ru.md) |
-| First memory in 15 minutes | [tutorials/01-first-memory.md](tutorials/01-first-memory.md) |
-| Connect Claude Code / Cursor / Codex | [tutorials/02-agent-integration.md](tutorials/02-agent-integration.md) |
-| Upload, process and verify documents (WebUI / CLI) | [document-management.md](document-management.md), [document-workflow-scenarios.md](document-workflow-scenarios.md) |
-| Share one document with an individual or a group | [document-management.md](document-management.md) |
-| Connect LDAP/AD, OIDC, SAML and SCIM | [enterprise-identity.md](enterprise-identity.md) |
-| Configure S3, AWS KMS and durable SIEM delivery | [enterprise-storage-audit.md](enterprise-storage-audit.md) |
-| Onboard users and verify team access | [team-onboarding.md](team-onboarding.md) |
-| Learn the ingestion API | [tutorials/03-knowledge-base.md](tutorials/03-knowledge-base.md) |
-| Deploy for a team with auth | [tutorials/04-team-deploy.md](tutorials/04-team-deploy.md) |
-| Find the right tool/command for my task | [features-guide.md](features-guide.md) |
-| Integrate my agent (Claude Code, Cursor, Codex) | [getting-started.md → MCP integration](getting-started.md) and [integrations.md](integrations.md) |
-| Deploy for a team | [deployment.md](deployment.md) |
-| Configure runtime profiles | [profile-presets.md](profile-presets.md) |
-| Use the Markdown workspace | [markdown-native-workspace.md](markdown-native-workspace.md), [recipes/](recipes/) |
-| Run long-horizon tasks | [long-horizon-runtime.md](long-horizon-runtime.md) ([RU](long-horizon-runtime.ru.md)) |
-| Operate and observe | [webui-operations.md](webui-operations.md), [cron-profiles.md](cron-profiles.md), [macos-levara-watchdog.md](macos-levara-watchdog.md) |
-| Verify tests and published claims | [testing.md](testing.md) |
-| Check the API surface | [api-contract.md](api-contract.md) (SSOT), [api-reference.md](api-reference.md), [contract.json](contract.json) |
-| Evaluate Levara for my org | [product-ladder.md](product-ladder.md), [product/market-segments.md](product/market-segments.md), [unimplemented-roadmap.md](product/unimplemented-roadmap.md) |
+| Run locally | [Installation and SQLite](getting-started.md) · [First memory](tutorials/01-first-memory.md) · [Setup in Russian](tutorials/00-getting-started-ru.md) |
+| Connect Codex, Claude Code or Cursor | [Client setup](tutorials/02-agent-integration.md) · [Technical quick reference](explainer.en.md#technical-quick-reference) |
+| Enable search | [Model integration, RU](integrations.md) · [Ingestion API](tutorials/03-knowledge-base.md) · [AUTO, PRECISE and other strategies, RU](search-strategies-guide.md) |
+| Integrate an application | [REST and MCP reference](api-reference.md) · [API contract](api-contract.md) · [JSON](contract.json) |
+| Connect working files | [Workspace deployment](markdown-workspace-deployment-recipes.md) · [Recipes, RU](recipes/) |
+
+## Deploy for an organization
+
+- [Choose a scale](explainer.en.md#from-one-person-to-an-organization) → [compare profiles](profile-presets.md) → [deploy for a team](tutorials/04-team-deploy.md).
+- [Onboard users](team-onboarding.md) → [verify access and revocation, RU](document-workflow-scenarios.md) → [configure corporate sign-in and groups, RU](enterprise-identity.md).
+- [Verify audit and storage, RU](enterprise-storage-audit.md) → [restore from backup](deployment.md#backup-and-recovery).
+- [WebUI operations](webui-operations.md) · [Scheduled jobs, RU](cron-profiles.md) · [macOS watchdog](macos-levara-watchdog.md).
+- [Deployment guide](deployment.md) · [Product ladder](product-ladder.md) · [Market segments](product/market-segments.md) · [Roadmap snapshot, RU](product/unimplemented-roadmap.md).
+
+## Offline edition
+
+Open `levara-guide.html` in a browser. It includes both languages, starter scenarios, diagrams, troubleshooting and the technical quick reference. Links marked “online” lead to detailed material on GitHub. Running queries still requires access to your server.
+
+To build it from this checkout, run the following command at the repository root using Python 3 and Pandoc 3.14 (tested version). No Levara data is needed.
+
+```bash
+python3 scripts/build_guide.py > levara-guide.html
+```
 
 ## Evidence and document status
 
-[Testing](testing.md) lists dated observed results, commands, mocks, skipped
-integrations and remaining acceptance work. [Document scenarios](document-workflow-scenarios.md)
+[Testing, RU](testing.md) lists dated observed results, commands, mocks, skipped
+integrations and remaining acceptance work. [Document scenarios, RU](document-workflow-scenarios.md)
 map current behavior to tests and distinguish source inspection from live validation.
 The [CI definition](../.github/workflows/go-ci.yml) describes gates, not their latest result.
 
-Obsolete deployment snapshots, completed plans and duplicate marketing articles
-have been removed. Current guides describe supported workflows; ADRs retain
-architecture rationale with explicit implementation limits. Historical raw
-benchmark results remain separate from current product claims.
+Check the date and environment before comparing results. Architecture decision
+records explain tradeoffs. Historical benchmarks describe the tested setup.
 
 ## Directory map
 

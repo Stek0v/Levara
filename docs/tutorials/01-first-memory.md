@@ -7,6 +7,8 @@ The commands below are source-checked examples, not a claim of a current live ru
 
 ## 1. Save a scoped record
 
+Use an empty training collection. Reusing the same key can replace your existing record.
+
 ```bash
 curl -fsS http://127.0.0.1:8080/mcp \
   -H 'Content-Type: application/json' \
@@ -26,7 +28,7 @@ A collection name is not an access-control boundary by itself.
 ```bash
 curl -fsS http://127.0.0.1:8080/mcp \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite","limit":3}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall_memory","arguments":{"collection":"tutorial","query":"SQLite"}}}'
 ```
 
 Expect the key `first-memory` and its stored text. This tests the SQL/lexical
