@@ -11,6 +11,7 @@ and copyable environment files are in [profile presets](profile-presets.md).
 |---|---|---|
 | Local durable memory | `DB_PROVIDER=sqlite`, loopback, `-profile=standalone` | None for lexical memory |
 | Local semantic search | SQLite, `-profile=standalone-embed`, correct `-dim` | Embedding endpoint; LLM only for generation/extraction |
+| Personal sync | `LEVARA_PROFILE=solo_pro`, exact remote URL and valid remote token | A second server, explicit push/pull and separate backups |
 | Shared team | PostgreSQL, `-require-auth`, stable `JWT_SECRET`, Team preset | TLS proxy, optional model services, backup destination |
 | Corporate pilot | Enterprise preset plus verified integration | Follow [identity](enterprise-identity.md) and [document access](document-management.md); the preset is not complete directory/group enforcement |
 | Containers | [deploy/docker](../deploy/docker/docker-compose.yml) | Model endpoints supplied separately |
@@ -20,6 +21,10 @@ and copyable environment files are in [profile presets](profile-presets.md).
 suppression. `LEVARA_PROFILE` validates product requirements. These are different
 settings. Do not infer PostgreSQL, models, authentication or clustering from a
 profile name alone.
+
+For the minimal MCP catalogue, explicitly set `LEVARA_PROFILE=personal` or
+`LEVARA_MCP_TOOLSET=core`. Review the [per-route tool lists and results](operating-modes.ru.md#режимы-агента)
+before sharing the service. The same HTTP listener serves REST and MCP.
 
 ## Configuration that must agree
 
@@ -42,10 +47,12 @@ listeners or connecting to a database/provider; it is not a connectivity test.
 |---|---|
 | `DB_PROVIDER=sqlite`, `DB_PATH` | Embedded SQL at the chosen file; otherwise SQL may be absent |
 | `DATABASE_URL` / `POSTGRES_DSN` / `-pg-url` | PostgreSQL DSN; choose one explicit source |
-| `-data-dir` / `LEVARA_DATA_DIR` | Vector state and default local workspace/upload roots |
+| `-data-dir` / `LEVARA_DATA_DIR` | Vector state and default local roots `workspace/` and `uploads/`. The `STORAGE_PATH` in example files does not relocate this upload root |
 | `EMBEDDING_ENDPOINT` | Full embeddings URL, including `/v1/embeddings` |
 | `EMBEDDING_MODEL`, `-dim` | Must match the provider output and collection contract |
 | `EMBEDDING_QUERY_ALIAS` / `-embed-query-alias` | Opt-in paired query alias for the search pipeline; disabled by default |
+| `RERANK_ENDPOINT` | Optional reranker for ordinary search. Check whether it ran via `reranked` |
+| `PRECISE_RERANK_ENDPOINT` | Separate [PRECISE service](../deploy/rerank/README.md), default `http://127.0.0.1:9103/rerank`. Test a query with known candidates |
 | `LLM_PROVIDER`, `LLM_ENDPOINT`, `LLM_MODEL`, `LLM_API_KEY` | Optional language-model provider; no `-llm-model` flag |
 | `-host` / `LEVARA_HTTP_HOST` | HTTP bind address; default loopback |
 | `-grpc-host` / `LEVARA_GRPC_HOST`, `-grpc-port` | Separate gRPC listener; port `0` disables it |

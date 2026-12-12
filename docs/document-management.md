@@ -1,6 +1,8 @@
 # Документы: загрузка, обработка, скачивание и права
 
-Состояние на 2026-09-14. Документ хранится как запись `data`; набор данных
+_Загрузка и поиск сверены 12 декабря 2026 года. [Схема обработки](features-guide.md#ingestion-и-cognify)._
+
+Документ хранится как запись `data`. Набор данных
 (dataset, в WebUI также «проект») связывает документы и определяет выдачу
 прав. Векторная коллекция содержит результаты обработки. Имя коллекции,
 имя файла и теги сами по себе не дают разрешения на чтение.
@@ -114,7 +116,7 @@ name. Сохраните `dataset_id` ответа и проверяйте ег�
 ```sh
 curl --fail-with-body -sS -H "Authorization: Bearer $LEVARA_TOKEN" \
   -H 'Content-Type: application/json; charset=utf-8' \
-  --data "$(jq -n --arg id "$DATASET_ID" --arg text 'Отчёт: выручка 123.' \
+  --data "$(jq -n --arg id "$DATASET_ID" --arg text 'Отчёт за квартал. Выручка составила 123 миллиона рублей, расходы составили 90 миллионов рублей.' \
     '{dataset_id:$id,data:$text}')" "$LEVARA_URL/api/v1/add"
 ```
 
@@ -134,6 +136,11 @@ curl --fail-with-body -sS -H "Authorization: Bearer $LEVARA_TOKEN" \
 исправьте причину и повторите обработку. Не считайте наличие `run_id` или
 HTTP 200 доказательством готовности поиска. `skip_graph:true` отключает
 построение графа, но не требование доступного embedding provider.
+У короткого текста стандартное разбиение REST может оставить ноль фрагментов
+даже при `COMPLETED`. В этом режиме минимальный размер объединённого
+абзаца равен 50 символам. Для нового документа проверьте `chunks_created`,
+затем найдите контрольную фразу в нужной коллекции.
+
 Run status показывает выполнение worker, а готовность чтения дополнительно
 требует актуальной publication для текущих source revision/hash. После замены
 исходника старый `COMPLETED` не считается готовностью нового содержимого.
@@ -159,9 +166,13 @@ curl --fail-with-body -sS -H "Authorization: Bearer $LEVARA_TOKEN" \
 
 ## Встроенный CLI
 
+Команда `cognify` в этом примере запускает полный процесс с извлечением
+графа. Если LLM не настроена, для индексации используйте REST-запрос
+`skip_graph:true` выше. При `FAILED` проверьте этап и сообщение об ошибке.
+
 ```sh
 levara --url="$LEVARA_URL/api/v1" add --file=./report.pdf --dataset=finance-pilot-document-001
-levara --url="$LEVARA_URL/api/v1" add 'Отчёт: выручка 123.' --dataset=finance-pilot-document-001
+levara --url="$LEVARA_URL/api/v1" add 'Отчёт за квартал. Выручка составила 123 миллиона рублей, расходы составили 90 миллионов рублей.' --dataset=finance-pilot-document-001
 levara --url="$LEVARA_URL/api/v1" cognify --dataset=finance-pilot-document-001 --collection=finance-pilot --wait
 levara --url="$LEVARA_URL/api/v1" documents recipients "$DATASET_ID" "$DOCUMENT_ID"
 levara --url="$LEVARA_URL/api/v1" documents grant "$DATASET_ID" "$DOCUMENT_ID" user "$USER_ID" viewer

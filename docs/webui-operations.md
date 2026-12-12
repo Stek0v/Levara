@@ -1,7 +1,6 @@
 # Levara WebUI Operations Guide
 
-_Last verified: 2026-09-05 against source; observed test runs and limitations
-are recorded in [testing](testing.md)._
+_Search and navigation checked on 2026-12-12. See [testing](testing.md) for the scope of each run._
 
 This guide covers how to run, connect, configure, and monitor the Levara WebUI
 for two deployment shapes:
@@ -29,14 +28,13 @@ Main screens:
 |---|---|---|
 | Dashboard | `/` | Health, collections, datasets, feedback, cache and recent errors |
 | Datasets | `/datasets`, `/datasets/[id]` | Upload files, inspect records, run Cognify, inspect dataset graph |
-| Search | `/search` | Text, hybrid, RAG, graph, and advanced search |
+| Search | `/search` | Auto, Dense, Precise, Sparse (BM25), Hybrid, RAG and Graph |
 | Chat | `/chat` | Chat-style RAG workflow |
 | Graph | `/graph` | Dataset graph and path exploration |
 | Collections | `/collections` | Collection metadata and embedding contracts |
 | Workspace | `/workspace` | Markdown workspace manifest, artifacts, search, indexing jobs, audit |
 | Sync | `/sync` | Cross-instance sync manifest, status, and manual sync runs |
 | Memories | `/memories` | Memory records |
-| Notebooks | `/notebooks` | Notebook-style workflows |
 | Analytics | `/analytics` | Health details, VSA status, embedding migration controls |
 | Memory Behavior | `/memory-behavior` | MCP trajectory metrics: recall-before-save, repeats, zero-results, context bytes |
 | Scaffold Proposals | `/memory-scaffold` | Human approval queue for AGENTS.md / memory policy recommendations |
@@ -129,10 +127,12 @@ before treating a document as usable. See [acceptance scenarios](document-workfl
 
 1. Open `/` and confirm Dashboard health is healthy.
 2. Open `/datasets`, upload a small text file, and confirm the dataset appears.
-3. Open the dataset detail page and run Cognify.
-4. Watch Cognify status polling. If it stalls, check backend logs and
-   `/api/v1/cognify/<runId>/status`.
-5. Open `/search` and query the collection.
+3. Upload on `/datasets` starts Cognify with `skip_graph:true`. Wait for this
+   run before starting another. The manual action on the detail page also
+   requests graph extraction and may require a configured LLM.
+4. Watch the status and chunk count. If processing stalls, check backend logs
+   and `/api/v1/cognify/<runId>/status`.
+5. Open `/search` and find a known phrase in the selected collection.
 6. Open `/settings` and confirm the API base shown there is what you intended.
 7. Open `/memory-behavior` after a few MCP calls and confirm trajectories are
    appearing. If the page is empty while MCP calls are active, check the MCP
@@ -140,25 +140,34 @@ before treating a document as usable. See [acceptance scenarios](document-workfl
 
 ### Memory behavior operations
 
-The current trajectory/memory-behavior read model is not filtered by owner or
-tenant. Collection/client selectors and sanitized arguments are not access
-controls. Shared deployments must restrict these analytics routes at the
-operator boundary until read-model isolation is implemented; see the
-[remaining work](product/unimplemented-roadmap.md).
+With auth enabled, [the server](../internal/http/analytics_scope.go) restricts
+ordinary users to verified events for their own identity and matching tenant.
+A selected tenant requires active membership, even for a superuser.
+An instance superuser without a selected tenant can see a wider scope.
+Requesting trajectory arguments (`include_args=true`) requires superuser rights.
+Anonymous local mode has no user boundary. Collection and client filters
+only narrow results. Verify isolation with two users and two tenants before
+enabling shared analytics.
 
-Use `/memory-behavior` to answer whether agents are using memory efficiently:
+Use `/memory-behavior` to investigate how agents use memory.
 
-- low recall-before-save means agents are writing before checking memory;
-- high repeat-save rate means scaffold/update policy is weak;
-- high zero-result rate points to retrieval/indexing or query-formulation issues;
-- rising context bytes points to noisy wake-up/pinned memory context.
+| Observation | What to check |
+|---|---|
+| Low recall-before-save rate | Did the agent look for a prior decision before writing? |
+| Frequent repeat saves | Are the same facts being recorded again after retries? |
+| Many empty results | Check the collection, permissions, index state and query wording |
+| Rising context size | Inspect pinned memories and the actual wake-up text |
+
+Read a sample trajectory and compare it with the task outcome. The ratios
+alone cannot establish whether an answer was correct.
 
 Use `/memory-scaffold` only after a meta-review has produced proposals. The UI
 does not apply proposals automatically. Approved proposals are a record of human
 acceptance and should be applied intentionally in the relevant `AGENTS.md` or
 memory policy file.
 
-Run the deterministic behavior eval before and after scaffold changes:
+The following smoke test uses fixed inputs. To measure a policy change,
+repeat the same [real agent tasks](project-ingest.md#after-ingest-check-agent-memory-behavior).
 
 ```bash
 python3 benchmark/memory_behavior_eval/run_memory_behavior_eval.py --fake --label scaffold-check
@@ -235,7 +244,7 @@ The dataset detail page can grant an individual viewer/editor/admin for the
 whole dataset. Each file row also opens a document Access panel. A manager can
 enable a restricted policy, select an active user or group from that document's
 tenant, grant/revoke roles, and recover from a stale ACL revision by refreshing
-before retry. Direct and group document grants appear on the Projects page.
+before retry. Look for direct and group document grants under “Documents shared directly with you” on `/datasets`.
 Follow [document management](document-management.md) and test grant/revoke
 across download, retrieval and chat with separate users.
 
@@ -452,11 +461,14 @@ npm run build
 
 ### Search quality review
 
-1. Use `/search` with the target collection.
-2. Compare plain, hybrid, RAG, and graph modes when available.
-3. Submit feedback on poor results.
-4. Monitor `/analytics` and feedback stats.
-5. If rerank is configured, verify result payloads include rerank indicators.
+1. Select one collection on `/search`. The page requests 20 results and starts in Auto.
+2. Use Sparse for a known term, Dense for a paraphrase and Hybrid for both.
+   Compare Precise on the same question with MiniLM available. Check the order
+   and the rerank badge. The displayed score can still be the original retrieval score.
+3. Open the matching source. For RAG, check the answer against its evidence.
+   Use the REST response for diagnostic fields the page does not display.
+4. Log empty results, timeouts and wrong top hits separately. See
+   [search strategies](search-strategies-guide.md) and [measurements](testing.md#точный-поиск-на-русских-запросах).
 
 ### Workspace operations
 

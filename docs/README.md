@@ -8,13 +8,15 @@ Entry points by role:
 
 | I want to… | Start here |
 |---|---|
+| Выбрать режим и понять результат от личного запуска до Enterprise | [Схемы работы и примеры ответов](operating-modes.ru.md) · [Объяснение без терминов](explainer.md) |
+| Compare REST, WebUI, CLI and MCP search | [Search strategies](search-strategies-guide.md) · [Results and limits](testing.md#проверка-режимов-levara) |
 | Understand what Levara is in 5 minutes | [README.md](../README.md) ([RU](../README_RU.md)) |
 | Install and run the server | [getting-started.md](getting-started.md) |
 | Learn by doing (RU, step-by-step) | [tutorials/00-getting-started-ru.md](tutorials/00-getting-started-ru.md) |
 | First memory in 15 minutes | [tutorials/01-first-memory.md](tutorials/01-first-memory.md) |
 | Connect Claude Code / Cursor / Codex | [tutorials/02-agent-integration.md](tutorials/02-agent-integration.md) |
 | Upload, process and verify documents (WebUI / CLI) | [document-management.md](document-management.md), [document-workflow-scenarios.md](document-workflow-scenarios.md) |
-| Share one document with a colleague; understand group limits | [document-management.md](document-management.md) |
+| Share one document with an individual or a group | [document-management.md](document-management.md) |
 | Connect LDAP/AD, OIDC, SAML and SCIM | [enterprise-identity.md](enterprise-identity.md) |
 | Configure S3, AWS KMS and durable SIEM delivery | [enterprise-storage-audit.md](enterprise-storage-audit.md) |
 | Onboard users and verify team access | [team-onboarding.md](team-onboarding.md) |
@@ -24,7 +26,6 @@ Entry points by role:
 | Integrate my agent (Claude Code, Cursor, Codex) | [getting-started.md → MCP integration](getting-started.md) and [integrations.md](integrations.md) |
 | Deploy for a team | [deployment.md](deployment.md) |
 | Configure runtime profiles | [profile-presets.md](profile-presets.md) |
-| Understand search strategies | [search-strategies-guide.md](search-strategies-guide.md) |
 | Use the Markdown workspace | [markdown-native-workspace.md](markdown-native-workspace.md), [recipes/](recipes/) |
 | Run long-horizon tasks | [long-horizon-runtime.md](long-horizon-runtime.md) ([RU](long-horizon-runtime.ru.md)) |
 | Operate and observe | [webui-operations.md](webui-operations.md), [cron-profiles.md](cron-profiles.md), [macos-levara-watchdog.md](macos-levara-watchdog.md) |

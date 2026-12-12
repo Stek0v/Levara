@@ -168,5 +168,6 @@ instructions. See [testing](testing.md) for measurement limits and
 [workspace operations](markdown-workspace-deployment-recipes.md) for exact-read
 and index freshness checks.
 
-Collection/client analytics selectors are not owner/tenant access controls;
-restrict shared analytics endpoints until that read-model boundary is enforced.
+Use authenticated analytics for shared deployments. Verify [owner and tenant
+scope](webui-operations.md#memory-behavior-operations) with separate accounts.
+Collection and client selectors only narrow the results within that scope.

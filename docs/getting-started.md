@@ -11,7 +11,7 @@ Use the Go version declared in [go.mod](../go.mod).
 The first recipe uses embedded SQLite; PostgreSQL and Docker are optional.
 
 ```bash
-git clone https://github.com/Stek0v/Levara.git
+git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git
 cd Levara
 make build
 ```
@@ -25,7 +25,7 @@ with `go build -o ./bin/levara ./cmd/cli` and use that path below.
 Run from the checkout root in a dedicated terminal:
 
 ```bash
-DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
+LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
 ./levara-server -profile=standalone -host=127.0.0.1 -port=8080 \
   -grpc-port=0 -dim=768 -data-dir="$PWD/data"
 ```
@@ -42,7 +42,12 @@ In another terminal:
 export LEVARA_URL=http://127.0.0.1:8080/api/v1
 curl -fsS http://127.0.0.1:8080/health
 ./levara health --details
+curl -fsS http://127.0.0.1:8080/api/v1/admin/mcp/summary | jq '{toolset,toolset_source,advertised_tools}'
 ```
+
+Expect SQLite to be connected, the embedder to be unconfigured and the
+legacy MCP catalogue to report `core` with 13 tools. The last command uses
+`jq`. For a client on the stateless route, check `tools/list` there.
 
 ## First durable memory, without models
 
@@ -75,28 +80,19 @@ numbers per embedding. Confirm the actual model output before selecting `-dim`.
 After stopping the first foreground server, start:
 
 ```bash
-DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
+LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
 EMBEDDING_ENDPOINT=http://127.0.0.1:11434/v1/embeddings \
 EMBEDDING_MODEL=nomic-embed-text \
 ./levara-server -profile=standalone-embed -host=127.0.0.1 -port=8080 \
   -grpc-port=0 -dim=768 -data-dir="$PWD/data"
 ```
 
-Then use the client from the checkout root:
-
-```bash
-export LEVARA_URL=http://127.0.0.1:8080/api/v1
-./levara add 'Alice maintains the Acme payment service.' --dataset=demo
-./levara cognify --dataset=demo --collection=demo --wait
-./levara search 'Acme' --collection=demo --type=CHUNKS_LEXICAL --top-k=5
-./levara search 'who maintains payments' --collection=demo --type=HYBRID --top-k=5
-```
-
-`add` stores input; `cognify` processes it. Wait for an explicit successful
-terminal status before expecting new search results. Full entity and relation
-extraction also needs an LLM provider; it is not part of this first semantic
-search recipe. Existing memories are SQL-readable without embeddings; configuring
-a model alone is not proof that every older record has been reindexed.
+Use [the knowledge-base tutorial](tutorials/03-knowledge-base.md#1-add-and-process)
+to add text, request `skip_graph=true` over REST and wait for `COMPLETED`.
+Then check lexical and semantic retrieval against the same collection.
+`levara cognify --wait` requests the full pipeline, which can fail during
+graph extraction without an LLM. Enabling a model leaves existing SQL memories
+readable. Check index coverage separately for older records.
 
 For files use `./levara add --file=./report.pdf --dataset=reports`; explicit
 `--file` fails on a missing file instead of treating its name as text.
@@ -131,7 +127,7 @@ WebUI/API dataset ID selector to upload into a shared dataset you do not own.
 | Setting | Meaning |
 |---|---|
 | `-standalone=true` | Local WAL storage without Raft; separate from functional profiles |
-| `-profile=standalone` | Suppresses unexplicit external-service flags, including inherited embed/LLM/PG defaults |
+| `-profile=standalone` | Resets the default embedding endpoint, gRPC and LLM proxy. Explicit flags and PostgreSQL DSNs require separate review |
 | `-profile=standalone-embed` | Keeps embedding configuration available in local mode |
 | `-profile=full` or empty | Does not suppress configured integrations |
 | `LEVARA_PROFILE` | Product requirements: `personal`, `solo_pro`, `team`, `enterprise` |

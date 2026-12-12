@@ -6,13 +6,14 @@
 
 ## 1. Собрать и запустить
 
-Нужна версия Go из [go.mod](../../go.mod).
+Нужна версия Go из [go.mod](../../go.mod). Для повторения примера выбрана
+ветка v3 с AUTO и PRECISE. Если она уже открыта, начните с `make build`.
 
 ```bash
-git clone https://github.com/Stek0v/Levara.git
+git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git
 cd Levara
 make build
-DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
+LEVARA_PROFILE=personal LEVARA_MCP_TOOLSET=core DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
 ./levara-server -profile=standalone -host=127.0.0.1 -port=8080 \
   -grpc-port=0 -dim=768 -data-dir="$PWD/data"
 ```
@@ -27,6 +28,11 @@ DB_PROVIDER=sqlite DB_PATH="$PWD/data/levara.db" \
 export LEVARA_URL=http://127.0.0.1:8080/api/v1
 ./levara health --details
 ```
+
+В `/health/details` проверьте `services.database.status=connected` и
+`provider=sqlite`. Для этого упражнения модель не требуется. Набор `core`
+даёт 13 инструментов на `/mcp`. Если убрать обе переменные `LEVARA_PROFILE`
+и `LEVARA_MCP_TOOLSET`, сервер по умолчанию предложит `full`.
 
 ## 2. Сохранить и вспомнить
 
@@ -56,21 +62,43 @@ HTTP 200 не исключает ошибку MCP-инструмента. Это
 MCP-конфигурацию в существующий файл. Endpoint MCP — `/mcp`, REST/CLI base —
 `/api/v1`. WebUI запускается отдельно на порту 3000, см. [WebUI](../../webui/README.md).
 
-Для документов выполните [semantic setup](../getting-started.md#add-semantic-document-search)
-с рабочим embedding endpoint и совпадающим `-dim`, затем:
+После [настройки эмбеддингов](../getting-started.md#add-semantic-document-search)
+проверьте поиск без генеративной модели. Для нового учебного набора в Bash
+потребуются `curl` и `jq`. Используйте изолированный локальный сервер.
 
 ```bash
-./levara add 'Alice maintains the Acme payment service.' --dataset=demo
-./levara cognify --dataset=demo --collection=demo --wait
-./levara search 'Acme' --collection=demo --type=CHUNKS_LEXICAL --top-k=5
+export LEVARA_URL=http://127.0.0.1:8080/api/v1
+./levara add 'Срок возврата товара Acme составляет 14 дней. Возьмите чек.' --dataset=demo
+DATASET_ID=$(curl -fsS "$LEVARA_URL/datasets" |
+  jq -er '[.[] | select(.name=="demo")] | if length==1 then .[0].id else error("check dataset") end')
+RUN_ID=$(curl -fsS "$LEVARA_URL/cognify" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg id "${DATASET_ID:?}" '{datasets:[$id],collection:"demo",skip_graph:true}')" |
+  jq -er '.pipeline_run_id')
+curl -fsS "$LEVARA_URL/cognify/${RUN_ID:?}/status" | jq '{status,message,chunks_created}'
 ```
 
-`add` сохраняет материал, `cognify` обрабатывает, поиск проверяет результат.
+Повторяйте последнюю команду до `COMPLETED`. Для нового примера ожидается
+`chunks_created` больше нуля. Если текст короче 50 символов, стандартное
+разбиение REST может не создать ни одного фрагмента. При `FAILED` изучите `message`.
+Если запустить `levara cognify --wait`, CLI запросит также извлечение графа.
+Без LLM этот шаг может завершиться ошибкой. Здесь граф отключён явно.
+
+```bash
+./levara search 'Acme' --collection=demo --type=CHUNKS_LEXICAL --top-k=5
+./levara search 'До какого числа можно вернуть заказ?' --collection=demo --type=HYBRID --top-k=5
+```
+
+В обоих случаях проверьте, что найден текст про 14 дней. Для сравнения с
+[PRECISE](../search-strategies-guide.md#точный-поиск-с-minilm) подключите MiniLM
+и повторите второй запрос с `--type=PRECISE`.
+
 Для файла используйте `add --file=./report.pdf --dataset=reports`.
 Флаги CLI со значением пишутся `--key=value`, глобальные `--url` и `--token`
 ставятся перед командой. Справка — `./levara help`.
 
 ## Дальше
+
+- [Какой режим выбрать и что означает ответ](../operating-modes.ru.md).
 
 - [Первая память](01-first-memory.md) — scope и восстановление.
 - [База документов](03-knowledge-base.md) — ingestion → processing → search.

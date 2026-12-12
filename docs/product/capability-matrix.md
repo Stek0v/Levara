@@ -1,6 +1,8 @@
 # Матрица возможностей и контрактов Levara
 
-Дата сверки: 2026-10-05. Задача: T01, веха V0. Это карта текущих интерфейсов и ограничений, а не сквозная приёмка внешних providers или гарантия одинакового поведения всех transports.
+Профили, поиск и каталог сверены 12 декабря 2026 года.
+[Схемы и проверка результата](../operating-modes.ru.md) показывают, какие
+данные и разрешения нужны в каждом сценарии.
 
 «Объявлено» означает наличие descriptor, route inventory или proto; «реализовано» — наличие dispatch/handler; «условно» — требуется флаг или настроенный backend; «отсутствует» — специализированного интерфейса нет. Точный набор полей задают [MCP descriptors](../../pkg/mcp/tools.go), [REST handlers](../../internal/http/api.go) и [proto v1](../../proto/levara.proto)/[v2](../../proto/levara_v2.proto).
 
@@ -9,8 +11,8 @@
 | Выбор | Значения и defaults | Что реально меняется |
 |---|---|---|
 | Product profile, `LEVARA_PROFILE` | `personal`, `solo_pro` (`solo-pro`/`pro` aliases), `team`, `enterprise`; validator нормализует пустое значение в `personal` | Проверки конфигурации SQL/auth/sync/tenant/audit. По умолчанию findings — предупреждения; `LEVARA_PROFILE_STRICT` делает ошибки причиной остановки запуска. Сам профиль не выдаёт права |
-| Functional bootstrap, `--profile` | `standalone`, `standalone-embed`, `full`; отсутствие явного выбора оставляет обычные defaults | `standalone` выключает defaults для gRPC, auth, Raft, LLM proxy, Neo4j, PostgreSQL, embed. `standalone-embed` оставляет embed. Явно заданные flags побеждают preset |
-| MCP toolset, `LEVARA_MCP_TOOLSET` | `core`, `memory`, `workspace`, `ops`, `long-horizon`, `full`; `light` → `memory`; пустое/неизвестное значение → `full` | Объявляемый MCP набор; runtime flags дополнительно убирают task/Memory Commit tools. На REST/gRPC/CLI этот selector не распространяется |
+| Functional bootstrap, `--profile` | `standalone`, `standalone-embed`, `full`; отсутствие явного выбора оставляет обычные defaults | `standalone` сбрасывает настройки gRPC, auth, Raft, LLM proxy, Neo4j, `-pg-url` и сервиса эмбеддингов. `standalone-embed` оставляет адрес эмбеддингов. Явные флаги имеют приоритет. Проверьте также `POSTGRES_DSN` и `DATABASE_URL` |
+| MCP toolset, `LEVARA_MCP_TOOLSET` | `core`, `memory`, `workspace`, `ops`, `long-horizon`, `full`; `light` → `memory`; без настройки → `core` при явном `personal`, иначе `full`. Неизвестное имя → `full` | Объявляемый MCP набор; runtime flags дополнительно убирают task/Memory Commit tools. На REST/gRPC/CLI этот selector не распространяется |
 
 Для HTTP MCP непустой `LEVARA_MCP_TOOLSET` побеждает product profile. Если переменная пуста и raw `LEVARA_PROFILE=personal`, discovery выбирает `core`. При пустом product profile validator также считает профиль personal, но discovery сохраняет исторический `full`. Неизвестный явно заданный toolset также разрешается в `full`, включая при personal. Источники: [profile validator](../../pkg/profile/profile.go), [bootstrap](../../cmd/server/main.go), [toolset resolution](../../internal/http/mcp_toolset.go), [tool membership](../../pkg/mcp/tools_light.go).
 
@@ -27,7 +29,7 @@ Product requirements: `solo_pro` требует стабильный sync token 
 | `workspace` | 17: memory bootstrap/save/recall/list/pin/unpin/search/doctor плюс `workspace_context`, `workspace_search`, `workspace_read`, `workspace_write`, `workspace_commit`, `workspace_conflicts` | `delete_memory`, `supersede_memory`, task и остальные workspace tools отсутствуют |
 | `ops` | 16: instructions/doctor, runtime/ingestion/errors/heartbeat, reconcile/sync, memory-index status/retry, workspace ops/jobs/watch/audit/conflicts | Bootstrap `set_context`/`wake_up` и task отсутствуют |
 | `long-horizon` | 15 базовых tools: memory bootstrap/save/recall/list/pin/unpin/supersede, chat_distill, search/doctor/runtime/errors | `LEVARA_LONG_HORIZON_RUNTIME=1` добавляет 8 task tools: 23. Workspace read/write здесь отсутствуют |
-| `full`, пустое/неизвестное значение | 75 без task и Memory Commit | Task flag добавляет 8; Memory Commit flag добавляет 2. Максимум при обоих flags: 85 |
+| `full`, неизвестное имя или пустое значение вне явного `personal` | 75 без task и Memory Commit | Task flag добавляет 8; Memory Commit flag добавляет 2. Максимум при обоих flags: 85 |
 
 Truthy значения флагов в registry: `1`, `true`, `yes`, `on`, `enabled` после trim/lowercase. Сам descriptor ещё не означает доступность SQL, workspace, embedder, LLM, reranker или внешней ноды. Недостающий backend может дать tool error, пустой совместимый read-result либо деградацию конкретного handler.
 
@@ -66,13 +68,18 @@ MCP в этой таблице означает одинаковый tool dispat
 | Sync | sync/sync_status | manifest/run/status/export/import; collection import status | Отсутствует отдельный sync RPC | Отдельной sync command нет |
 | Feedback/ops | add_feedback/stats; doctor/instructions/runtime/ingestion/errors/heartbeat/reconcile/index status/retry | feedback/status/heartbeats/admin/MCP analytics/cache/error/health | Info, Compact, LLMCache* | health/status/cache |
 | Identity/governance | Call auth, API-key action gate, document/workspace policy; отдельного provisioning tool нет | auth/users/tenants/ACL/document grants/groups/settings/API keys/bridges | JWT interceptors, scoped ingest/document jobs, global admin guard | team apply; documents policy/recipients/register/shared/grant/revoke/group-create/group-members |
-| Notebooks | Отсутствует | CRUD/cell run реализованы, по умолчанию routes выключены; `LEVARA_NOTEBOOKS=1` возвращает их | Отсутствует | Отсутствует |
+| Notebooks | Отсутствует | [Маршруты удалены](../notebook-sunset.md), флаг их не восстанавливает | Отсутствует | Отсутствует |
 
-Стратегии search не объявляются эквивалентными: MCP принимает `search_query`, default AUTO/top_k=10, rerank default false; REST принимает `query_text`, empty/AUTO routes через router, top_k<=0 → 10, omitted rerank включает rerank при configured endpoint; CLI search default `CHUNKS`/10. REST registry содержит отдельные graph/RAG handlers. MCP dispatch ограничен lexical/hybrid/vector/parent-child/multi-query/rerank/graph-rerank. Неподдержанные explicit labels и graph-only mode отклоняются; AUTO выбирает только исполнимые retrieval paths, а degraded specialized branches называют фактический fallback. REST graph/answer handlers не объявляются MCP-возможностями. T09 acceptance требует проверок фактически вызванной ветки, public discovery/dispatch и сохранения workspace/ACL/egress. Источники: [MCP search](../../pkg/mcp/tool_search.go), [REST search](../../internal/http/api_search.go), [strategy registry](../../internal/http/search_strategy.go).
+[Поиск](../search-strategies-guide.md) использует `AUTO` и 10 результатов в REST и MCP.
+WebUI запрашивает 20, CLI выбирает `CHUNKS` и 10. PRECISE доступен через
+`query_type` в REST и `search_type` в MCP. В обоих случаях он требует векторного
+поиска и пересортировки непустого списка через MiniLM. Режимы генерации
+REST не входят в MCP `search`. Для проверки смотрите [реестр REST](../../internal/http/search_strategy.go)
+и [обработчик MCP](../../pkg/mcp/tool_search.go).
 
 ## Полный catalog и его границы
 
-[contract.json](../contract.json) содержит 83 MCP tools, 165 REST inventory entries, 47 gRPC methods. Он хранит имена/groups/status, а не полные input/output schemas и не весь runtime HTTP router. Generated status `canonical` означает классификацию catalog, а не внешнюю приёмку. [API contract](../api-contract.md) — обзор; `make contract-check` сравнивает artifacts с текущими inventories.
+[contract.json](../contract.json) содержит 83 MCP tools, 162 REST inventory entries, 47 gRPC methods. Он хранит имена/groups/status, а не полные input/output schemas и не весь runtime HTTP router. Generated status `canonical` означает классификацию catalog, а не внешнюю приёмку. [API contract](../api-contract.md) — обзор; `make contract-check` сравнивает artifacts с текущими inventories.
 
 83 базовых MCP tools распределены так: memory 14, task 8, workspace 25, context 2, search 4, cognify 3, data 5, chat 4, diary 2, git 3, sync 2, feedback 2, ops 9. Memory Commit добавляет 2 descriptors только при своём флаге. Task tools присутствуют в базовом inventory, но runtime discovery фильтрует их без runtime flag.
 
@@ -91,7 +98,7 @@ gRPC v2: Insert, BatchInsert, Delete, Search, Info и deprecated aliases Add/Sav
 
 Пункты ниже сверены с source trace; runtime reproduction, fixes и приёмка ведутся отдельными issues/changes. Они не скрываются за успешным inventory check.
 
-1. **Personal discovery и enforcement.** `configuredMCPToolDescriptors` использует effective profile, но legacy initialize `toolset.name` и `executeTool` выбирают raw `LEVARA_MCP_TOOLSET`. При personal без override discovery сообщает core, а эти два пути разрешают full. Нужен regression реального call к скрытому tool и единое resolution; [mcp.go](../../internal/http/mcp.go), [mcp_toolset.go](../../internal/http/mcp_toolset.go).
+1. **Имя профиля в legacy initialize.** При `personal` без явного набора поле `toolset.name` может показать `full`. Реальные `tools/list` и вызовы применяют `core`. Проверено обращением к скрытому `runtime_stats` и [тестом согласованности](../../internal/http/mcp_toolset_test.go).
 2. **REST memory scope и validation.** Authenticated writes/SSE выводят owner из verified caller, hall проверяется по canonical vocabulary, singular read использует exact collection и active predicates, а semantic overwrite transactionally сбрасывает прежнее evidence. Дополнительные owner-spoofing тесты не запускались по указанию владельца; безопасные обе-SQL regressions прошли. [memories.go](../../internal/http/memories.go), [memory-model.md](memory-model.md).
 3. **Runtime REST inventory.** SQL-enabled inventory включает условные `/tasks` и `/tasks/:taskId`; architecture test создаёт runtime с DB и отклоняет duplicate keys. Auth/health/cache и bootstrap routes остаются документированными отдельными surfaces. [tasks_read.go](../../internal/http/tasks_read.go), [routes.go](../../internal/http/routes.go).
 4. **gRPC v2 error mapping.** Insert/aliases сохраняют response error, Search сохраняет transport status, а BatchInsert/Delete возвращают ordered failures с исходными index/id из typed store errors. `ErrorCode` различает legacy, invalid argument, not found, failed precondition, unavailable и internal; значение 1 wire-compatible с прежними клиентами. [service_v2.go](../../internal/grpc/service_v2.go).

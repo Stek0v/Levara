@@ -1,16 +1,15 @@
 # Levara Features Guide
 
-Выбирайте workflow по исходным данным и нужному результату. Таблица ниже
-описывает текущие возможности и необходимые зависимости; скорость и качество
-не выводятся из названия функции. Начальный запуск — [getting started](getting-started.md),
-полный перечень схем — [API contract](api-contract.md).
+_Проверено 12 декабря 2026 года._ [Схемы от Personal до Enterprise](operating-modes.ru.md)
+помогут выбрать профиль. Здесь описаны отдельные операции и признаки успеха.
+[Первый запуск](getting-started.md) · [Каталог API](api-contract.md).
 
 ## Быстрый старт по кейсам
 
 | Задача | Workflow | Руководство |
 |---|---|---|
-| Вспомнить решение между сессиями | legacy set_context → wake_up → recall → save; latest — explicit collection в каждом вызове | [Memory skill](memory-workflow-skill.ru.md) |
-| Найти материал в файлах | add → cognify → terminal status → search | [Документы](document-management.md) |
+| Вспомнить решение между сессиями | На `/mcp` выбрать проект и вызвать `wake_up` и `recall_memory`. На новом маршруте передавать `collection` явно | [Memory skill](memory-workflow-skill.ru.md) |
+| Найти материал в файлах | Загрузить файл → обработать → проверить версию и фрагменты → найти контрольный факт | [Документы](document-management.md) |
 | Сохранить редактируемое проектное знание | workspace write → index → search → exact read | [Markdown workspace](markdown-native-workspace.md) |
 | Восстановить длинную задачу | task bootstrap → lease → работа host → receipt → validate | [Task Runtime](long-horizon-runtime.ru.md) |
 | Подключить коллегу | Auth → dataset grant → allowed/denied checks | [Team tutorial](tutorials/04-team-deploy.md) |
@@ -31,6 +30,14 @@ collection-aware вызове. `recall_memory` находит прошлые з�
 `save_memory` сохраняет проверенный исход. `pin_memory`
 оставляет небольшой набор приоритетных записей в briefing. Не сохраняйте
 секреты, код, пути, git history и временные TODO как долговечное знание.
+
+Ответ `save_memory` с `ok=true` подтверждает запись в SQL. Если вернулся
+`index_job_id`, в `ops` или `full` сопоставьте его с `memory_index_status.jobs[].id`.
+Задание проходит через `pending` и `running` к `completed`. При `failed` или
+`dead_letter` изучите причину и возможность повтора. Сводка `counts` относится
+ко всему экземпляру, список недавних `jobs` при известном владельце ограничен
+его заданиями. Для [пакетного сохранения](memory-commit.md) сначала посмотрите
+план `memory_commit_preview` и явно выберите кандидатов для `memory_commit_apply`.
 
 `supersede_memory` сохраняет историю и выводит старую запись из активного recall.
 `save_memory(supersedes_memory_id=...)` записывает provenance, но само по себе
@@ -117,7 +124,8 @@ embedding. Это не делает SQL и vector store одной transaction: 
 
 Для точных терминов используйте `CHUNKS_LEXICAL`/`BM25`, для похожих фрагментов
 `CHUNKS`, для сочетания сигналов `HYBRID`. `AUTO` выбирает стратегию по запросу
-и доступным подсистемам. REST поле — `query_type`, MCP — `search_type`.
+и доступным подсистемам. `PRECISE` ищет до 20 доступных кандидатов и
+пересортировывает их через MiniLM. REST поле — `query_type`, MCP — `search_type`.
 [Search guide](search-strategies-guide.md) объясняет остальные стратегии,
 rerank defaults, quality checks и метрики.
 
@@ -137,24 +145,33 @@ Temporal graph хранит validity windows. `query_entity(name=...)` возв�
 
 ## Ingestion и Cognify
 
-`add` сохраняет входные данные, `cognify` строит производные. Для RAG-режима
-нужны chunks и embeddings; full extraction дополнительно использует LLM и
-graph persistence. SQL необходим для документных metadata и пользовательских
-workflow. Не считайте частичное выполнение или отсутствующую подсистему полным
-успехом: проверьте run status и содержимое выдачи.
-
-```bash
-export LEVARA_URL=http://127.0.0.1:8080/api/v1
-./levara add --file=./report.pdf --dataset=reports
-./levara cognify --dataset=reports --collection=reports --wait
-./levara search 'known report phrase' --collection=reports --type=CHUNKS_LEXICAL --top-k=5
+```mermaid
+flowchart TD
+  A["Файл или текст"] --> B["Сохранение в наборе данных"]
+  B --> C["Cognify для выбранного источника"]
+  C --> D["Фрагменты, эмбеддинги и поиск по словам"]
+  C -.->|полный режим| G["LLM извлекает сущности и связи"]
+  D --> P["Проверить статус и редакцию публикации"]
+  G --> P
+  P --> Q{"Контрольная фраза найдена?"}
+  Q -->|Да| S["Открыть оригинал и сверить доступ"]
+  Q -->|Нет| F["Проверить число фрагментов, коллекцию и права"]
 ```
 
-Файл должен существовать; embedding-сервис и dimension должны быть настроены
-как в [getting started](getting-started.md). Форматы, ошибки извлечения,
-повторная обработка, оригиналы и индивидуальные grants:
-[document management](document-management.md). Проекты целиком:
-[project ingest](project-ingest.md), [Markdown recipe](recipes/markdown-files-to-brain.md).
+| Канал | Что передаёте | Как проверить |
+|---|---|---|
+| WebUI | Загрузка файла в набор запускает обработку с `skip_graph:true` | Состояние документа и оригинал в `/datasets` |
+| CLI и REST | `levara add` сохраняет источник. `levara cognify --wait` запрашивает полный процесс. Без LLM передайте `skip_graph:true` в REST `POST /api/v1/cognify` | Дождитесь `COMPLETED` через `GET /api/v1/cognify/{run_id}/status`. При `FAILED` прочитайте `message` |
+| MCP в `full` | `cognify(data=..., mode="rag")` принимает сам текст, пропускает извлечение графа и требует эмбеддингов. Один `data_id` из `add` не заменяет `data` | Передайте `pipeline_run_id` в `cognify_status(run_id=...)`. Первый ответ `RUNNING` означает запуск |
+
+При работе с новым документом проверьте `chunks_created`. REST может завершить
+обработку короткого текста с нулём фрагментов. При повторной обработке убедитесь,
+что найденный текст относится к текущей версии. Предыдущая успешная публикация
+может сохраняться после ошибки.
+
+[Пример без LLM](tutorials/00-getting-started-ru.md#3-подключить-агента-и-документы) ·
+[Файлы, права и повторы](document-management.md) · [Проект](project-ingest.md) ·
+[Markdown](recipes/markdown-files-to-brain.md).
 
 ## Markdown Workspace
 
@@ -163,7 +180,11 @@ watcher и index jobs поддерживают редактируемые зна
 аутентифицированном режиме соответствует dataset ID. CLI write не предоставляет
 все concurrency-параметры MCP/REST — для digest-guard используйте эти поверхности.
 
-Рабочий цикл: context → search → exact read → reviewed write → commit → reindex.
+После `workspace_search` проверьте `generic_search_status` и признаки
+`freshness.stale` и `freshness.potentially_stale`. Если индекс отстаёт,
+перечитайте текущий файл через `workspace_read`. При сохранении передайте
+`expected_file_digest`. Если файл успел измениться, сначала сравните версии.
+После фиксации проверьте обновление индекса.
 [Workspace guide](markdown-native-workspace.md), [deployment recipes](markdown-workspace-deployment-recipes.md)
 и [сценарии с тестами](markdown-workspace-user-scenarios.md) раскрывают этот путь.
 
@@ -243,7 +264,10 @@ CLI поддерживает `chats sessions`, `chats session <platform> <sessio
 
 ## Синхронизация
 
-`sync` переносит выбранные типы записей между узлами. По умолчанию vectors не
+`sync` переносит выбранные типы записей между узлами. Без указания направления
+выполняется `pull`. По умолчанию выбраны `memories`, `interactions` и `graph`.
+При `status=partial` проверьте `*_error`, при `running` дождитесь результата.
+Сверьте данные на принимающей стороне. По умолчанию vectors не
 переносятся: совместимость моделей и явный список коллекций требуют отдельной
 проверки. Это не автоматическая синхронизация workspace truth.
 В authenticated режиме требуется активный глобальный superuser; server token
@@ -280,17 +304,13 @@ WebUI — отдельный Next.js процесс. Datasets позволяют
 
 ## MCP toolset профили
 
-`LEVARA_MCP_TOOLSET` сокращает объявляемую поверхность (`core`, `memory`,
-`workspace`, `ops`, `long-horizon`, `full`). Профиль `personal` по умолчанию
-объявляет `core` (13 legacy инструментов room×hall-памяти, включая `supersede_memory`
-и `delete_memory`; latest скрывает `set_context`, остаются 12). Явный
-`LEVARA_MCP_TOOLSET` приоритетнее, без профиля — `full`. При personal без override
-initialize/dispatch пока используют raw env и исторический full: это открытое
-расхождение I05. Для согласованного memory toolset задайте явный `core`;
-для workspace — `workspace` либо `full`. Feature flags дополнительно влияют на доступность. Проверяйте
-`tools/list` своего подключения и
-[генерируемый каталог](api-contract.md), а не фиксированное число инструментов
-из старого руководства. Toolset не является разрешением на данные.
+[Таблица наборов для обоих протоколов](operating-modes.ru.md#режимы-агента)
+показывает, где доступны запись памяти, Markdown, задачи и операции.
+Явный `LEVARA_MCP_TOOLSET` имеет приоритет. Без него профиль `personal`
+выбирает `core` для списка и для вызовов. При отсутствии обеих переменных
+используется `full`. На старом маршруте `initialize.toolset.name` может
+показать `full` при фактическом `core`. Сверяйте `tools/list` и
+`/api/v1/admin/mcp/summary`. Доступ к данным проверяется отдельно.
 
 ## Интерфейсы: MCP / REST / gRPC / CLI
 

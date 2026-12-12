@@ -159,6 +159,11 @@ dashboard fixtures. [Rerank sidecar](../deploy/rerank/README.md) подключ�
 через `RERANK_ENDPOINT`, `RERANK_MODEL`, `RERANK_BUDGET_MS`; defaults REST и MCP,
 fallback и метрики различаются — см. [search guide](search-strategies-guide.md).
 
+Для `PRECISE` используется отдельный `PRECISE_RERANK_ENDPOINT`, по умолчанию
+`http://127.0.0.1:9103/rerank`. Проверьте поиск с доступным фрагментом и
+`reranked=true`. Пустая выдача не вызывает MiniLM. Для сравнения обычной
+выдачи через REST и MCP задайте одинаковые коллекцию, `top_k` и `rerank`.
+
 ## 9. MCP (Model Context Protocol)
 
 Подключайте клиент к `/mcp`; REST base `/api/v1` не является MCP URL.

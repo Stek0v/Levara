@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.6-00ADD8?logo=go&logoColor=white" alt="Go 1.26 или новее"></a>
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.12-00ADD8?logo=go&logoColor=white" alt="Go 1.26.12 или новее"></a>
   <a href="./docs/api-contract.md"><img src="https://img.shields.io/badge/MCP-native-2658D8" alt="Нативная поддержка Model Context Protocol"></a>
   <a href="./docs/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Профили исполнения от Personal до Enterprise"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-28835E" alt="Лицензия MIT"></a>
@@ -44,17 +44,19 @@ Levara даёт агентам плоскость управления конт�
   разработчика, несколько устройств, команду и enterprise-границы как
   подключаемые слои.
 
-Один файл SQLite. Один MCP URL. 13 инструментов из коробки — долговременная
-память проекта, которую агенты разделяют между сессиями, агентами и машинами.
+[Схемы работы от Personal до Enterprise](docs/operating-modes.ru.md) ·
+[Как выбрать поиск](docs/search-strategies-guide.md) ·
+[Как читать результаты проверок](docs/testing.md#проверка-режимов-levara)
 
 ## Быстрый старт
 
-Три команды до первого wake_up агента — без PostgreSQL, LLM и embeddings:
+Пример рассчитан на ветку v3 с AUTO и PRECISE. Если эта версия уже открыта,
+начните со сборки в корне проекта. Для первого вызова `wake_up` достаточно SQLite.
 
 ```bash
-git clone https://github.com/Stek0v/Levara.git && cd Levara
-make build && cp deploy/profiles/personal.local.env.example .env && set -a && source .env && set +a
-./levara-server -profile=standalone -port=8080 -grpc-port=0
+git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git && cd Levara
+make build && set -a && source deploy/profiles/personal.local.env.example && set +a
+./levara-server -profile=standalone -host=127.0.0.1 -port=8080 -grpc-port=0 -dim=768
 ```
 
 Подключите MCP-клиент:
@@ -76,18 +78,20 @@ make build && cp deploy/profiles/personal.local.env.example .env && set -a && so
 состояния. Положи его в room auth и сначала найди существующие решения по auth.
 ```
 
-`wake_up`, `save_memory` и `recall_memory` работают без embedding-эндпоинта
-(SQL-путь recall). Векторный семантический recall, поиск по документам и
-cognify включаются после настройки `EMBEDDING_ENDPOINT` (OpenAI-совместимый
-сервис или локальный embed-server). При `LEVARA_PROFILE=personal` сервер
-объявляет набор `core` из 13 инструментов; полная поверхность — в
-[docs/capability-map.md](docs/capability-map.md). Примеры для Codex, Claude
-Code, Cursor и Cline — в [examples/agent-hosts](examples/agent-hosts).
+Для `wake_up`, `save_memory` и `recall_memory` достаточно SQLite. В примере
+профиль `personal` без переопределения набора даёт 13 инструментов на `/mcp`.
+[Проверка после перезапуска](docs/tutorials/00-getting-started-ru.md) занимает два вызова MCP.
+
+Для поиска по смыслу подключите совместимый сервис, задайте `EMBEDDING_ENDPOINT`,
+`EMBEDDING_MODEL` и перезапустите с `-profile=standalone-embed` и фактическим
+`-dim`. В примере взято 768 для [учебной модели](docs/getting-started.md#add-semantic-document-search).
+Новые документы нужно обработать. Для PRECISE дополнительно нужен
+[MiniLM](deploy/rerank/README.md). Примеры клиентов есть в [examples/agent-hosts](examples/agent-hosts).
 
 Проверьте, что объявляет ваш сервер:
 
 ```bash
-curl -s http://127.0.0.1:8080/admin/mcp/summary | jq '{toolset, advertised_tools}'
+curl -fsS http://127.0.0.1:8080/api/v1/admin/mcp/summary | jq '{toolset, advertised_tools}'
 # {"toolset":"core","advertised_tools":13}
 ```
 
@@ -108,15 +112,10 @@ Production-подобные примеры конфигурации Personal, So
 
 ## Проверки и качество
 
-[Результаты и команды проверки](docs/testing.md) фиксируют прогон 2026-09-05:
-backend-регрессии с SQLite/PostgreSQL, реальные парсеры семи форматов и
-42 Chromium-теста WebUI с API-моками. Там указаны ревизия, локальные изменения,
-границы покрытия и сценарии, требующие отдельного стенда.
-
-Старые benchmark-JSON сохранены как исторические данные. Их статусы не
-подтверждают изоляцию владельцев, сходимость независимых sync-узлов или
-точность OCR. [CI workflow](.github/workflows/go-ci.yml) задаёт проверки;
-результат относится к конкретному запуску.
+[Проверки от 12 декабря 2026 года](docs/testing.md#проверка-режимов-levara)
+охватывают режимы MCP, сохранение памяти, синхронизацию и запуск с PostgreSQL.
+[Сравнение PRECISE](docs/testing.md#точный-поиск-на-русских-запросах)
+показывает позиции прямых ответов и задержки на одном архиве.
 
 ## Карта возможностей
 
@@ -132,37 +131,29 @@ API — [docs/api-contract.md](docs/api-contract.md); bootstrap-маршруты
 [управлении документами](docs/document-management.md), а ошибки, повторная
 обработка и проверки доступа — в [приёмочных сценариях](docs/document-workflow-scenarios.md).
 
-Для доступа к одному документу сейчас нужен отдельный датасет и индивидуальная
-роль viewer/editor/admin. Групповых прав и независимого ACL документа пока нет.
-Варианты подключения AD, LDAP и SSO разобраны в
-[руководстве по корпоративному входу](docs/enterprise-identity.md).
+В панели доступа можно дать пользователю или группе организации роль
+`viewer`, `editor` или `admin` для одного документа. Проверьте доступ к этому
+файлу, отказ при чтении соседнего и результат после отзыва. Роли на весь набор
+назначаются отдельно. [Настройка команды](docs/team-onboarding.md).
 
 ## Как это работает
 
 ```mermaid
-flowchart LR
-  Agents[AI-агенты и IDE] --> MCP[Профиль MCP-инструментов]
-  WebUI[WebUI и приложения] --> REST[REST API]
-  SDKs[SDK и сервисы] --> GRPC[gRPC v1/v2]
-
-  MCP --> Policy[Политика доступа и tenant]
-  REST --> Policy
-  GRPC --> Admin[Активный superuser при включённой auth]
-  Admin --> Search[Поисковый движок]
-
-  Policy --> Memory[Долговременная память]
-  Policy --> Workspace[Markdown workspace]
-  Policy --> Tasks[Task Runtime]
-  Policy --> Search
-
-  Memory --> SQL[(SQLite / PostgreSQL)]
-  Workspace --> Markdown[(Markdown — источник истины)]
-  Workspace --> Jobs[Индексация и аудит]
-  Tasks --> SQL
-
-  Search --> HNSW[HNSW + WAL]
-  Search --> BM25[BM25]
-  Search --> Graph[Темпоральный граф]
+flowchart TD
+  A["Агент через MCP"] --> P["Проверка прав на действие и данные"]
+  U["WebUI и CLI через REST"] --> P
+  G["Документы через gRPC v1"] --> P
+  P --> M["Память и задачи"]
+  P --> W["Рабочие файлы"]
+  P --> D["Обработка документов"]
+  P --> S["Поиск"]
+  M --> SQL[("SQLite или PostgreSQL")]
+  W --> MD[("Markdown")]
+  D --> O[("Оригиналы и извлечённый текст")]
+  D --> I["Векторный индекс, BM25, граф"]
+  S --> I
+  S -.-> R["MiniLM для PRECISE"]
+  S -.-> L["LLM для генерации ответа"]
 ```
 
 Levara отделяет авторитетные записи от производных индексов:
@@ -189,18 +180,16 @@ Levara отделяет авторитетные записи от произв�
 | `full` | Обратно совместимый канонический каталог |
 
 При `LEVARA_PROFILE=personal` без явного `LEVARA_MCP_TOOLSET` сервер объявляет
-`core`; эффективное имя и источник видны в `/admin/mcp/summary` и в стартовом
+`core`; эффективное имя и источник видны в `/api/v1/admin/mcp/summary` и в стартовом
 логе. `light` остаётся устаревшим псевдонимом `memory`. Профили инструментов не
 являются границами авторизации; проверки JWT/API key и workspace policy
 применяются независимо.
 
-Task Runtime включается через `LEVARA_LONG_HORIZON_RUNTIME=1` и профиль
-`long-horizon`. Есть управление шагами и evidence, а WebUI показывает задачи
-в режиме чтения. Встроенный worker использует logging/no-op executor;
-для выполнения действий нужен внешний исполнитель. Манифест authority
-привязывается по digest при claim, но сам по себе не обеспечивает изоляцию
-выполнения инструментов, файловых и сетевых операций. См.
-[руководство](docs/long-horizon-runtime.ru.md) и [проверки](docs/testing.md).
+[Task Runtime](docs/long-horizon-runtime.ru.md) хранит план и подтверждения
+в SQL. Для MCP нужны `LEVARA_LONG_HORIZON_RUNTIME=1` и набор `long-horizon` или
+`full`. WebUI показывает задачи в режиме чтения. Встроенный исполнитель требует
+`full`, `LEVARA_TASK_WORKER=1` и явных полномочий. Он умеет читать и записывать
+Markdown без индексации. Остальные действия выполняет внешний агент.
 
 ## Профили исполнения
 
@@ -212,9 +201,9 @@ Levara использует три разных переключателя пр�
 | `-profile` | `standalone`, `standalone-embed`, `full` | Функциональный bootstrap сервера |
 | `LEVARA_MCP_TOOLSET` | `core`, `memory`, `workspace`, `ops`, `long-horizon`, `full` | MCP-схема, доступная агентам |
 
-Продуктовые профили используют одно ядро:
+Один сервер поддерживает четыре сценария развёртывания. Примеры ниже требуют настройки соответствующих служб.
 
-| Продуктовый профиль | Форма по умолчанию | Что добавляет |
+| Продуктовый профиль | Пример конфигурации | Что добавляет |
 |---|---|---|
 | **Personal** | SQLite, локальные файлы, локальный MCP, auth опционально | Долговременная память и workspace одного разработчика |
 | **Solo Pro** | SQLite или PostgreSQL, sync, backups, опциональное S3-совместимое хранилище | Несколько устройств или связка Mac/Pi |
@@ -231,7 +220,7 @@ Levara использует три разных переключателя пр�
 | MCP Streamable HTTP (latest) | `/mcp/2026-07-28` | stateless, metadata в каждом запросе | современные MCP-клиенты |
 | MCP Streamable HTTP (legacy) | `/mcp` | [Каталог инструментов](docs/api-contract.md) | AI-агенты и интеграции IDE |
 | REST | `:8080` | [Каталог маршрутов](docs/api-contract.md) | WebUI, приложения и эксплуатация |
-| gRPC v1/v2 | `:50051` | Привилегированный raw-storage API | SDK операторов; active superuser при включённой auth |
+| gRPC v1/v2 | `:50051` | Хранилище и операции с документами | Глобальные операции требуют администратора при включённой авторизации. Для загрузки и обработки документов в v1 действуют JWT и права на источник |
 | CLI | Локальные бинарники | server, client, backup, contract и host tooling | Операторы и автоматизация |
 | WebUI | `:3000` в разработке | Приложение Next.js | Пользователи, операторы и reviewers |
 
@@ -245,7 +234,7 @@ WebUI — реальная эксплуатационная поверхност
 | Процесс | Экраны |
 |---|---|
 | Знания | Datasets, collections, Cognify, поиск, чат и исследование графа |
-| Память | Memories, notebooks, поведение памяти и scaffold proposals |
+| Память | Memories, поведение памяти и scaffold proposals |
 | Workspace | Manifest, artifacts, поиск, авторинг, indexing jobs и аудит |
 | Эксплуатация | Dashboard, sync, analytics, administration и settings |
 
@@ -270,21 +259,15 @@ WebUI — реальная эксплуатационная поверхност
 к workspace и tenant membership, строгая проверка запуска и экспорт аудита.
 `room` и `hall` упорядочивают память; они не назначают и не ограничивают права.
 
-Для корпоративной идентичности есть проверка OIDC bearer-токенов, HTTP-процесс
-SAML service provider и ограниченный SCIM Users API. Прямой LDAP/LDAPS,
-браузерный OIDC-вход, связка SCIM с SSO и действующие права на группы/отдельные
-документы не реализованы. Для AD нужны схема федерации и приёмочная проверка;
-один Enterprise preset этого не обеспечивает.
-[Руководство по корпоративному входу](docs/enterprise-identity.md) описывает
-операции, адреса и ограничения жизненного цикла, а
-[управление документами](docs/document-management.md) — индивидуальный доступ.
+[Корпоративный вход](docs/enterprise-identity.md) поддерживает LDAP/AD,
+браузерный OIDC, проверку OIDC-токенов и SAML. SCIM управляет пользователями
+и группами. Для пилота проверьте членство, доступ и отзыв на своём каталоге.
 
-SIEM, production-бэкенды KMS/BYOK, корпоративные политики объектного хранилища
-и исполнение legal hold остаются работой над адаптерами. Локальное хранение
-не означает локальный inference: адреса embeddings, extraction, LLM, tracing
-и sync определяются настройками. Для работы без сети нужны локальные модели
-и провайдеры. Перед развёртыванием смотрите
-[продуктовую лестницу](docs/product-ladder.md) и [пресеты](docs/profile-presets.md).
+Для [объектов и аудита](docs/enterprise-storage-audit.md) реализованы S3,
+AWS KMS и очередь доставки событий MCP и workspace во внешний приёмник.
+Проверяйте восстановление, смену ключей и доставку на реальных системах.
+Полное юридическое удержание данных пока не обеспечено. Для локальной
+обработки проверьте также адреса моделей, извлечения текста и синхронизации.
 
 ## Разработка
 

@@ -1,6 +1,6 @@
 # Levara Product Ladder
 
-Reviewed: 2026-09-10. Current profile IDs and capability placement are below.
+_Last verified: 2026-12-12._ Current profile IDs and capability placement are below.
 Runnable presets live in [profile presets](profile-presets.md). A preset
 validates configuration fields; it is not certification of a deployment or
 completion of all enterprise integrations.
@@ -35,7 +35,7 @@ does not imply a completed real IdP/directory lifecycle.
 
 ## Product Tiers
 
-| Tier | Audience | Default runtime | Implemented foundation | Remaining hardening | Future adapters |
+| Tier | Audience | Typical setup | Implemented foundation | Remaining hardening | Future adapters |
 |---|---|---|---|---|---|
 | Personal / Local | One developer using Codex, Claude, Cursor, or similar agents | SQLite, local filesystem, local MCP, auth optional | MCP tools, memory palace, workspace context/search/read/write, local BM25/vector search, local manifests and jobs, permissive `personal` profile, preset env, config-check | Clearer local backup runbook | None required |
 | Solo Pro | One power user with several machines or a Mac/Pi setup | SQLite or Postgres, local or S3-compatible storage, sync enabled | Cross-instance sync, backups, API keys, Prometheus metrics, optional S3 backend, `solo_pro` sync-token validation, preset env | Sync conflict guidance, personal ops dashboard | Managed backup target, hosted edge relay |
@@ -43,6 +43,11 @@ does not imply a completed real IdP/directory lifecycle.
 | Enterprise | Corporate teams with compliance and central governance | Postgres or managed SQL, object storage, required auth or SSO bridge, enforced tenants | Tenant checks, LDAP/LDAPS/StartTLS, OIDC bearer verification/browser OIDC, SAML SP, SCIM Users/Groups, SCIM-to-SSO identity linking, document/group REST/CLI/WebUI policy and scoped recipients, storage/KMS contract shapes with S3/AWS KMS implementations, audit spool | Real AD/IdP/storage/KMS/SIEM acceptance; end-to-end legal hold | Additional directory/providers and managed operations |
 
 ## Capability Placement
+
+This table describes intended deployments. A capability may need a separate
+service, explicit credentials or a feature flag at any tier. See
+[identity](enterprise-identity.md) and [storage and audit](enterprise-storage-audit.md)
+for integration limits.
 
 | Capability | Core engine | Personal / Local | Solo Pro | Team | Enterprise |
 |---|---:|---:|---:|---:|---:|
@@ -60,7 +65,7 @@ does not imply a completed real IdP/directory lifecycle.
 | Dataset/project sharing | access layer | no default | optional | yes | yes |
 | Tenant context/membership checks | access layer | no default | no default | optional | required on guarded operations; not organization-wide document ACL |
 | Workspace audit | audit layer | optional | yes | yes | yes, exportable |
-| OIDC/SAML/SCIM/KMS/SIEM | enterprise adapters | no | no | no | partial: OIDC bearer, SAML SP and limited SCIM Users implemented; browser login, directory linkage/groups, SIEM and corporate KMS backends pending |
+| LDAP, OIDC, SAML, SCIM, KMS and audit webhooks | optional adapters | outside preset | outside preset | outside preset | Supported integrations require target-specific configuration and acceptance |
 
 ## Target Runtime Profiles
 
@@ -77,12 +82,12 @@ When `LEVARA_PROFILE_STRICT=1` is set, missing requirements listed below
 fail at startup. The validator checks fields, not secret strength, TLS,
 IdP reachability or full authorization coverage.
 
-| Profile | Required | Defaults | Must fail fast when |
+| Profile | Required for strict validation | Example setup | Strict profile rejects when |
 |---|---|---|---|
 | `personal` | no profile-specific requirements | SQLite, local storage, MCP enabled, auth optional | no profile-specific rejection; ordinary runtime errors still apply |
 | `solo_pro` | stable sync token when sync is enabled | SQLite or Postgres, optional S3, API keys available | sync is configured without credentials |
 | `team` | Postgres, configured `JWT_SECRET`, `-require-auth` | workspace audit, async index jobs, per-agent credentials | auth is disabled, Postgres is missing or JWT_SECRET is unset |
-| `enterprise` | Postgres, configured `JWT_SECRET`, required auth or declared SSO bridge, tenant enforcement, audit sink configuration | required tenant context, audit export, future retention/object storage | tenant enforcement, audit sink, auth/SSO, or stable signing config is missing |
+| `enterprise` | Postgres, configured `JWT_SECRET`, required auth or declared SSO bridge, tenant enforcement, audit sink configuration | tenant enforcement, audit export and local objects in the example | PostgreSQL, tenant enforcement, audit sink, auth/SSO declaration or signing config is missing |
 
 The profile variables above are current runtime behavior. They do not change
 REST, MCP, or gRPC wire contracts.
@@ -112,8 +117,8 @@ Remaining debt:
 
 - `APIConfig` still exists as a broad wrapper; typed groups are projections,
   not a full call-site migration.
-- S3-compatible raw storage exists. GCS/Azure, corporate KMS/BYOK, SIEM
-  and enforced legal hold remain implementation gaps.
+- S3, AWS KMS and queued audit webhooks need acceptance with the intended
+  providers. GCS/Azure and end-to-end legal hold remain open.
 - One-command packaged runbooks per audience are not yet complete; env presets
   and config-check validation are implemented.
 

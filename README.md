@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.6-00ADD8?logo=go&logoColor=white" alt="Go version: see go.mod"></a>
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26.12-00ADD8?logo=go&logoColor=white" alt="Go version: see go.mod"></a>
   <a href="./docs/api-contract.md"><img src="https://img.shields.io/badge/MCP-native-2658D8" alt="Native Model Context Protocol support"></a>
   <a href="./docs/profile-presets.md"><img src="https://img.shields.io/badge/profiles-personal%20%E2%86%92%20enterprise-17202A" alt="Personal through enterprise runtime profiles"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-28835E" alt="MIT license"></a>
@@ -42,18 +42,20 @@ Levara gives agents a context control plane:
   multi-device setup, a team and enterprise governance boundaries as opt-in
   layers.
 
-One SQLite file. One MCP URL. 13 tools out of the box — durable project
-memory your agents share across sessions, agents, and machines.
+[Operating modes and diagrams (RU)](docs/operating-modes.ru.md) ·
+[Deployment profiles](docs/profile-presets.md) ·
+[Search strategies](docs/search-strategies-guide.md)
 
 ## Quick start
 
-Three commands to the first agent wake-up — no PostgreSQL, no LLM, no
-embeddings required:
+This example uses the v3 integration branch with AUTO and PRECISE. For an
+existing checkout of that version, skip the clone step. SQLite is enough
+for the first agent wake-up.
 
 ```bash
-git clone https://github.com/Stek0v/Levara.git && cd Levara
-make build && cp deploy/profiles/personal.local.env.example .env && set -a && source .env && set +a
-./levara-server -profile=standalone -port=8080 -grpc-port=0
+git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git && cd Levara
+make build && set -a && source deploy/profiles/personal.local.env.example && set +a
+./levara-server -profile=standalone -host=127.0.0.1 -port=8080 -grpc-port=0 -dim=768
 ```
 
 Connect an MCP client:
@@ -75,16 +77,17 @@ Wake up on this project, then save the decision that we use PostgreSQL for
 shared state. Put it in the auth room and recall existing auth decisions first.
 ```
 
-`wake_up`, `save_memory` and `recall_memory` work without an embedding
-endpoint (SQL-backed recall). Vector semantic recall, document search and
-cognify activate once you configure `EMBEDDING_ENDPOINT` (any
-OpenAI-compatible service or the local embed server). With
-`LEVARA_PROFILE=personal` the server advertises the 13-tool `core` set;
-the full surface is listed in [docs/capability-map.md](docs/capability-map.md).
+SQLite supports `wake_up`, `save_memory` and `recall_memory` without models.
+The Personal example exposes 13 `core` tools on `/mcp` unless you override
+the toolset. For semantic search, set `EMBEDDING_ENDPOINT` and `EMBEDDING_MODEL`,
+restart with `-profile=standalone-embed` and match `-dim` to the service output.
+The example uses 768 for the [tutorial model](docs/getting-started.md#add-semantic-document-search).
+Process new documents before searching. PRECISE also needs [MiniLM](deploy/rerank/README.md).
+
 Check what your server advertises:
 
 ```bash
-curl -s http://127.0.0.1:8080/admin/mcp/summary | jq '{toolset, advertised_tools}'
+curl -fsS http://127.0.0.1:8080/api/v1/admin/mcp/summary | jq '{toolset, advertised_tools}'
 # {"toolset":"core","advertised_tools":13}
 ```
 
@@ -107,16 +110,10 @@ Personal, Solo Pro, Team, and Enterprise configuration examples.
 
 ## Verification and quality
 
-[Testing results and commands](docs/testing.md) record the 2026-09-05 run:
-backend regressions with SQLite/PostgreSQL, real parsers for seven document
-formats, and 42 Chromium WebUI tests with mocked APIs. The guide identifies
-the revision, local changes, coverage limits and scenarios needing a separate
-integration environment.
-
-Historical benchmark JSON remains available as raw evidence. Its pass labels
-do not establish authenticated owner isolation, independent-node sync convergence
-or OCR accuracy. The [CI workflow](.github/workflows/go-ci.yml) defines checks;
-a result belongs to a particular run.
+[Local verification](docs/testing.md#проверка-режимов-levara) covers MCP discovery,
+memory persistence, a two-node sync and protected Team and Enterprise startup.
+[Search measurements](docs/testing.md#точный-поиск-на-русских-запросах) describe
+one archive and include failed attempts as well as latency on successful runs.
 
 ## Capability map
 
@@ -141,29 +138,21 @@ closed. For AD, LDAP and SSO deployment choices, start with
 ## How it works
 
 ```mermaid
-flowchart LR
-  Agents[AI agents and IDEs] --> MCP[MCP tool profile]
-  WebUI[WebUI and applications] --> REST[REST API]
-  SDKs[SDKs and services] --> GRPC[gRPC v1/v2]
-
-  MCP --> Policy[Access and tenant policy]
-  REST --> Policy
-  GRPC --> Admin[Active superuser in auth mode]
-  Admin --> Search[Search engine]
-
-  Policy --> Memory[Durable memory]
-  Policy --> Workspace[Markdown workspace]
-  Policy --> Tasks[Task Runtime]
-  Policy --> Search
-
-  Memory --> SQL[(SQLite / PostgreSQL)]
-  Workspace --> Markdown[(Markdown truth)]
-  Workspace --> Jobs[Index and audit jobs]
-  Tasks --> SQL
-
-  Search --> HNSW[HNSW + WAL]
-  Search --> BM25[BM25]
-  Search --> Graph[Temporal graph]
+flowchart TD
+  A["Agents over MCP"] --> P["Check action and data access"]
+  U["WebUI and CLI over REST"] --> P
+  G["Document operations over gRPC v1"] --> P
+  P --> M["Memory and tasks"]
+  P --> W["Workspace"]
+  P --> D["Document processing"]
+  P --> S["Search"]
+  M --> SQL[("SQLite or PostgreSQL")]
+  W --> MD[("Markdown")]
+  D --> O[("Originals and extracted text")]
+  D --> I["Vector index, BM25, graph"]
+  S --> I
+  S -.-> R["MiniLM for PRECISE"]
+  S -.-> L["LLM for answer generation"]
 ```
 
 Levara separates authoritative records from derived indexes:
@@ -191,16 +180,15 @@ agent needs:
 
 With `LEVARA_PROFILE=personal` and no explicit `LEVARA_MCP_TOOLSET`, the
 server advertises `core`; the effective name and source are visible in
-`/admin/mcp/summary` and the startup log. `light` remains a legacy alias for
+`/api/v1/admin/mcp/summary` and the startup log. `light` remains a legacy alias for
 `memory`. Tool profiles are not authorization boundaries; JWT/API-key and
 workspace policy checks still apply independently.
 
-Task Runtime is opt-in with `LEVARA_LONG_HORIZON_RUNTIME=1` and the
-`long-horizon` tool profile. It manages steps and evidence; the WebUI provides
-read-only task inspection. The built-in worker uses a logging/no-op executor;
-a separate executor must perform actions. Authority manifests bind a digest
-at claim time but do not by themselves sandbox tool, file or network execution.
-See the [runtime guide](docs/long-horizon-runtime.md) and [tests](docs/testing.md).
+[Task Runtime](docs/long-horizon-runtime.md) uses SQL and requires
+`LEVARA_LONG_HORIZON_RUNTIME=1` with `long-horizon` or `full` for MCP.
+The WebUI provides read-only inspection. With `full`, `LEVARA_TASK_WORKER=1`
+and explicit authority, the built-in worker can read or write Markdown
+without indexing. Other actions require an external executor.
 
 ## Runtime profiles
 
@@ -214,7 +202,7 @@ Levara uses three different profile controls:
 
 Product profiles share one core engine:
 
-| Product profile | Default shape | What it adds |
+| Product profile | Example deployment | What it adds |
 |---|---|---|
 | **Personal** | SQLite, local files, local MCP, optional auth | Durable memory and workspace for one developer |
 | **Solo Pro** | SQLite or PostgreSQL, sync, backups, optional S3-compatible storage | Several devices or a Mac/Pi setup |
@@ -246,7 +234,7 @@ store:
 | Workflow | Screens |
 |---|---|
 | Knowledge | Datasets, collections, Cognify, search, chat and graph exploration |
-| Memory | Memories, notebooks, memory behavior and scaffold proposals |
+| Memory | Memories, memory behavior and scaffold proposals |
 | Workspace | Manifest, artifacts, search, authoring, indexing jobs and audit |
 | Operations | Dashboard, sync, analytics, administration and settings |
 
@@ -276,14 +264,13 @@ deployment still needs an explicit acceptance test; an Enterprise preset alone
 does not establish it.
 See [enterprise identity](docs/enterprise-identity.md) for supported operations,
 route prefixes and lifecycle limits, and [document management](docs/document-management.md)
-for individual sharing and its current boundaries.
+for document grants, group access and revocation.
 
-SIEM delivery, production KMS/BYOK backends, corporate object-store controls
-and legal-hold enforcement remain adapter work. Local storage does not imply
-local inference: embedding, extraction, LLM, tracing and sync destinations
-follow configuration. Offline operation requires local providers and models.
-See the [product ladder](docs/product-ladder.md) and
-[profile presets](docs/profile-presets.md) before choosing a deployment.
+[Object storage and auditing](docs/enterprise-storage-audit.md) support S3,
+AWS KMS and queued webhook delivery of MCP and workspace events. Verify key
+rotation, restore and delivery with your own services. End-to-end legal hold
+remains open. Local storage can still involve remote inference. Check model,
+extraction, tracing and sync destinations before processing sensitive data.
 
 ## Development
 

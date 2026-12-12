@@ -13,7 +13,7 @@ optionally Docker.
 sudo -u postgres createuser levara --pwprompt
 sudo -u postgres createdb levara -O levara
 
-git clone https://github.com/Stek0v/Levara.git && cd Levara
+git clone --branch codex/v3-precise-auto https://github.com/Stek0v/Levara.git && cd Levara
 make build
 ```
 
@@ -32,7 +32,7 @@ The team profile example enables:
   silent fallbacks to local SQLite)
 - workspace watch + index worker + audit export — shared Markdown workspaces
   stay indexed and audited
-- `LEVARA_TENANT_ENFORCED=0` — optional for teams, required by the Enterprise preset; not complete group/document isolation
+- `LEVARA_TENANT_ENFORCED=0` leaves mandatory membership off in this Team example. Enterprise uses `1`. Test document permissions separately.
 
 ## 3. Start with auth enforced
 
@@ -74,19 +74,20 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/auth/login \
 
 Register and login share a per-IP rate-limit bucket.
 
-Use the returned `access_token` for API and MCP calls:
+Set `ACCESS_TOKEN` to the user's returned `access_token` in a private shell.
+Verify an authorized read of the user's datasets before sharing anything.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/collections \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"teamkb","embedding_dim":768}'
-# 201 Created
+curl -fsS -H "Authorization: Bearer ${ACCESS_TOKEN:?}" \
+  http://127.0.0.1:8080/api/v1/datasets
 ```
 
-`embedding_dim` matches this tutorial’s `-dim=768`. Before enabling embeddings,
-choose a provider/model with that output dimension or change both values; the
-collection request does not start an embedding model.
+A new account may see an empty list. Creating a raw vector collection via
+`POST /api/v1/collections` requires an active global superuser when auth is
+enabled. A regular team member can receive HTTP 403 with a valid token.
+If the deployment needs a separate index, follow the
+[collection setup](../team-onboarding.md#optional-vector-collection)
+and match its embedding model and dimension to the server.
 
 JWTs are signed with `JWT_SECRET` — keep it stable across restarts and
 identical if you run more than one server process. For HMAC-peppered API-key
@@ -109,9 +110,9 @@ identity and document permissions are wired on the target deployment.
 
 Each teammate adds the same block (host + their own token) to Claude Code /
 Cursor / Codex config — see
-[02-agent-integration.md](02-agent-integration.md). Shared collections give
-the team a common memory; `room × hall` taxonomy keeps it navigable;
-`owner_id`-scoped records keep private notes private.
+[02-agent-integration.md](02-agent-integration.md). Collection names, `room` and `hall` help route queries.
+Authenticated memories are owner-scoped by default. Give collaborators
+explicit access to the documents they need and verify it as the recipient.
 
 ## 7. Verify the deployment
 

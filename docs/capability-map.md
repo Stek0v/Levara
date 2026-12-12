@@ -1,15 +1,10 @@
 # Levara Capability Map
 
-Moved from README on 2026-09-27 (Ф1, task T3) so the first screen stays
-memory-first. The generated API inventory is
-[api-contract.md](api-contract.md); the product ladder with tier boundaries is
-[product-ladder.md](product-ladder.md).
+_Last verified: 2026-12-12._ See the [runtime diagrams](operating-modes.ru.md),
+[generated inventory](api-contract.md) and [deployment profiles](profile-presets.md).
 
-With `LEVARA_PROFILE=personal` and no explicit `LEVARA_MCP_TOOLSET`, the
-server advertises the 13-tool `core` set (room×hall memory including
-`supersede_memory` and `delete_memory`, search, doctor). Everything below is
-available through toolset profiles, REST, and runtime profiles as you climb
-the ladder.
+The Personal preset advertises `core` on `/mcp` by default. Each operation
+also depends on its data sources, feature flags and the caller's permissions.
 
 ## Capabilities by area
 
@@ -22,7 +17,7 @@ the ladder.
 | **Long-Horizon Task Runtime** | Scoped tasks, Definition of Done, versioned plans, dependent steps, atomic leases, immutable receipts, checkpoints, blockers, crash recovery, risk-based reviewer policy, deterministic completion and verified-memory promotion |
 | **Operations** | Doctor checks, runtime and ingestion snapshots, recent errors, heartbeat, memory-index health/retry, SQL↔vector reconciliation, workspace job/watch health, Prometheus metrics |
 | **Sync and storage** | Mac/Pi and peer sync, scoped manifests and status, backup/restore tooling, SQLite or PostgreSQL metadata, local or S3-compatible raw-object storage |
-| **Identity and governance** | JWT and API keys, individual dataset sharing, workspace access checks, tenant membership checks, audit export, OIDC bearer verification, SAML SP, limited SCIM Users API, storage/KMS contracts |
+| **Identity and governance** | JWT and API keys, dataset sharing, per-document user/group grants, workspace and tenant checks, LDAP/AD, browser and bearer OIDC, SAML SP, SCIM Users/Groups, S3, AWS KMS and queued audit delivery |
 | **Product surfaces** | MCP Streamable HTTP, REST, gRPC v1/v2, CLI tools, Next.js WebUI, feedback and memory-behavior analytics |
 
 ## MCP tool groups
@@ -36,7 +31,7 @@ the ladder.
 | Data | 5 | Add, list, drift, delete and prune |
 | Search | 4 | Hybrid/graph search, entities and communities |
 | Cognify | 3 | Cognify, Codify and run status |
-| Chat | 3 | Save, recall and search chat records |
+| Chat | 4 | Save, recall, search and distill chat records |
 | Git | 3 | Commit analysis, Git search and graph pruning |
 | Context | 2 | Project context selection and retrieval |
 | Diary | 2 | Per-agent isolated notes |
@@ -46,14 +41,17 @@ the ladder.
 Group counts describe the canonical catalogue, not what a given deployment
 advertises: toolset profiles (`core`, `memory`, `workspace`, `ops`,
 `long-horizon`, `full`) and feature flags narrow the live `tools/list`. Check
-`tools/list` on your connection or `/admin/mcp/summary` on the server.
+`tools/list` on your connection or `/api/v1/admin/mcp/summary` on the server.
 
 ## Runtime notes
 
-- Notebooks were cut from the product on 2026-09-27; the routes stay behind
-  `LEVARA_NOTEBOOKS=1` only until the code removal in Ф2.
-- Task Runtime requires `LEVARA_LONG_HORIZON_RUNTIME=1`; its built-in worker
-  uses a logging/no-op executor.
-- Memory recall works without an embedding endpoint (SQL-backed fallback);
-  vector semantic recall, document search and cognify need a configured
-  embedder.
+- [Task Runtime](long-horizon-runtime.md) requires SQL and `LEVARA_LONG_HORIZON_RUNTIME=1`.
+  Use `long-horizon` or `full` for the ledger. The optional built-in worker needs
+  `full`, `LEVARA_TASK_WORKER=1` and authority for specific workspace reads or
+  writes without indexing.
+- [Memory Commit](memory-commit.md) adds preview and apply to `memory` and `full`
+  with `LEVARA_MEMORY_COMMIT=1`. These two tools are outside the base inventory.
+- SQL recall and an existing BM25 index can work without an embedding service.
+  Dense retrieval needs compatible embeddings. [PRECISE](search-strategies-guide.md)
+  also requires MiniLM for nonempty candidate lists.
+- [Notebook routes and the WebUI page were removed](notebook-sunset.md).
