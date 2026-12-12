@@ -79,8 +79,8 @@ make build && cp deploy/profiles/personal.local.env.example .env && set -a && so
 `wake_up`, `save_memory` и `recall_memory` работают без embedding-эндпоинта
 (SQL-путь recall). Векторный семантический recall, поиск по документам и
 cognify включаются после настройки `EMBEDDING_ENDPOINT` (OpenAI-совместимый
-сервис или локальный embed-server). При `LEVARA_PROFILE=personal` сервер
-объявляет набор `core` из 13 инструментов; полная поверхность — в
+сервис или локальный embed-server). При `LEVARA_PROFILE=personal`
+`/mcp` по умолчанию предлагает набор `core` из 13 инструментов. Полный каталог см. в
 [docs/capability-map.md](docs/capability-map.md). Примеры для Codex, Claude
 Code, Cursor и Cline — в [examples/agent-hosts](examples/agent-hosts).
 
@@ -188,11 +188,16 @@ Levara отделяет авторитетные записи от произв�
 | `long-horizon` | Изолированная память, задачи, receipts, валидация и завершение |
 | `full` | Обратно совместимый канонический каталог |
 
-При `LEVARA_PROFILE=personal` без явного `LEVARA_MCP_TOOLSET` сервер объявляет
-`core`; эффективное имя и источник видны в `/admin/mcp/summary` и в стартовом
-логе. `light` остаётся устаревшим псевдонимом `memory`. Профили инструментов не
-являются границами авторизации; проверки JWT/API key и workspace policy
-применяются независимо.
+При `LEVARA_PROFILE=personal` без явного `LEVARA_MCP_TOOLSET` маршрут `/mcp`
+использует `core`. Текущий профиль и его источник видны в `/admin/mcp/summary`
+и в журнале запуска. Псевдоним `light` по-прежнему означает `memory`.
+
+Чтобы рядом с `full` предложить сокращённый каталог, задайте при запуске
+`LEVARA_MCP_LIGHT=true` и подключите второй клиент к `http://127.0.0.1:8080/mcp-light`.
+Этот маршрут использует общие с `/mcp` сессии и всегда предлагает `memory`,
+даже если на `/mcp` выбран более узкий профиль `core`. На обоих маршрутах
+действуют те же проверки подлинности, разрешений ключа API и прав на рабочее
+пространство. Подробнее о [настройке доступа](docs/api-reference.md#mcp-light).
 
 Task Runtime включается через `LEVARA_LONG_HORIZON_RUNTIME=1` и профиль
 `long-horizon`. Есть управление шагами и evidence, а WebUI показывает задачи
@@ -229,6 +234,7 @@ Levara использует три разных переключателя пр�
 | Поверхность | По умолчанию | Текущий контракт | Для чего |
 |---|---:|---:|---|
 | MCP Streamable HTTP (latest) | `/mcp/2026-07-28` | stateless, metadata в каждом запросе | современные MCP-клиенты |
+| MCP Light | Выключен | `/mcp-light`, общие с `/mcp` сессии, профиль `memory` | Агенты, которым нужны память и поиск |
 | MCP Streamable HTTP (legacy) | `/mcp` | [Каталог инструментов](docs/api-contract.md) | AI-агенты и интеграции IDE |
 | REST | `:8080` | [Каталог маршрутов](docs/api-contract.md) | WebUI, приложения и эксплуатация |
 | gRPC v1/v2 | `:50051` | Привилегированный raw-storage API | SDK операторов; active superuser при включённой auth |

@@ -79,8 +79,8 @@ shared state. Put it in the auth room and recall existing auth decisions first.
 endpoint (SQL-backed recall). Vector semantic recall, document search and
 cognify activate once you configure `EMBEDDING_ENDPOINT` (any
 OpenAI-compatible service or the local embed server). With
-`LEVARA_PROFILE=personal` the server advertises the 13-tool `core` set;
-the full surface is listed in [docs/capability-map.md](docs/capability-map.md).
+`LEVARA_PROFILE=personal` the `/mcp` endpoint defaults to the 13-tool `core` set.
+The full surface is listed in [docs/capability-map.md](docs/capability-map.md).
 Check what your server advertises:
 
 ```bash
@@ -189,11 +189,16 @@ agent needs:
 | `long-horizon` | Scoped memory plus tasks, receipts, validation and completion |
 | `full` | Backward-compatible canonical catalogue |
 
-With `LEVARA_PROFILE=personal` and no explicit `LEVARA_MCP_TOOLSET`, the
-server advertises `core`; the effective name and source are visible in
-`/admin/mcp/summary` and the startup log. `light` remains a legacy alias for
-`memory`. Tool profiles are not authorization boundaries; JWT/API-key and
-workspace policy checks still apply independently.
+With `LEVARA_PROFILE=personal` and no explicit `LEVARA_MCP_TOOLSET`,
+`/mcp` defaults to `core`. The startup log and `/admin/mcp/summary` show
+the effective profile and its source. `light` remains an alias for `memory`.
+
+To serve a smaller catalogue alongside `full`, set `LEVARA_MCP_LIGHT=true`
+at startup and connect the second client to `http://127.0.0.1:8080/mcp-light`.
+This optional route shares sessions with `/mcp` and always uses `memory`,
+even if `/mcp` uses a narrower profile like `core`. Both routes enforce
+the same authentication, API key and workspace policies. See the
+[access considerations](docs/api-reference.md#mcp-light).
 
 Task Runtime is opt-in with `LEVARA_LONG_HORIZON_RUNTIME=1` and the
 `long-horizon` tool profile. It manages steps and evidence; the WebUI provides
@@ -229,6 +234,7 @@ opening listeners. It does not validate IdP connectivity or the entire deploymen
 | Surface | Default | Current contract | Best for |
 |---|---:|---:|---|
 | MCP Streamable HTTP (latest) | `/mcp/2026-07-28` | stateless, per-request metadata | Hermes and current MCP clients |
+| MCP Light | Disabled | `/mcp-light`, session-based, pinned `memory` profile | Agents that need memory and search |
 | MCP Streamable HTTP (legacy) | `/mcp` | session-based compatibility | Existing AI agents and IDE integrations |
 | REST | `:8080` | [Generated route inventory](docs/api-contract.md) | WebUI, applications and operations |
 | gRPC v1/v2 | `:50051` | v1 document upload/cognify/status; privileged raw storage | Scoped v1 document RPCs use JWT and live tenant/document permissions; raw RPCs require active superuser with auth |

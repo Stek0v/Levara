@@ -164,8 +164,13 @@ fallback и метрики различаются — см. [search guide](searc
 Подключайте клиент к `/mcp`; REST base `/api/v1` не является MCP URL.
 Строгий stateless transport `/mcp/2026-07-28` требует дополнительных headers/meta,
 перечисленных в [API guide](api-reference.md). Реестр инструментов и схемы:
-[API contract](api-contract.md). Видимость зависит от `LEVARA_MCP_TOOLSET` и
-feature flags, а доступ к данным — от аутентификации и политики.
+[API contract](api-contract.md). Каталог этих маршрутов зависит от
+`LEVARA_MCP_TOOLSET` и флагов функций.
+
+Для отдельного каталога памяти задайте `LEVARA_MCP_LIGHT=true` при запуске.
+Маршрут [`/mcp-light`](api-reference.md#mcp-light) использует сессии `/mcp`
+и профиль `memory` независимо от `LEVARA_MCP_TOOLSET`. Права доступа к данным
+проверяются при каждом вызове.
 
 Настройка агентов: [tutorial 02](tutorials/02-agent-integration.md),
 [workspace host examples](../examples/agent-hosts/README.md),

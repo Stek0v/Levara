@@ -46,6 +46,25 @@ is insufficient. Current request/error behavior is exercised by
 [transport tests](../internal/http/mcp_latest_test.go) and
 [authentication tests](../internal/http/mcp_latest_auth_test.go).
 
+### MCP Light
+
+Set `LEVARA_MCP_LIGHT=true` before starting the server to register
+`/mcp-light`. The route is disabled by default. It supports the same POST,
+GET (SSE) and DELETE methods as `/mcp` and shares that server's sessions.
+Deleting a session on either route closes it on both.
+
+The request URL determines the profile. On `/mcp-light`, `initialize` reports
+`memory`, `tools/list` returns its enabled tools and `tools/call` enforces
+that list. Calls outside the profile return a tool result with `isError=true`.
+Feature flags, authentication and data permissions still apply. Each audit
+entry records the profile of the route that handled the call.
+
+`LEVARA_MCP_TOOLSET` only configures the regular endpoints. Enabling MCP Light
+can expose additional tools such as `consolidate` when `/mcp` uses `core` or
+`ops`. Keep MCP Light disabled or restrict access to its URL if those tools
+should remain unavailable. Review proxy authentication and rate limits for
+both paths before exposing them.
+
 ## Choose a workflow
 
 - Upload files or text, check extraction/indexing, search with source evidence:

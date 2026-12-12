@@ -111,6 +111,7 @@ for acceptance checks.
 | Server health/version | `http://127.0.0.1:8080/health`, `/version` |
 | REST and CLI base | `http://127.0.0.1:8080/api/v1` |
 | MCP client endpoint | `http://127.0.0.1:8080/mcp` |
+| [MCP Light](api-reference.md#mcp-light) | `http://127.0.0.1:8080/mcp-light` with `LEVARA_MCP_LIGHT=true` at startup |
 | Strict stateless MCP | `/mcp/2026-07-28`; use the required protocol headers in the [API guide](api-reference.md) |
 | WebUI | Separate Next.js service, normally `http://127.0.0.1:3000` in development |
 
@@ -135,7 +136,8 @@ WebUI/API dataset ID selector to upload into a shared dataset you do not own.
 | `-profile=standalone-embed` | Keeps embedding configuration available in local mode |
 | `-profile=full` or empty | Does not suppress configured integrations |
 | `LEVARA_PROFILE` | Product requirements: `personal`, `solo_pro`, `team`, `enterprise` |
-| `LEVARA_MCP_TOOLSET` | Advertised MCP tool surface; not an authorization boundary |
+| `LEVARA_MCP_TOOLSET` | Tool profile for `/mcp` and its versioned transport |
+| `LEVARA_MCP_LIGHT` | Set to `true` to enable the separate `memory` endpoint |
 | `-dim` | Vector dimension; default 128, never automatically inferred from a model |
 | `-config-check` | Validate assembled profile configuration without starting services |
 
