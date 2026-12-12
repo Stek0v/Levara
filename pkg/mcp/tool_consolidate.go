@@ -16,6 +16,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -119,14 +120,40 @@ type llmSummarizer struct {
 }
 
 func (l *llmSummarizer) Summarize(ctx context.Context, sources []string) (string, error) {
-	prov := l.deps.LLMProvider()
+	return l.SummarizeWithFeedback(ctx, sources, "")
+}
+
+// An explicit override must never fall back to another provider on error.
+func consolidationLLM(deps Deps) (llm.Provider, string, error) {
+	name := strings.ToLower(strings.TrimSpace(os.Getenv("CONSOLIDATION_LLM_PROVIDER")))
+	endpoint := strings.TrimSpace(os.Getenv("CONSOLIDATION_LLM_BASE_URL"))
+	key := os.Getenv("CONSOLIDATION_LLM_API_KEY")
+	model := strings.TrimSpace(os.Getenv("CONSOLIDATION_LLM_MODEL"))
+	if name == "" && endpoint == "" && key == "" && model == "" {
+		return deps.LLMProvider(), deps.LLMModel(), nil
+	}
+	prov, err := llm.NewConsolidationProvider(name, endpoint, key)
+	if err != nil {
+		return nil, "", errors.New("consolidate: invalid LLM configuration")
+	}
+	if model == "" {
+		model = deps.LLMModel()
+	}
+	return prov, model, nil
+}
+
+func (l *llmSummarizer) SummarizeWithFeedback(ctx context.Context, sources []string, violations string) (string, error) {
+	prov, model, err := consolidationLLM(l.deps)
+	if err != nil {
+		return "", err
+	}
 	if prov == nil {
-		return "", fmt.Errorf("consolidate: llm not configured")
+		return "", errors.New("consolidate: llm not configured")
 	}
 	if l.store != nil {
 		release, err := l.store.providerFence(ctx)
 		if err != nil {
-			return "", err
+			return "", consolidate.ErrProviderDenied
 		}
 		defer release()
 	}
@@ -139,18 +166,24 @@ func (l *llmSummarizer) Summarize(ctx context.Context, sources []string) (string
 		b.WriteString(s)
 		b.WriteString("\n")
 	}
+	if violations != "" {
+		b.WriteString("\nPrevious draft failed coverage: ")
+		b.WriteString(violations)
+		b.WriteString("\nPreserve each missing fact verbatim and return only the corrected statement.\n")
+	}
 	if err := consolidationProviderReady(ctx, l.deps); err != nil {
-		return "", err
+		return "", consolidate.ErrProviderDenied
 	}
 	l.calls.Add(1)
 	resp, err := prov.ChatCompletion(ctx, llm.CompletionRequest{
-		Model:       l.deps.LLMModel(),
+		Model:       model,
+		Think:       llm.BoolPtr(false),
 		Messages:    []llm.Message{{Role: "user", Content: b.String()}},
 		Temperature: 0,
 		MaxTokens:   summaryMaxTokens(sources),
 	})
-	if err != nil {
-		return "", err
+	if err != nil || resp == nil {
+		return "", errors.New("consolidate: LLM request failed")
 	}
 	return strings.TrimSpace(resp.Content), nil
 }
@@ -172,6 +205,34 @@ func summaryMaxTokens(sources []string) int {
 		return 4096
 	}
 	return tok
+}
+
+// guardedGate holds the same credential and row fence as the LLM until
+// each sidecar request finishes. Only inference errors may fail open.
+type guardedGate struct {
+	store *sqlStore
+	gate  consolidate.FactGate
+}
+
+func (g guardedGate) Supersedes(ctx context.Context, old, next consolidate.MemoryRecord) (float64, error) {
+	release, err := g.store.providerFence(ctx)
+	if err != nil {
+		return 0, consolidate.ErrProviderDenied
+	}
+	defer release()
+	if err := consolidationProviderReady(ctx, g.store.deps); err != nil {
+		return 0, consolidate.ErrProviderDenied
+	}
+	return g.gate.Supersedes(ctx, old, next)
+}
+
+func (s *sqlStore) factGate() (consolidate.FactGate, float64) {
+	if deps, ok := s.deps.(DecisionDeps); ok {
+		if gate, threshold := deps.ConsolidationGate(); gate != nil {
+			return guardedGate{s, gate}, threshold
+		}
+	}
+	return nil, 0
 }
 
 // ToolConsolidate clusters and consolidates near-duplicate/related memories
@@ -235,7 +296,9 @@ func ToolConsolidate(ctx context.Context, deps Deps, args map[string]any) ToolRe
 	}
 	nbr := &collectionNeighbors{deps: deps, collection: memoryCollectionName(sqlCollection), store: s}
 	summarizer := &llmSummarizer{deps: deps, store: s}
+	gate, threshold := s.factGate()
 	res, err := consolidate.Run(ctx, consolidate.Params{
+		Gate: gate, GateThreshold: threshold,
 		Store:      s,
 		Neighbors:  nbr,
 		Summarizer: summarizer,
@@ -261,6 +324,12 @@ func ToolConsolidate(ctx context.Context, deps Deps, args map[string]any) ToolRe
 	text := fmt.Sprintf(
 		"consolidate %s: run=%s candidates=%d clusters=%d actions=%d skipped=%d llm_calls=%d",
 		mode, runID, res.Candidates, res.Clusters, len(res.Actions), res.Skipped, summarizer.calls.Load())
+	if res.GateErrors > 0 {
+		metrics.ConsolidationGateErrors.Add(float64(res.GateErrors))
+	}
+	if res.GateChecked > 0 {
+		text += fmt.Sprintf("\n  decision gate: checked=%d rejected=%d errors=%d", res.GateChecked, res.GateRejected, res.GateErrors)
+	}
 	if nbr.dimMismatch {
 		metrics.ConsolidationRuns.WithLabelValues("dim_incompatible").Inc()
 		text += fmt.Sprintf(
@@ -283,6 +352,8 @@ func consolidationSkipCategory(reason string) string {
 	switch {
 	case strings.Contains(reason, "too large"):
 		return "oversized"
+	case strings.Contains(reason, "decision gate"):
+		return "decision_gate"
 	case strings.Contains(reason, "budget"):
 		return "llm_budget"
 	case strings.Contains(reason, "summary dropped"),
@@ -382,7 +453,9 @@ func (r *consolidationRunner) RunOnce(ctx context.Context) error {
 			errs = append(errs, err)
 			continue
 		}
+		gate, threshold := s.factGate()
 		res, err := consolidate.Run(ctx, consolidate.Params{
+			Gate: gate, GateThreshold: threshold,
 			Store:      s,
 			Neighbors:  &collectionNeighbors{deps: r.deps, collection: memoryCollectionName(c), store: s},
 			Summarizer: &llmSummarizer{deps: r.deps, store: s},
@@ -391,12 +464,19 @@ func (r *consolidationRunner) RunOnce(ctx context.Context) error {
 			RunID:      runID,
 			DryRun:     false,
 		})
+		spent += res.LLMCalls
+		if res.GateRejected > 0 {
+			metrics.ConsolidationSkipped.WithLabelValues("decision_gate").Add(float64(res.GateRejected))
+		}
+		if res.GateErrors > 0 {
+			metrics.ConsolidationGateErrors.Add(float64(res.GateErrors))
+		}
 		if err != nil {
 			metrics.ConsolidationRuns.WithLabelValues("error").Inc()
 			errs = append(errs, fmt.Errorf("%s: %w", c, err))
 			continue
 		}
-		spent += res.LLMCalls
+
 		metrics.ConsolidationRuns.WithLabelValues("ok").Inc()
 	}
 	return errors.Join(errs...)

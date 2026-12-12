@@ -330,10 +330,14 @@ var (
 		Help: "Consolidation actions planned/applied (merge + abstract).",
 	})
 
+	ConsolidationGateErrors = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "levara_consolidation_gate_errors_total",
+		Help: "Consolidation actions with one or more unavailable decision scores.",
+	})
 	ConsolidationSkipped = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "levara_consolidation_skipped_total",
 		Help: "Clusters skipped during consolidation, by reason category " +
-			"(oversized/llm_budget/coverage_guard/other).",
+			"(oversized/llm_budget/decision_gate/coverage_guard/other).",
 	}, []string{"reason"})
 
 	ConsolidationCharDensity = promauto.NewHistogramVec(prometheus.HistogramOpts{
@@ -352,7 +356,7 @@ func init() {
 
 	// Materialize the consolidation skip-reason categories at 0 so a dashboard
 	// can chart "budget exhausted" before the first time it ever fires.
-	for _, r := range []string{"oversized", "llm_budget", "coverage_guard", "other"} {
+	for _, r := range []string{"oversized", "llm_budget", "decision_gate", "coverage_guard", "other"} {
 		ConsolidationSkipped.WithLabelValues(r)
 	}
 	// Materialize both char-density action kinds so the histogram series exist

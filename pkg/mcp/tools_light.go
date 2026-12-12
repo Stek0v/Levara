@@ -40,6 +40,15 @@ var toolProfiles = map[string][]string{
 	},
 }
 
+// Adding manual consolidation to long-horizon is an explicit operator choice.
+func profileTools(mode string) []string {
+	names := toolProfiles[mode]
+	if mode == "long-horizon" && strings.EqualFold(strings.TrimSpace(os.Getenv("LEVARA_LONG_HORIZON_CONSOLIDATION")), "true") {
+		return append(slices.Clone(names), "consolidate", "consolidation_status", "consolidation_revert")
+	}
+	return names
+}
+
 func longHorizonEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("LEVARA_LONG_HORIZON_RUNTIME"))) {
 	case "1", "true", "yes", "on", "enabled":
@@ -92,8 +101,9 @@ func ToolDescriptorsForMode(mode string) []Tool {
 		}
 		return filtered
 	}
-	keep := make(map[string]bool, len(toolProfiles[effective]))
-	for _, name := range toolProfiles[effective] {
+	names := profileTools(effective)
+	keep := make(map[string]bool, len(names))
+	for _, name := range names {
 		keep[name] = true
 	}
 	full := ToolDescriptors()
@@ -129,5 +139,5 @@ func ToolAllowedForMode(mode, name string) bool {
 		return false
 	}
 	effective := ToolsetName(mode)
-	return effective == "full" || slices.Contains(toolProfiles[effective], name)
+	return effective == "full" || slices.Contains(profileTools(effective), name)
 }

@@ -2,6 +2,7 @@ package consolidate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/stek0v/levara/pkg/memoryhall"
@@ -29,7 +30,30 @@ type Params struct {
 	Hall       string
 	RunID      string
 	DryRun     bool
+	// Gate is the optional semantic fact gate (e.g. the FRIDA-Decisions
+	// sidecar). Nil = gate off (plain cosine/threshold behaviour).
+	Gate FactGate
+	// GateThreshold is the minimum Supersedes probability for an action to
+	// stand. <= 0 selects DefaultGateThreshold.
+	GateThreshold float64
 }
+
+// FactGate is an optional semantic duplicate-checker consulted before a
+// planned action is accepted: a mechanical merge must semantically supersede
+// each of its sources, and an LLM abstraction's synthesis must supersede each
+// source it would retire. A mechanical merge can proceed during an outage.
+// An abstraction requires a score for every source.
+type FactGate interface {
+	// Supersedes reports P(newRec is an updated version of oldRec): the same
+	// fact with newer details, not a different fact.
+	Supersedes(ctx context.Context, oldRec, newRec MemoryRecord) (float64, error)
+}
+
+// ErrProviderDenied aborts the run when an authorization check fails.
+var ErrProviderDenied = errors.New("consolidation provider access denied")
+
+// DefaultGateThreshold is calibrated for the supersession prompt.
+const DefaultGateThreshold = 0.05
 
 // Skip records a cluster that was found but not acted on, with the reason
 // (coverage-guard rejection or oversized cluster) for operator visibility.
@@ -47,6 +71,11 @@ type Result struct {
 	Skipped    int       // == len(Skips); kept for backward-compatible summaries
 	Skips      []Skip    // per-cluster skip reasons
 	LLMCalls   int       // Summarizer (LLM) calls attempted this run; lets a multi-collection sweep enforce a budget across runs
+	// Fact-gate counters (all zero when Params.Gate is nil). GateErrors
+	// counts actions where at least one source could not be scored.
+	GateChecked  int
+	GateRejected int
+	GateErrors   int
 }
 
 // actionCharDensity is survivor chars / total source chars for one action — the
@@ -102,7 +131,7 @@ func Run(ctx context.Context, p Params) (Result, error) {
 
 	res := Result{Candidates: len(recs), Clusters: len(clusters)}
 	var final []Action
-	llmCalls := 0
+
 	for _, a := range actions {
 		if a.Kind == ActionAbstract {
 			if !memoryhall.IsValidHall(a.Hall) {
@@ -124,7 +153,7 @@ func Run(ctx context.Context, p Params) (Result, error) {
 			// abstract clusters rather than fan out unbounded DeepSeek cost on
 			// a large collection (findings P3.3). Semantics:
 			//   - Scope is per Run() = per collection, not per janitor sweep.
-			//   - Counts ATTEMPTS, not successes: llmCalls++ precedes the call,
+			//   - Counts ATTEMPTS, not successes: res.LLMCalls++ precedes the call,
 			//     so a coverage-guard rejection still consumes budget (the
 			//     DeepSeek request was already made). This keeps the cap a true
 			//     ceiling on outbound calls; counting only successes would let a
@@ -135,7 +164,7 @@ func Run(ctx context.Context, p Params) (Result, error) {
 			//     Candidates, so the next run reaches the previously-skipped
 			//     clusters. dry_run previews do not progress (nothing applied).
 			//     Exhaustion is observable via the llm_budget skip metric.
-			if p.Cfg.MaxLLMCalls > 0 && llmCalls >= p.Cfg.MaxLLMCalls {
+			if p.Cfg.MaxLLMCalls > 0 && res.LLMCalls >= p.Cfg.MaxLLMCalls {
 				res.Skips = append(res.Skips, Skip{
 					SourceIDs: a.SourceIDs,
 					Reason:    fmt.Sprintf("LLM call budget exhausted (%d calls)", p.Cfg.MaxLLMCalls),
@@ -146,20 +175,54 @@ func Run(ctx context.Context, p Params) (Result, error) {
 			for _, id := range a.SourceIDs {
 				sources = append(sources, byID[id].Value)
 			}
-			llmCalls++
-			val, err := AbstractValue(ctx, p.Summarizer, sources)
+			res.LLMCalls++
+			var val string
+			var err error
+			if p.Gate == nil {
+				val, err = AbstractValue(ctx, p.Summarizer, sources)
+			} else {
+				attempts := MaxRepairAttempts
+				if p.Cfg.MaxLLMCalls > 0 {
+					attempts = min(attempts, p.Cfg.MaxLLMCalls-res.LLMCalls)
+				}
+				val, err = repairSummary(ctx, p.Summarizer, sources, attempts, &res.LLMCalls)
+			}
 			if err != nil {
+				if ctx.Err() != nil {
+					return res, ctx.Err()
+				}
+				if errors.Is(err, ErrProviderDenied) {
+					return res, err
+				}
 				res.Skips = append(res.Skips, Skip{SourceIDs: a.SourceIDs, Reason: err.Error()})
 				continue
 			}
 			a.NewValue = val
+		}
+		if p.Gate != nil {
+			res.GateChecked++
+			reason, unavailable, err := gateAction(ctx, p.Gate, p.GateThreshold, a, byID)
+			if err != nil {
+				return res, err
+			}
+			if unavailable {
+				res.GateErrors++
+				if a.Kind == ActionAbstract && reason == "" {
+					res.Skips = append(res.Skips, Skip{SourceIDs: a.SourceIDs, Reason: "decision gate unavailable for synthesis"})
+					continue
+				}
+			}
+			if reason != "" {
+				res.GateRejected++
+				res.Skips = append(res.Skips, Skip{SourceIDs: a.SourceIDs, Reason: reason})
+				continue
+			}
 		}
 		final = append(final, a)
 		res.Densities = append(res.Densities, actionCharDensity(a, byID))
 	}
 	res.Actions = final
 	res.Skipped = len(res.Skips)
-	res.LLMCalls = llmCalls
 
 	if !p.DryRun && len(final) > 0 {
 		if err := p.Store.Apply(ctx, p.RunID, final); err != nil {
@@ -167,4 +230,39 @@ func Run(ctx context.Context, p Params) (Result, error) {
 		}
 	}
 	return res, nil
+}
+
+// Report outages independently from low scores. A veto
+// from any source is final, even when a different pair could not be scored.
+func gateAction(ctx context.Context, g FactGate, threshold float64, a Action, byID map[string]MemoryRecord) (string, bool, error) {
+	if threshold <= 0 {
+		threshold = DefaultGateThreshold
+	}
+	next := byID[a.SurvivorID]
+	label := "survivor"
+	if a.Kind == ActionAbstract {
+		next = MemoryRecord{Value: a.NewValue}
+		label = "synthesis"
+	}
+	unavailable := false
+	for _, src := range a.SourceIDs {
+		if err := ctx.Err(); err != nil {
+			return "", unavailable, err
+		}
+		score, err := g.Supersedes(ctx, byID[src], next)
+		if ctx.Err() != nil {
+			return "", unavailable, ctx.Err()
+		}
+		if errors.Is(err, ErrProviderDenied) {
+			return "", unavailable, err
+		}
+		if err != nil {
+			unavailable = true
+			continue
+		}
+		if score < threshold {
+			return fmt.Sprintf("decision gate: %s does not supersede %s (p=%.2f < %.2f)", label, src, score, threshold), unavailable, nil
+		}
+	}
+	return "", unavailable, nil
 }
