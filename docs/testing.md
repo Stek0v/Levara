@@ -424,6 +424,10 @@ test; пропуск не подтверждает parity PostgreSQL/SQLite/Neo4
 Консолидацию оценивайте по сохранению SQL-записей, pins и покрытию фактов;
 vector projection может обновляться позднее. Для project eval различайте
 recall памяти и поиск файлов по активному workspace manifest.
+Для `benchmark/wb_project_eval.py` обязательно укажите `--project` с путём к
+тестовому проекту WB. Отчёт содержит локальные пути и поисковые запросы.
+По умолчанию он сохраняется в `benchmark/results/local/wb_project_eval.json`
+и исключён из Git.
 
 При сравнении embedding/rerank моделей используйте одинаковый размеченный
 корпус и полный pipeline на изолированном оборудовании. Keyword proxy не

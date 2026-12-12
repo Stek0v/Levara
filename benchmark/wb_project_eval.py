@@ -465,7 +465,7 @@ def run_mode_rows(
 
 def main() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--project", default="/Users/stek0v/Documents/WB")
+    p.add_argument("--project", required=True, help="Path to the local WB workspace.")
     p.add_argument("--url", default="http://127.0.0.1:8081")
     p.add_argument("--collection", default=f"wb_eval_{int(time.time())}")
     p.add_argument("--index", action="store_true", help="Create a Levara RAG collection for search mode.")
@@ -475,7 +475,7 @@ def main() -> int:
     p.add_argument("--workspace-branch", default="main")
     p.add_argument("--workspace-generation", default="")
     p.add_argument("--workspace-collection", default="")
-    p.add_argument("--output", default="benchmark/results/wb_project_eval_latest.json")
+    p.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results/local/wb_project_eval.json")
     args = p.parse_args()
 
     root = Path(args.project).expanduser().resolve()
@@ -589,7 +589,7 @@ def main() -> int:
             "reason": "workspace profile is active; pass --run-workspace to create a test workspace index",
         }
 
-    out = Path(args.output)
+    out = args.output
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({k: report[k] for k in ("project", "collection", "corpus", "mcp", "modes")}, ensure_ascii=False, indent=2))

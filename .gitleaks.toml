@@ -7,11 +7,25 @@ title = "levara gitleaks config"
 useDefault = true
 
 [allowlist]
-  description = "Synthetic security-scanner and benchmark fixtures"
+  description = "Synthetic security-scanner fixtures and documentation examples"
   paths = [
     '''pkg/chatimport/secrets_test\.go''',
     '''pkg/chatimport/testdata/.*''',
-    '''benchmark/.*''',
     '''internal/http/sync_authflow_integration_test\.go''',
     '''docs/long-horizon-runtime(\.ru)?\.md''',
   ]
+
+[[rules]]
+  id = "generic-api-key"
+
+  [[rules.allowlists]]
+    description = "Synthetic incident memory key"
+    condition = "AND"
+    paths = ['''^benchmark/memory_eval/golden_dataset\.json$''']
+    regexes = ['''^prod_incident_2026$''']
+
+  [[rules.allowlists]]
+    description = "Historical S6 sync probe memory keys"
+    condition = "AND"
+    paths = ['''^benchmark/results/multi_user/(s6|summary)\.json$''']
+    regexes = ['''^s6-key-[0-9a-f]{8}$''']

@@ -59,6 +59,7 @@ node_modules/
 /levara-arm64
 /levara-cli-arm64
 /levara-test
+/cascade_probe
 /server
 /cli
 *.exe
@@ -78,7 +79,15 @@ test-results/
 # Generated benchmark runs. Keep only curated project baselines.
 /benchmark/results/*
 !/benchmark/results/latest.json
-!/benchmark/results/*_latest.json
+!/benchmark/results/dcd_vsa_baseline_latest.json
+!/benchmark/results/dcd_vsa_load_baseline_latest.json
+!/benchmark/results/graph_context_architecture_eval_latest.json
+!/benchmark/results/marketing_e1_sqlite_latest.json
+!/benchmark/results/marketing_e2_docs_latest.json
+!/benchmark/results/marketing_e3_noauth_docs_latest.json
+!/benchmark/results/memory_behavior_eval_latest.json
+!/benchmark/results/predicate_synonym_load_latest.json
+!/benchmark/results/vsa_quantitative_eval_latest.json
 
 # Generated feature-audit workbooks and previews.
 /outputs/feature-audit/*
@@ -131,6 +140,7 @@ docs/levara-codex-user-admin-guide.html
 .bb/
 .codex-flow/
 .hermes/
+.mimosa/
 .zcode/
 .zcodeignore
 outputs/

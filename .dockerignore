@@ -1,6 +1,9 @@
 .git
 .gitignore
 .DS_Store
+**/.mimosa
+cascade_probe
+benchmark/results
 
 # Local runtime state and generated binaries.
 data
