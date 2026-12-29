@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -112,29 +113,45 @@ func (s *SnapshotStore) SaveAll(indexes map[string]*Index) error {
 	if err := os.MkdirAll(s.dir, 0755); err != nil {
 		return err
 	}
+	var saveErr error
 	for collection, idx := range indexes {
 		if collection == "" || idx == nil {
 			continue
 		}
-		// Memory guard: a full snapshot materializes every document and
-		// JSON-marshals each one. For a 393k-chunk corpus this allocates
-		// gigabytes on every autosave tick and starves the Go GC
-		// (observed: 22.7 GB RSS on a 16 GB Mac, 20.8 GB swapped). Large
-		// collections skip periodic snapshots — their append-only change
-		// log (Attach) provides durability between restarts, and vector
-		// search is the primary retrieval path at that scale anyway.
-		// >=, not >: Index.Add caps at exactly maxDocs, so a huge collection's
-		// index sits ON the threshold and would otherwise snapshot ~GB every
-		// autosave tick (observed: 710 MB chat-imports snapshot rewritten
-		// every 5 minutes).
-		if idx.Len() >= bm25SnapshotMaxDocs {
-			log.Printf("[bm25] skip snapshot %s: %d docs > %d threshold (memory guard)",
-				collection, idx.Len(), bm25SnapshotMaxDocs)
-			continue
+		if err := s.saveIndex(collection, idx); err != nil {
+			saveErr = errors.Join(saveErr, err)
 		}
-		if err := SaveSnapshot(s.pathFor(collection), idx); err != nil {
+	}
+	return saveErr
+}
+
+func (s *SnapshotStore) saveIndex(collection string, idx *Index) error {
+	if idx.lazy != nil && idx.lazy.path == s.pathFor(collection) {
+		idx.changeMu.Lock()
+		defer idx.changeMu.Unlock()
+		if err := idx.flushLazyLocked(); err != nil {
 			return fmt.Errorf("save %s: %w", collection, err)
 		}
+		return nil
+	}
+	// Memory guard: a full snapshot materializes every document and
+	// JSON-marshals each one. For a 393k-chunk corpus this allocates
+	// gigabytes on every autosave tick and starves the Go GC
+	// (observed: 22.7 GB RSS on a 16 GB Mac, 20.8 GB swapped). Large
+	// collections skip periodic snapshots — their append-only change
+	// log (Attach) provides durability between restarts, and vector
+	// search is the primary retrieval path at that scale anyway.
+	// >=, not >: Index.Add caps at exactly maxDocs, so a huge collection's
+	// index sits ON the threshold and would otherwise snapshot ~GB every
+	// autosave tick (observed: 710 MB chat-imports snapshot rewritten
+	// every 5 minutes).
+	if idx.Len() >= bm25SnapshotMaxDocs {
+		log.Printf("[bm25] skip snapshot %s: %d docs > %d threshold (memory guard)",
+			collection, idx.Len(), bm25SnapshotMaxDocs)
+		return nil
+	}
+	if err := SaveSnapshot(s.pathFor(collection), idx); err != nil {
+		return fmt.Errorf("save %s: %w", collection, err)
 	}
 	return nil
 }
@@ -142,6 +159,9 @@ func (s *SnapshotStore) SaveAll(indexes map[string]*Index) error {
 // bm25SnapshotMaxDocs caps which collections get periodic full snapshots.
 // Env-tunable for deployments with more headroom.
 var bm25SnapshotMaxDocs = snapshotMaxDocsFromEnv()
+
+// SnapshotDocumentLimit is the exclusive document-count limit for startup loading.
+func SnapshotDocumentLimit() int { return bm25SnapshotMaxDocs }
 
 func snapshotMaxDocsFromEnv() int {
 	if v := strings.TrimSpace(os.Getenv("LEVARA_BM25_SNAPSHOT_MAX_DOCS")); v != "" {
@@ -213,7 +233,9 @@ func (s *SnapshotStore) StartAutosave(ctx context.Context, indexes *IndexRegistr
 		interval = 5 * time.Minute
 	}
 	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -230,7 +252,7 @@ func (s *SnapshotStore) StartAutosave(ctx context.Context, indexes *IndexRegistr
 			}
 		}
 	}()
-	return cancel
+	return func() { cancel(); <-done }
 }
 
 // SaveSnapshot writes a complete BM25 index snapshot with atomic rename.
@@ -241,6 +263,13 @@ func SaveSnapshot(path string, idx *Index) error {
 func saveSnapshot(path string, idx *Index, writeDocuments func(*bufio.Writer, []Document) error) error {
 	idx.changeMu.Lock()
 	defer idx.changeMu.Unlock()
+	if err := idx.readyLocked(); err != nil {
+		return err
+	}
+	return saveSnapshotLocked(path, idx, writeDocuments)
+}
+
+func saveSnapshotLocked(path string, idx *Index, writeDocuments func(*bufio.Writer, []Document) error) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
@@ -250,7 +279,7 @@ func saveSnapshot(path string, idx *Index, writeDocuments func(*bufio.Writer, []
 		return err
 	}
 	w := bufio.NewWriter(f)
-	if err := writeDocuments(w, idx.Documents()); err != nil {
+	if err := writeDocuments(w, idx.documentsLocked()); err != nil {
 		_ = f.Close()
 		return err
 	}

@@ -38,9 +38,16 @@ type Job struct {
 }
 
 type Store struct {
-	db       *sql.DB
-	postgres bool
-	mu       sync.Mutex
+	// Paused is set before serving. Keep transactional writes, skip all consumers.
+	Paused bool
+	// Personal fences vector publication by claim attempt, so a transactional
+	// write can request redelivery even while the old attempt is in flight.
+	RearmRunning bool
+
+	db             *sql.DB
+	postgres       bool
+	mu             sync.Mutex
+	resolveEncoder func(collection string) (string, int, error)
 }
 
 func NewStore(db *sql.DB) (*Store, error) {
@@ -71,9 +78,28 @@ func NewStore(db *sql.DB) (*Store, error) {
 	return s, nil
 }
 
+// SetEncoderResolver configures collection-aware jobs at startup, before workers start.
+func (s *Store) SetEncoderResolver(resolve func(string) (string, int, error)) {
+	s.resolveEncoder = resolve
+}
+
+func (s *Store) selectEncoder(job *Job) error {
+	if s.resolveEncoder == nil || job.Operation != "upsert_vector" {
+		return nil
+	}
+	model, dimension, err := s.resolveEncoder(job.Collection)
+	if err == nil {
+		job.Model, job.Dimension = model, dimension
+	}
+	return err
+}
+
 // Enqueue adds a job outside any caller transaction. Completed duplicates reopen
 // with a fresh ID so an old Finish/Defer cannot match a reset attempt counter.
 func (s *Store) Enqueue(ctx context.Context, j Job) (Job, error) {
+	if err := s.selectEncoder(&j); err != nil {
+		return Job{}, err
+	}
 	if j.ID == "" {
 		j.ID = uuid.NewString()
 	}
@@ -101,7 +127,11 @@ func (s *Store) Enqueue(ctx context.Context, j Job) (Job, error) {
 // EnqueueTx adds or reopens a job within the caller's transaction. Rotation and
 // retry-budget reset roll back together with the caller's authoritative writes.
 func (s *Store) EnqueueTx(ctx context.Context, tx *sql.Tx, j Job) (Job, error) {
-	if j.ID == "" {
+	if err := s.selectEncoder(&j); err != nil {
+		return Job{}, err
+	}
+	fresh := j.ID == ""
+	if fresh {
 		j.ID = uuid.NewString()
 	}
 	j.Status = Pending
@@ -110,8 +140,33 @@ func (s *Store) EnqueueTx(ctx context.Context, tx *sql.Tx, j Job) (Job, error) {
 		VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(memory_id,operation,digest) DO UPDATE SET
 		id=?,embed_model=excluded.embed_model,embed_dimension=excluded.embed_dimension,status='pending',attempts=0,next_run_at='',last_error='',updated_at=excluded.updated_at
 		WHERE memory_index_jobs.status='completed' AND memory_index_jobs.collection_name=excluded.collection_name AND memory_index_jobs.owner_id=excluded.owner_id`)
-	if _, err := tx.ExecContext(ctx, q, j.ID, j.MemoryID, j.Operation, j.Collection, j.OwnerID, j.Digest, j.Model, j.Dimension, string(j.Status), now, now, uuid.NewString()); err != nil {
-		return Job{}, err
+	rotation := j.ID
+	if !fresh {
+		rotation = uuid.NewString()
+	}
+	// After a Personal hard delete, claiming and finishing each obsolete
+	// text would require two more SQLite commits. Retire only waiting
+	// publications in this transaction. The vector delete must still run.
+	if s.RearmRunning && !s.Paused && j.Operation == "delete_vector" {
+		_, err := tx.ExecContext(ctx, s.bind(`UPDATE memory_index_jobs
+			SET status='completed',next_run_at='',last_error='',updated_at=?
+			WHERE memory_id=? AND collection_name=? AND owner_id=?
+			AND operation='upsert_vector' AND status='pending'
+			AND NOT EXISTS (SELECT 1 FROM memories WHERE id=?)`),
+			now, j.MemoryID, j.Collection, j.OwnerID, j.MemoryID)
+		if err != nil {
+			return Job{}, err
+		}
+	}
+	res, execErr := tx.ExecContext(ctx, q, j.ID, j.MemoryID, j.Operation, j.Collection, j.OwnerID, j.Digest, j.Model, j.Dimension, string(j.Status), now, now, rotation)
+	if execErr != nil {
+		return Job{}, execErr
+	}
+	// A generated ID is fresh on insert and on completed-job rotation.
+	// A no-op conflict still needs the existing identity and status.
+	if n, err := res.RowsAffected(); fresh && err == nil && n == 1 {
+		j.Attempts, j.NextRunAt, j.LastError = 0, "", ""
+		return j, nil
 	}
 	owner, collection := j.OwnerID, j.Collection
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT id,status,attempts,collection_name,owner_id,embed_model,embed_dimension,next_run_at,last_error FROM memory_index_jobs WHERE memory_id=? AND operation=? AND digest=?`), j.MemoryID, j.Operation, j.Digest).
@@ -122,7 +177,17 @@ func (s *Store) EnqueueTx(ctx context.Context, tx *sql.Tx, j Job) (Job, error) {
 	if j.Status == Completed && (j.OwnerID != owner || j.Collection != collection) {
 		return Job{}, fmt.Errorf("memory index outbox: completed publication namespace mismatch")
 	}
-	return j, nil
+	if s.RearmRunning && j.Status == Running && j.OwnerID == owner && j.Collection == collection {
+		// An authoritative write can restore A after a worker already
+		// skipped A in favour of B. Keep the attempt count: the old
+		// acknowledgement matches neither pending nor the next claim.
+		// The conflicting upsert holds the row until this transaction ends.
+		err = tx.QueryRowContext(ctx, s.bind(`UPDATE memory_index_jobs
+			SET status='pending',next_run_at='',updated_at=?
+			WHERE id=? AND status='running' AND attempts=? RETURNING status,next_run_at`),
+			now, j.ID, j.Attempts).Scan(&j.Status, &j.NextRunAt)
+	}
+	return j, err
 }
 
 // Claim atomically moves the next due job to 'running'. Safe across
@@ -199,6 +264,26 @@ func (s *Store) Defer(ctx context.Context, j Job, until time.Time, maxAttempts i
 	_, err := s.db.ExecContext(ctx, s.bind(`UPDATE memory_index_jobs SET status='pending',next_run_at=?,updated_at=?
 		WHERE id=? AND status='running' AND attempts=? AND next_run_at=? AND memory_id=? AND operation=? AND digest=? AND collection_name=? AND owner_id=?`),
 		until.UTC().Format(time.RFC3339Nano), now, j.ID, j.Attempts, j.NextRunAt, j.MemoryID, j.Operation, j.Digest, j.Collection, j.OwnerID)
+	return err
+}
+
+// FinishPublished closes a durable Personal upsert. Type is outside the
+// digest. Check even type changes made without a transactional enqueue
+// atomically with the acknowledgement. Keep the attempt number
+// monotonic to fence a late acknowledgement after the next claim.
+func (s *Store) FinishPublished(ctx context.Context, j Job, typ string) error {
+	if j.Operation != "upsert_vector" {
+		return nil
+	}
+	_, err := s.db.ExecContext(ctx, s.bind(`UPDATE memory_index_jobs SET
+		status=CASE WHEN EXISTS (SELECT 1 FROM memories m WHERE m.id=memory_index_jobs.memory_id
+			AND m.collection_name=memory_index_jobs.collection_name AND m.owner_id=memory_index_jobs.owner_id
+			AND m.superseded_by='' AND m.valid_until IS NULL AND m.type<>?)
+			THEN 'pending' ELSE 'completed' END,
+		last_error='',next_run_at='',updated_at=?
+		WHERE id=? AND status='running' AND attempts=? AND next_run_at=? AND memory_id=?
+		AND operation='upsert_vector' AND digest=? AND collection_name=? AND owner_id=?`),
+		typ, time.Now().UTC().Format(time.RFC3339Nano), j.ID, j.Attempts, j.NextRunAt, j.MemoryID, j.Digest, j.Collection, j.OwnerID)
 	return err
 }
 

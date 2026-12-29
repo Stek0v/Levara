@@ -148,6 +148,13 @@ func (h *mcpHandler) MetadataActor(ctx context.Context) accesspkg.MetadataActor 
 }
 func (h *mcpHandler) StoragePath() string { return h.cfg.StoragePath }
 
+func (h *mcpHandler) PortableEvidenceURI(uri string) string {
+	if h.cfg.PersonalEvidence != nil {
+		return h.cfg.PersonalEvidence(uri)
+	}
+	return uri
+}
+
 // VerifyArtifact checks access and digest under the same SQL fence. A receipt
 // can attest matching accessible bytes, never the truth of the candidate text.
 func (h *mcpHandler) VerifyArtifact(ctx context.Context, evidenceURI, expectedDigest string) error {
@@ -157,7 +164,7 @@ func (h *mcpHandler) VerifyArtifact(ctx context.Context, evidenceURI, expectedDi
 	if len(expected) != 64 {
 		return fmt.Errorf("artifact digest must be a full SHA-256 value")
 	}
-	uri := strings.TrimSpace(evidenceURI)
+	uri := h.PortableEvidenceURI(strings.TrimSpace(evidenceURI))
 	localRoot, relative, projectDirectory := "", "", ""
 	switch {
 	case strings.HasPrefix(uri, "file://"):
@@ -365,10 +372,14 @@ func (h *mcpHandler) CollectionHasRecord(collection, id string) bool {
 // pkg/mcp.SearchResult so tool bodies don't need to import
 // internal/store.
 func (h *mcpHandler) CollectionSearch(collection string, query []float32, topK int) ([]mcp.SearchResult, error) {
+	return h.CollectionSearchWithVersion(collection, query, topK, "")
+}
+
+func (h *mcpHandler) CollectionSearchWithVersion(collection string, query []float32, topK int, version string) ([]mcp.SearchResult, error) {
 	if h.cfg.Collections == nil {
 		return nil, fmt.Errorf("collections not configured")
 	}
-	records, err := h.cfg.Collections.Search(collection, query, topK)
+	records, err := h.cfg.Collections.SearchWithVersion(collection, query, topK, version)
 	if err != nil {
 		return nil, err
 	}
@@ -619,6 +630,16 @@ func (h *mcpHandler) ListLexicalCollections() []string {
 
 // LexicalSearch implements mcp.Deps: forwards to the shared BM25 index map.
 func (h *mcpHandler) LexicalSearch(collection, query string, topK int) ([]mcp.LexicalResult, error) {
+	return h.lexicalHits(collection, query, topK, false)
+}
+
+type workspaceSearchDeps struct{ *mcpHandler }
+
+func (w workspaceSearchDeps) LexicalSearch(collection, query string, topK int) ([]mcp.LexicalResult, error) {
+	return w.lexicalHits(collection, query, topK, true)
+}
+
+func (h *mcpHandler) lexicalHits(collection, query string, topK int, russian bool) ([]mcp.LexicalResult, error) {
 	if h.cfg.BM25Indexes == nil {
 		return nil, nil
 	}
@@ -626,7 +647,10 @@ func (h *mcpHandler) LexicalSearch(collection, query string, topK int) ([]mcp.Le
 	if idx == nil {
 		return nil, nil
 	}
-	results := idx.Search(query, topK)
+	if err := idx.Ready(); err != nil {
+		return nil, fmt.Errorf("BM25 index unavailable")
+	}
+	results := idx.SearchCurrent(collection, query, topK, russian, h.cfg.Collections)
 	out := make([]mcp.LexicalResult, 0, len(results))
 	for _, r := range results {
 		out = append(out, mcp.LexicalResult{
@@ -1454,8 +1478,8 @@ func (h *mcpHandler) toolSaveMemory(ctx context.Context, sess *mcpSession, args 
 	// ponytail: stateless MCP requests cannot carry session history; omit this
 	// session-only advisory instead of inventing request state.
 	blindSave := sess != nil && !sess.GetMemoryConsulted()
-	repeatSave := h.memoryKeyExists(ctx, args)
-	result := mcp.ToolSaveMemory(ctx, h, args)
+	result := h.writeMemory(ctx, args, mcp.ToolSaveMemory)
+	repeatSave := result.RepeatSave
 	if result.IsError {
 		return result
 	}
@@ -1483,24 +1507,6 @@ func (h *mcpHandler) toolSaveMemory(ctx context.Context, sess *mcpSession, args 
 
 func (h *mcpHandler) toolRecallMemory(ctx context.Context, args map[string]any) mcpToolResult {
 	return mcp.ToolRecallMemory(ctx, h, args)
-}
-
-func (h *mcpHandler) memoryKeyExists(ctx context.Context, args map[string]any) bool {
-	if h.cfg.DB == nil {
-		return false
-	}
-	key, _ := args["key"].(string)
-	if key == "" {
-		return false
-	}
-	collection, _ := args["collection"].(string)
-	ownerID, _ := ctx.Value(mcpUserIDKey).(string)
-	var id string
-	err := h.cfg.DB.QueryRowContext(ctx, Q(`SELECT id FROM memories WHERE key=$1 AND owner_id=$2 AND collection_name=$3 AND superseded_by='' AND valid_until IS NULL LIMIT 1`), key, ownerID, collection).Scan(&id)
-	if err != nil {
-		return false
-	}
-	return id != ""
 }
 
 func attachMemoryBehavior(result mcpToolResult, behavior map[string]any) mcpToolResult {

@@ -125,7 +125,7 @@ func saveMemoryHandler(cfg APIConfig) fiber.Handler {
 
 		// Enqueue the durable memory-index job so REST-written memories get
 		// embedded into the HNSW sidecar exactly like MCP saves (finding H4).
-		if cfg.MemoryIndexOutbox != nil && cfg.EmbedEndpoint != "" {
+		if cfg.MemoryIndexOutbox != nil && (cfg.MemoryIndexOutbox.Paused || cfg.EmbedEndpoint != "") {
 			digest := fmt.Sprintf("%x", sha256.Sum256([]byte(req.Key+"\x00"+req.Value)))
 			if _, err := cfg.MemoryIndexOutbox.EnqueueTx(ctx, tx, memoryindex.Job{
 				MemoryID: canonicalID, Operation: "upsert_vector", Collection: req.CollectionName,

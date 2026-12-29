@@ -26,6 +26,8 @@ import (
 
 // APIConfig holds configuration for Levara API endpoints.
 type APIConfig struct {
+	// PersonalEvidence maps local receipt references without granting file access.
+	PersonalEvidence  func(string) string
 	PostgresDSN       string
 	StoragePath       string
 	WorkspacePath     string
@@ -72,6 +74,11 @@ type APIConfig struct {
 	LLMCache     llmcache.LLMCacher    // shared LLM response cache (nil = no caching)
 	LLMProvider  llm.Provider          // multi-provider LLM abstraction (nil = legacy raw HTTP)
 	ErrorTracker *observe.ErrorTracker // error tracking (nil = disabled)
+	// PersonalMemoryWriter queues memory mutations before they compete for
+	// SQLite's single writer. Nil outside lazy Personal.
+	PersonalMemoryWriter chan struct{}
+	PersonalMemoryReady  chan struct{}
+	indexWriter          chan struct{} // only on the Personal index workers' configuration copy
 	// FileStorage is wired from server bootstrap (local/S3). Upload hot-path writes
 	// local ingest artifacts first, then mirrors them into non-local backends and
 	// persists storage:// locations in metadata.

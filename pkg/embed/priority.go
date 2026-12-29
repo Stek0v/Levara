@@ -13,19 +13,24 @@ package embed
 import (
 	"context"
 	"sync"
+	"time"
 )
 
 // PriorityGate bounds admitted EmbedTexts operations and lets foreground
 // requests jump past waiting background requests. It does not preempt
 // requests already sent to the upstream — those finish first by design.
 type PriorityGate struct {
-	mu        sync.Mutex
-	cond      *sync.Cond
-	inflight  int
-	max       int
-	bgWaiting int
-	fgWaiting int
-	closed    bool
+	mu         sync.Mutex
+	cond       *sync.Cond
+	inflight   int
+	max        int
+	bgWaiting  int
+	fgWaiting  int
+	closed     bool
+	personal   bool
+	bgActive   bool
+	bypasses   int
+	lastSearch time.Time
 }
 
 // NewPriorityGate allows at most max concurrent EmbedTexts operations; background
@@ -39,6 +44,48 @@ func NewPriorityGate(max int) *PriorityGate {
 	return g
 }
 
+// NewPersonalPriorityGate shares a local encoder between interactive
+// searches and a single indexer. A running batch never blocks admission
+// of the first search. New batches yield until searches drain.
+func NewPersonalPriorityGate() *PriorityGate {
+	g := NewPriorityGate(2)
+	g.personal = true
+	return g
+}
+
+// AllowIndexPair keeps the next non-preemptible unit small during a
+// conversation. An HTTP array can occupy both llama.cpp slots even
+// though admission counts it as one operation. No timer or sleep on idle.
+func (c *Client) AllowIndexPair() bool {
+	g := c.gate
+	if g == nil || !g.personal {
+		return true
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.fgWaiting == 0 && g.inflight == 0 && time.Since(g.lastSearch) >= 2*time.Second
+}
+
+func (g *PriorityGate) canStart(background bool) bool {
+	if g.inflight >= g.max {
+		return false
+	}
+	if g.personal {
+		if g.bgActive {
+			return !background
+		}
+		// After four overtakes reserve the next free slot for the indexer,
+		// even under a continuous stream of overlapping searches.
+		if g.bgWaiting > 0 && g.bypasses >= 4 {
+			return background
+		}
+		if background && g.inflight > 0 {
+			return false
+		}
+	}
+	return !background || g.fgWaiting == 0
+}
+
 // acquire blocks until the request may proceed. background requests yield
 // to any waiting foreground request first.
 func (g *PriorityGate) acquire(ctx context.Context, background bool) error {
@@ -49,6 +96,7 @@ func (g *PriorityGate) acquire(ctx context.Context, background bool) error {
 	} else {
 		g.fgWaiting++
 	}
+	var stop func() bool
 	for {
 		if g.closed {
 			g.doneWaiting(background)
@@ -56,14 +104,32 @@ func (g *PriorityGate) acquire(ctx context.Context, background bool) error {
 		}
 		if ctx.Err() != nil {
 			g.doneWaiting(background)
+			g.cond.Broadcast()
 			return ctx.Err()
 		}
-		// Foreground proceeds when any slot is free. Background proceeds
-		// only when no foreground is waiting AND a slot is free.
-		if g.inflight < g.max && (!background || g.fgWaiting == 0) {
+		if g.canStart(background) {
+			if g.personal && background {
+				g.bgActive = true
+				g.bypasses = 0
+			} else if g.personal && g.bgWaiting > 0 && g.bypasses < 4 {
+				g.bypasses++
+			}
 			g.inflight++
 			g.doneWaiting(background)
+			if g.personal && background && g.fgWaiting > 0 {
+				g.cond.Broadcast()
+			}
 			return nil
+		}
+		if stop == nil && ctx.Done() != nil {
+			// A stalled provider may hold every slot beyond this caller's
+			// deadline. Synchronize cancellation with entering Wait.
+			stop = context.AfterFunc(ctx, func() {
+				g.mu.Lock()
+				g.cond.Broadcast()
+				g.mu.Unlock()
+			})
+			defer stop()
 		}
 		g.cond.Wait()
 	}
@@ -72,14 +138,22 @@ func (g *PriorityGate) acquire(ctx context.Context, background bool) error {
 func (g *PriorityGate) doneWaiting(background bool) {
 	if background {
 		g.bgWaiting--
+		if g.bgWaiting == 0 {
+			g.bypasses = 0
+		}
 	} else {
 		g.fgWaiting--
 	}
 }
 
 // release frees a slot acquired by a successful acquire.
-func (g *PriorityGate) release() {
+func (g *PriorityGate) release(background bool) {
 	g.mu.Lock()
+	if background {
+		g.bgActive = false
+	} else if g.personal {
+		g.lastSearch = time.Now()
+	}
 	g.inflight--
 	g.cond.Broadcast()
 	g.mu.Unlock()
@@ -111,7 +185,7 @@ func (c *Client) acquireGate(ctx context.Context) (func(), error) {
 	if err := c.gate.acquire(ctx, background); err != nil {
 		return nil, err
 	}
-	return c.gate.release, nil
+	return func() { c.gate.release(background) }, nil
 }
 
 // WithPriorityGate attaches a shared admission gate. The client keeps

@@ -594,6 +594,12 @@ func ToolTaskReceipt(ctx context.Context, deps Deps, args map[string]any) ToolRe
 			return toolError("exit_code must be a signed 32-bit integer")
 		}
 	}
+	// Keep the idempotency digest bound to the exact original request, including
+	// legacy absolute URIs. Store the portable reference for future validation.
+	evidenceURI := stringArg(args, "evidence_uri")
+	if resolver, ok := deps.(interface{ PortableEvidenceURI(string) string }); ok && stringArg(args, "artifact_digest") != "" {
+		evidenceURI = resolver.PortableEvidenceURI(evidenceURI)
+	}
 	requestDigest, err := taskRequestDigest(ctx, args, true, exitCode)
 	if err != nil {
 		return toolError(err.Error())
@@ -671,7 +677,7 @@ func ToolTaskReceipt(ctx context.Context, deps Deps, args map[string]any) ToolRe
 		 evidence_uri,artifact_digest,workspace_revision,metadata_json,created_at,request_digest)
 		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		ON CONFLICT(task_id,idempotency_key) DO NOTHING`), receiptID, taskID, idem, taskOwner(ctx), receiptType, status,
-		string(criteriaJSON), stringArg(args, "observation"), exitCode, stringArg(args, "evidence_uri"),
+		string(criteriaJSON), stringArg(args, "observation"), exitCode, evidenceURI,
 		stringArg(args, "artifact_digest"), revision, jsonArg(args, "metadata", map[string]any{}), now, requestDigest)
 	if err != nil {
 		return toolError(err.Error())
@@ -1461,7 +1467,7 @@ func promoteTaskMemories(ctx context.Context, deps Deps, tx *sql.Tx, taskID stri
 						return 0, 0, err
 					}
 				}
-				if deps.EmbedAvailable() {
+				if provider.MemoryIndexOutbox().Paused || deps.EmbedAvailable() {
 					if _, err := provider.MemoryIndexOutbox().EnqueueTx(ctx, tx, memoryindex.Job{MemoryID: memoryID, Operation: "upsert_vector", Collection: collection, OwnerID: ownerID, Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(c.key+"\x00"+c.value))), Model: deps.EmbedModel()}); err != nil {
 						return 0, 0, err
 					}

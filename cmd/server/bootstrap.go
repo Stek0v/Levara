@@ -80,8 +80,9 @@ func initStorageBackend(dataDir string, srvLog *observe.Logger) (storage.Storage
 }
 
 type sqlRuntime struct {
-	DSN string
-	DB  *sql.DB
+	DSN             string
+	DB              *sql.DB
+	stopCheckpoints func()
 }
 
 // initSQLRuntimeSuppressed adds the profile-suppression input: when a
@@ -293,7 +294,16 @@ func initSQLiteRuntime(dataDir string) sqlRuntime {
 	_ = os.MkdirAll(filepath.Dir(dbPath), 0755)
 
 	dsn := "file:" + dbPath + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate"
-	db, err := sql.Open("sqlite3", dsn)
+	var db *sql.DB
+	var err error
+	var wake chan struct{}
+	if personalWorker() && os.Getenv("LEVARA_PERSONAL_INIT") != "1" {
+		dsn += "&mode=rw"
+		wake = make(chan struct{}, 1)
+		db, err = openPersonalSQLite(dsn, wake)
+	} else {
+		db, err = sql.Open("sqlite3", dsn)
+	}
 	log.Printf("SQLite DSN: %s", dsn)
 	if err != nil {
 		log.Printf("SQLite init warning: %v (running without DB)", err)
@@ -309,10 +319,22 @@ func initSQLiteRuntime(dataDir string) sqlRuntime {
 		return sqlRuntime{}
 	}
 	log.Printf("SQLite database ready: %s", dbPath)
+	if personalWorker() {
+		if err := bindPersonalDB(db); err != nil {
+			log.Fatalf("personal project identity: %v", err)
+		}
+	}
 	if err := vectorHttp.MigrateSchema(db); err != nil {
+		if personalWorker() {
+			log.Fatalf("personal migration: %v", err)
+		}
 		log.Printf("Schema migration warning: %v", err)
 	}
-	return sqlRuntime{DB: db}
+	rt := sqlRuntime{DB: db}
+	if wake != nil {
+		rt.stopCheckpoints = startPersonalCheckpoints(db, wake)
+	}
+	return rt
 }
 
 func initPostgresRuntime(pgURL string) sqlRuntime {
@@ -527,10 +549,10 @@ func startReplicaClient(primaryAddr, nodeID string, db *store.Levara, collection
 // closed only after all cleanup finishes so main does not exit early.
 func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colManager *store.CollectionManager, pgDB *sql.DB, grpcServer *grpc.Server, beforeClose ...func()) <-chan struct{} {
 	done := make(chan struct{})
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 	go func() {
 		defer close(done)
-		sigCh := make(chan os.Signal, 1)
-		signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 		defer signal.Stop(sigCh)
 		sig := <-sigCh
 		log.Printf("Received %v, shutting down gracefully...", sig)
@@ -556,6 +578,13 @@ func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colMan
 				stop()
 			}
 		}
+		// All callers have stopped. SQLite and the native WALs have
+		// independent shutdown paths. Join both before reporting exit.
+		var collectionsDone chan error
+		if colManager != nil && personalWorker() && colManager.Lazy() {
+			collectionsDone = make(chan error, 1)
+			go func() { collectionsDone <- colManager.CloseWithSnapshots() }()
+		}
 		for i, shard := range shards {
 			if dn, ok := shard.(*cluster.DirectNode); ok {
 				if err := dn.DB.Close(); err != nil {
@@ -563,7 +592,7 @@ func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colMan
 				}
 			}
 		}
-		if colManager != nil {
+		if colManager != nil && collectionsDone == nil {
 			if err := colManager.Close(); err != nil {
 				log.Printf("collection manager close: %v", err)
 			}
@@ -573,7 +602,12 @@ func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colMan
 				log.Printf("pgDB close: %v", err)
 			}
 		}
-		log.Println("All shards flushed and closed")
+		if collectionsDone != nil {
+			if err := <-collectionsDone; err != nil {
+				log.Printf("personal collection shutdown: %v", err)
+			}
+		}
+		log.Println("Storage shutdown finished")
 	}()
 	return done
 }

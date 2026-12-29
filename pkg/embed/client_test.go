@@ -202,6 +202,22 @@ func TestWithTimeoutOverridesDefault(t *testing.T) {
 	}
 }
 
+func TestBatchClientTimeoutLeavesForegroundClientUnchanged(t *testing.T) {
+	foreground := NewClient("http://localhost:9001/v1/embeddings", embedModel, 16, 1)
+	query := foreground.AsQuery()
+	bulk := foreground.WithBatchSize(4)
+	bulk.WithTimeout(5 * time.Minute)
+	if bulk.httpClient.Timeout != 5*time.Minute || bulk.batchSize != 4 {
+		t.Fatal("bulk re-embedding settings were not applied")
+	}
+	if foreground.httpClient.Timeout != 30*time.Second || query.httpClient.Timeout != 30*time.Second {
+		t.Fatal("bulk timeout reached the foreground client")
+	}
+	if bulk.httpClient.Transport != foreground.httpClient.Transport {
+		t.Fatal("bulk client lost the shared transport")
+	}
+}
+
 func TestEmbedRejectsIncompleteAndMisindexedResponses(t *testing.T) {
 	for _, body := range []string{
 		`{}`, `{"data":[{"index":0,"embedding":[1]}]}`,
@@ -219,6 +235,69 @@ func TestEmbedRejectsIncompleteAndMisindexedResponses(t *testing.T) {
 				t.Fatalf("invalid response accepted: %v %v", vectors, err)
 			}
 		})
+	}
+}
+
+func TestRetrievalPrompts(t *testing.T) {
+	for _, spec := range []struct{ model, doc, query string }{
+		{GemmaModel, "title: none | text: ", "task: search result | query: "},
+		{E5Model, "passage: ", "query: "},
+	} {
+		t.Run(spec.model, func(t *testing.T) {
+			var req embeddingRequest
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					t.Error(err)
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"model": spec.model,
+					"data":  []any{map[string]any{"index": 0, "embedding": make([]float32, GemmaDimensions)}},
+				})
+			}))
+			defer srv.Close()
+			client := NewClient(srv.URL, spec.model, 1, 1).WithQueryAlias().WithCache(NewCache(8))
+			input := []string{"Как найти документ?"}
+			for _, tt := range []struct {
+				client *Client
+				want   string
+			}{
+				{client, spec.doc + "Как найти документ?"},
+				{client.AsQuery(), spec.query + "Как найти документ?"},
+			} {
+				if _, err := tt.client.EmbedTexts(context.Background(), input); err != nil {
+					t.Fatal(err)
+				}
+				if req.Model != spec.model || !reflect.DeepEqual(req.Input, []string{tt.want}) {
+					t.Fatalf("unexpected model or prompt: %+v", req)
+				}
+			}
+			if input[0] != "Как найти документ?" {
+				t.Fatalf("modified caller's input: %q", input)
+			}
+		})
+	}
+}
+
+func TestGemmaRejectsIncompatibleProvider(t *testing.T) {
+	for _, tt := range []struct {
+		model string
+		dim   int
+	}{
+		{"embeddinggemma-300m", GemmaDimensions},
+		{GemmaModel, 1024},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"model": tt.model,
+				"data":  []any{map[string]any{"index": 0, "embedding": make([]float32, tt.dim)}},
+			})
+		}))
+		client := NewClient(srv.URL, GemmaModel, 1, 1)
+		_, err := client.EmbedSingle(context.Background(), "проверка")
+		srv.Close()
+		if err == nil {
+			t.Errorf("accepted incompatible provider %q, dim %d", tt.model, tt.dim)
+		}
 	}
 }
 

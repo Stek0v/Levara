@@ -19,8 +19,11 @@ func TestCollectionInsertStampsEmbeddingContract(t *testing.T) {
 	contract := embcontract.Contract{Encoder: "encoder-v1", Tokenizer: "tok-v1", Pooling: "mean", Normalization: "l2", Dim: 4, Metric: "cosine"}
 	cm.SetDefaultModel("encoder-v1")
 	cm.SetDefaultEmbeddingContract(contract)
-	if err := cm.CreateWithDim("docs", 4, "encoder-v1", "cosine"); err != nil {
+	if err := cm.CreateWithDim("docs", 0, "", "cosine"); err != nil {
 		t.Fatalf("CreateWithDim: %v", err)
+	}
+	if meta := cm.GetMeta("docs"); meta.EmbeddingModel != contract.Encoder || meta.EmbeddingVersion != contract.Fingerprint() {
+		t.Fatalf("default collection contract: %+v", meta)
 	}
 	if err := cm.Insert("docs", "r1", []float32{1, 0, 0, 0}, map[string]any{"text": "hello"}); err != nil {
 		t.Fatalf("Insert: %v", err)

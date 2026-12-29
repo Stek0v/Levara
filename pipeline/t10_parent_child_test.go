@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stek0v/levara/internal/store"
 	"github.com/stek0v/levara/pkg/embed"
@@ -16,11 +17,17 @@ import (
 )
 
 func TestT10ParentChildExactResolutionAndRanking(t *testing.T) {
+	for _, lazy := range []bool{false, true} {
+		t.Run(fmt.Sprintf("lazy=%t", lazy), func(t *testing.T) { testParentChildRanking(t, lazy) })
+	}
+}
+
+func testParentChildRanking(t *testing.T, lazy bool) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"embeddings": [][]float32{{1, 0, 0}}})
 	}))
 	defer srv.Close()
-	cm, err := store.NewCollectionManager(3, t.TempDir())
+	cm, err := store.NewCollectionManagerWithOptions(3, t.TempDir(), store.CollectionManagerOptions{Lazy: lazy})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +75,16 @@ func TestT10ParentChildExactResolutionAndRanking(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].ID != "second" {
 		t.Fatalf("revoked parent results=%+v", rows)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for lazy && (cm.Loaded("kb") || cm.Loaded("kb_child")) {
+		if _, err := cm.EvictIdle(time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("parent search pinned an idle collection")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 

@@ -193,6 +193,11 @@ func memoryIndexWorkerCount() int {
 	if n := envInt("LEVARA_MEMORY_INDEX_WORKERS"); n > 0 {
 		return n
 	}
+	// A second indexer can occupy the local encoder's last slot while
+	// interactive recall waits. SQLite publication is already serialized.
+	if personalWorker() {
+		return 1
+	}
 	return 2
 }
 
@@ -223,6 +228,12 @@ func firstNonEmpty(values ...string) string {
 }
 
 func main() {
+	if len(os.Args) >= 2 && os.Args[1] == "personal" {
+		if err := runPersonal(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) >= 2 && os.Args[1] == "mcp" {
 		if err := runMCPStdio(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "mcp:", err)
@@ -250,6 +261,8 @@ func main() {
 	hnswM := flag.Int("hnsw-m", 16, "HNSW M parameter: max neighbors per node")
 	hnswEfMult := flag.Int("hnsw-ef-mult", 8, "HNSW efSearch multiplier: efSearch = k * this value")
 	hnswEfMin := flag.Int("hnsw-ef-min", 64, "HNSW minimum efSearch value")
+	projectIdle := flag.Duration("project-idle-timeout", 0, "Experimental lazy native and BM25 indexes, evict after inactivity (0 keeps eager loading)")
+	hnswSnapshots := flag.Bool("hnsw-snapshots", false, "Opt in to exact HNSW graph snapshots for faster collection startup")
 	llmProxyPort := flag.Int("llm-proxy-port", 0, "LLM proxy port (0 to disable)")
 	llmUpstream := flag.String("llm-upstream", "", "LLM upstream URL (e.g. http://localhost:11434/v1)")
 	llmCacheSize := flag.Int("llm-cache-size", 10000, "LLM response cache max entries")
@@ -280,6 +293,9 @@ func main() {
 	var pgSuppressed bool
 
 	flag.Parse()
+	if *projectIdle < 0 {
+		log.Fatal("-project-idle-timeout must be non-negative")
+	}
 
 	// Profiling first: the heavy boot work below (WAL replay, BM25 build,
 	// collection load) is exactly what needs to be profileable.
@@ -402,8 +418,15 @@ func main() {
 	// The writer lease is held until process exit: the flock on the lock file
 	// stays active for the lifetime of the process, so an offline snapshot can
 	// never acquire the data root while this writer is alive.
-	if _, leaseErr := backup.AcquireWriterLease(*dataDir); leaseErr != nil {
+	writerLease, leaseErr := backup.AcquireWriterLease(*dataDir)
+	if leaseErr != nil {
 		log.Fatalf("data root writer lock: %v", leaseErr)
+	}
+	defer writerLease.Close()
+	if personalWorker() && os.Getenv("LEVARA_PERSONAL_INIT") != "1" {
+		if err := verifyPersonalDB(); err != nil {
+			log.Fatalf("personal preflight: %v", err)
+		}
 	}
 
 	// ---------------------------------------------------------------
@@ -449,8 +472,14 @@ func main() {
 		log.Printf("Levara Raft consensus mode")
 	}
 
+	// Personal's unlabelled WAL predates selectable encoders. Only named
+	// collections carry their own dimension and embedding contract.
+	rawDim := *dim
+	if personalWorker() {
+		rawDim = 128
+	}
 	vectorRuntime := initVectorRuntime(vectorRuntimeConfig{
-		Dim:        *dim,
+		Dim:        rawDim,
 		DataDir:    *dataDir,
 		NodeID:     nodeID,
 		NumShards:  numShards,
@@ -466,7 +495,7 @@ func main() {
 	replServer := vectorRuntime.Replication
 	replDB := replicationDB(shards)
 
-	httpRuntime := initHTTPRuntime(c, *dim, replServer, errTracker)
+	httpRuntime := initHTTPRuntime(c, rawDim, replServer, errTracker)
 	app := httpRuntime.App
 	api := httpRuntime.API
 	handler := httpRuntime.VectorHandler
@@ -498,7 +527,10 @@ func main() {
 
 	// Initialize CollectionManager for native collections (used by gRPC + the
 	// collection-aware HTTP write/search/delete paths).
-	colManager, err := store.NewCollectionManager(*dim, *dataDir+"/"+nodeID, hnswCfg)
+	colManager, err := store.NewCollectionManagerWithOptions(*dim, *dataDir+"/"+nodeID, store.CollectionManagerOptions{
+		HNSWSnapshots: *hnswSnapshots, Lazy: *projectIdle > 0,
+		SerializedMemoryWrites: personalWorker(),
+	}, hnswCfg)
 	if err != nil {
 		log.Fatalf("Failed to init CollectionManager: %v", err)
 	}
@@ -582,9 +614,6 @@ func main() {
 
 	embedEndpoint := *embedEndpointF
 	embedModel := *embedModelF
-	if embedModel == "" {
-		embedModel = "text-embedding-3-small"
-	}
 	// Resolve keep-alive interval from flag; 0 or negative disables it.
 	keepaliveDur, err := time.ParseDuration(*embedKeepalive)
 	if err != nil || keepaliveDur <= 0 {
@@ -729,7 +758,11 @@ func main() {
 	grpcSvc.SetIngestStorage(*dataDir+"/uploads", fileStore)
 	grpcSvc.SetIngestMetadata(pgDB, *requireAuth, vectorHttp.SQLRewriter())
 	bm25Store := bm25.NewSnapshotStore(*dataDir + "/bm25")
-	if loaded, err := bm25Store.LoadAll(); err != nil {
+	if colManager.Lazy() {
+		if err := bm25Store.RegisterLazy(grpcSvc.BM25Indexes()); err != nil {
+			log.Fatalf("BM25 catalog: %v", err)
+		}
+	} else if loaded, err := bm25Store.LoadAll(); err != nil {
 		log.Printf("BM25 snapshot load failed (%v), starting with empty lexical indexes", err)
 	} else {
 		for collection, idx := range loaded {
@@ -795,19 +828,29 @@ func main() {
 	defer runsJanitorStop()
 
 	// Shared embedding client (T3). Replaces 20+ per-request embed.NewClient()
-	// calls in http handlers — reuses one TCP pool, saves ~10–50ms per request.
+	// calls in http handlers. Personal keeps separate pools for background work.
 	// Handlers needing non-default params (custom endpoint/model/batchSize, e.g.
 	// reembed migration, per-collection dual-search, gRPC request-driven params)
 	// still construct their own client.
 	sharedEmbed := embed.NewClient(embedEndpoint, embedModel, 16, 3)
+	if personalWorker() {
+		sharedEmbed = sharedEmbed.WithoutRedirects()
+	}
 	if *embedQueryAlias {
 		sharedEmbed = sharedEmbed.WithQueryAlias()
+	}
+	sharedEmbed, err = sharedEmbed.WithCollectionRoutes(os.Getenv("LEVARA_EMBEDDING_ROUTES"), embcontract.FromEnv(embedModel, *dim, "cosine"))
+	if err != nil {
+		log.Fatalf("configure embedding routes: %v", err)
 	}
 	// P4 embedder QoS: one admission gate, foreground (search/recall) keeps
 	// queue priority. LEVARA_EMBED_BG_CONCURRENCY (default 2) limits batches
 	// within each background EmbedTexts call; the gate bounds admitted calls.
 	// Already admitted calls finish before waiting foreground can proceed.
 	embedGate := embed.NewPriorityGate(embedderGateCapacity())
+	if personalWorker() {
+		embedGate = embed.NewPersonalPriorityGate()
+	}
 	grpcSvc.SetEmbedDefaults(sharedEmbed.WithPriorityGate(embedGate), embedEndpoint, embedModel)
 
 	// Shared search-strategy registry (T5) — owned by main so tests can
@@ -841,6 +884,19 @@ func main() {
 			srvLog.Warn("memory_index_outbox_init_failed", map[string]any{"err": err.Error()})
 		} else {
 			memoryIndexOutbox = store
+			if sharedEmbed.RoutingEnabled() {
+				store.SetEncoderResolver(func(collection string) (string, int, error) {
+					sidecar := "_memories"
+					if collection != "" {
+						sidecar += "_" + collection
+					}
+					client, err := sharedEmbed.ForCollection(colManager, sidecar)
+					if err != nil {
+						return "", 0, err
+					}
+					return client.Model(), client.Contract().Dim, nil
+				})
+			}
 		}
 		if mcpPrimaryAudit != nil {
 			if readModel, err := audit.NewReadModel(pgDB, 32768); err != nil {
@@ -901,6 +957,10 @@ func main() {
 	if len(mcpAuditSink) > 0 {
 		activeMCPAudit = mcpAuditSink
 	}
+	backgroundEmbed := sharedEmbed.WithPriorityGate(embedGate).WithBackground().WithConcurrency(embedderBackgroundConcurrency())
+	if personalWorker() {
+		backgroundEmbed = backgroundEmbed.WithIsolatedTransport().WithConcurrency(1)
+	}
 	apiCfg := vectorHttp.APIConfig{
 		PostgresDSN:                pgDSN,
 		StoragePath:                *dataDir + "/uploads",
@@ -914,7 +974,7 @@ func main() {
 		EmbedEndpoint:              embedEndpoint,
 		EmbedModel:                 embedModel,
 		EmbedClient:                sharedEmbed.WithPriorityGate(embedGate),
-		EmbedClientBackground:      sharedEmbed.WithPriorityGate(embedGate).WithBackground().WithConcurrency(embedderBackgroundConcurrency()),
+		EmbedClientBackground:      backgroundEmbed,
 		Collections:                colManager,
 		Neo4jCfg:                   vizCfg,
 		DB:                         pgDB,
@@ -987,12 +1047,46 @@ func main() {
 		AuthCookieOrigins:          authCfg.CookieOrigins,
 	}
 
+	if personalWorker() {
+		if memoryIndexOutbox == nil {
+			log.Fatal("personal memory index outbox unavailable")
+		}
+		memoryIndexOutbox.Paused = embedEndpoint == ""
+		memoryIndexOutbox.RearmRunning = true
+		colManager.SetSearchResultFilter(personalMemoryFilter(pgDB))
+		if !memoryIndexOutbox.Paused {
+			if err := checkPersonalPendingEncoder(pgDB, embedModel, *dim); err != nil {
+				log.Fatal(err)
+			}
+			if err := resumePersonalIndex(pgDB); err != nil {
+				log.Fatalf("personal memory index recovery: %v", err)
+			}
+		}
+		resolve, err := personalEvidenceResolver()
+		if err != nil {
+			log.Fatalf("personal evidence: %v", err)
+		}
+		mcpCfg.PersonalEvidence = resolve
+	}
+
+	if personalWorker() && colManager.Lazy() {
+		mcpCfg.PersonalMemoryWriter = make(chan struct{}, 1)
+		if !memoryIndexOutbox.Paused {
+			mcpCfg.PersonalMemoryReady = make(chan struct{}, 1)
+		}
+	}
 	// MCP (Model Context Protocol) server — JSON-RPC 2.0 for AI agent integration
 	vectorHttp.RegisterMCPAPI(app, mcpCfg)
 	vectorHttp.StartConsolidationRecovery(mcpCfg)
 	memoryWorkerCfg := mcpCfg
-	memoryWorkerCfg.EmbedClient = sharedEmbed.WithPriorityGate(embedGate).WithBackground().WithConcurrency(embedderBackgroundConcurrency())
-	stopMemoryIndexWorker := vectorHttp.StartMemoryIndexWorker(memoryWorkerCfg, memoryIndexWorkerInterval(), memoryIndexWorkerCount())
+	memoryWorkerCfg.EmbedClient = backgroundEmbed
+	stopIndex := vectorHttp.StartMemoryIndexWorker(memoryWorkerCfg, memoryIndexWorkerInterval(), memoryIndexWorkerCount())
+	stopMemoryIndexWorker := func() {
+		stopIndex()
+		if sqlRuntime.stopCheckpoints != nil {
+			sqlRuntime.stopCheckpoints()
+		}
+	}
 	defer stopMemoryIndexWorker()
 
 	// Opt-in background memory-consolidation janitor. Off unless
@@ -1103,8 +1197,11 @@ func main() {
 	}
 	log.Printf("Levara listening on HTTP:%d gRPC:%d (dim=%d, shards=%d, mode=%s, node=%s)", *port, *grpcPort, *dim, numShards, mode, nodeID)
 
+	stopIdle := startIdleEviction(*projectIdle, colManager, grpcSvc.BM25Indexes())
+	defer stopIdle()
+
 	// Graceful shutdown — see bootstrap.go for the full close ordering.
-	shutdownDone := installGracefulShutdown(app, shards, colManager, pgDB, grpcServer, stopReplica, stopAuditWebhook)
+	shutdownDone := installGracefulShutdown(app, shards, colManager, pgDB, grpcServer, stopReplica, stopAuditWebhook, stopIdle, stopMemoryIndexWorker)
 
 	// Embed model keep-alive ticker (Ollama eviction defence).
 	startEmbedKeepAlive(embedEndpoint, embedModel, keepaliveDur)
@@ -1120,7 +1217,7 @@ func main() {
 	// (LEVARA_CHAT_SOURCES=code|claude-code|cursor[,…]).
 	vectorHttp.StartChatSourcesDaemon(context.Background(), pgDB, "http://"+addr, apiCfg.RequireAuth)
 
-	if err := app.Listen(addr); err != nil {
+	if err := listenHTTP(app, addr, pgDB); err != nil {
 		log.Printf("HTTP server stopped with error: %v", err)
 		return
 	}
