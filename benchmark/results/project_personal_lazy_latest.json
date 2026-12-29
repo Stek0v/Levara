@@ -1,0 +1,579 @@
+{
+  "encoder": {
+    "n": 4096,
+    "elapsed_s": 224.333,
+    "model_cpu_s": 435.578,
+    "model_rss_mib": 681.5,
+    "gguf_sha256": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc"
+  },
+  "runs": [
+    {
+      "mode": "before",
+      "open_ms": 327.5,
+      "ready_mib": 99.14,
+      "open_cpu_s": 0.34,
+      "ready": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local"
+      ],
+      "wall_ms": 1795.02,
+      "cpu_s": 0.296,
+      "model_cpu_s": 3.279,
+      "first_ms": 62.36,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 53.22,
+        "p95_ms": 69.06,
+        "p99_ms": 121.58
+      },
+      "warm": {
+        "p50_ms": 53.22,
+        "p95_ms": 69.06,
+        "p99_ms": 121.58
+      },
+      "write": {
+        "p50_ms": 3.14,
+        "p95_ms": 15.15,
+        "p99_ms": 27.98
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1796.31,
+      "peak_mib": 108.67,
+      "drained_cpu_s": 0.296,
+      "active": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    },
+    {
+      "mode": "default",
+      "open_ms": 118.75,
+      "ready_mib": 37.95,
+      "open_cpu_s": 0.106,
+      "ready": [],
+      "wall_ms": 1715.32,
+      "cpu_s": 0.325,
+      "model_cpu_s": 3.25,
+      "first_ms": 116.51,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 50.75,
+        "p95_ms": 64.13,
+        "p99_ms": 116.51
+      },
+      "warm": {
+        "p50_ms": 50.75,
+        "p95_ms": 63.71,
+        "p99_ms": 64.13
+      },
+      "write": {
+        "p50_ms": 2.08,
+        "p95_ms": 6.66,
+        "p99_ms": 35.66
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1921.32,
+      "peak_mib": 70.77,
+      "drained_cpu_s": 0.33,
+      "active": [
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    },
+    {
+      "mode": "idle",
+      "open_ms": 106.35,
+      "ready_mib": 38.45,
+      "open_cpu_s": 0.102,
+      "ready": [],
+      "wall_ms": 1718.81,
+      "cpu_s": 0.331,
+      "model_cpu_s": 3.262,
+      "first_ms": 109.78,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 50.49,
+        "p95_ms": 65.13,
+        "p99_ms": 109.78
+      },
+      "warm": {
+        "p50_ms": 50.49,
+        "p95_ms": 64.0,
+        "p99_ms": 65.13
+      },
+      "write": {
+        "p50_ms": 2.78,
+        "p95_ms": 5.3,
+        "p99_ms": 35.32
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1909.95,
+      "peak_mib": 70.78,
+      "drained_cpu_s": 0.336,
+      "active": [
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ],
+      "idle_mib": 71.19,
+      "recheck_ms": 5.63,
+      "recovery": {
+        "running": 2,
+        "pending": 62,
+        "completed": 64,
+        "model_requests": 66
+      }
+    },
+    {
+      "mode": "default",
+      "open_ms": 106.14,
+      "ready_mib": 38.62,
+      "open_cpu_s": 0.102,
+      "ready": [],
+      "wall_ms": 1703.05,
+      "cpu_s": 0.315,
+      "model_cpu_s": 3.242,
+      "first_ms": 110.06,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 50.53,
+        "p95_ms": 64.3,
+        "p99_ms": 110.06
+      },
+      "warm": {
+        "p50_ms": 50.53,
+        "p95_ms": 63.57,
+        "p99_ms": 64.3
+      },
+      "write": {
+        "p50_ms": 2.02,
+        "p95_ms": 4.82,
+        "p99_ms": 37.16
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1903.95,
+      "peak_mib": 71.38,
+      "drained_cpu_s": 0.32,
+      "active": [
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    },
+    {
+      "mode": "before",
+      "open_ms": 286.27,
+      "ready_mib": 102.92,
+      "open_cpu_s": 0.296,
+      "ready": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local"
+      ],
+      "wall_ms": 1663.31,
+      "cpu_s": 0.245,
+      "model_cpu_s": 3.209,
+      "first_ms": 52.6,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 51.45,
+        "p95_ms": 65.49,
+        "p99_ms": 65.78
+      },
+      "warm": {
+        "p50_ms": 51.45,
+        "p95_ms": 65.49,
+        "p99_ms": 65.78
+      },
+      "write": {
+        "p50_ms": 2.27,
+        "p95_ms": 18.3,
+        "p99_ms": 27.79
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1796.66,
+      "peak_mib": 110.52,
+      "drained_cpu_s": 0.254,
+      "active": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    },
+    {
+      "mode": "before",
+      "open_ms": 275.85,
+      "ready_mib": 104.0,
+      "open_cpu_s": 0.289,
+      "ready": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local"
+      ],
+      "wall_ms": 1663.49,
+      "cpu_s": 0.236,
+      "model_cpu_s": 3.201,
+      "first_ms": 53.98,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 50.57,
+        "p95_ms": 63.52,
+        "p99_ms": 64.48
+      },
+      "warm": {
+        "p50_ms": 50.57,
+        "p95_ms": 63.52,
+        "p99_ms": 64.48
+      },
+      "write": {
+        "p50_ms": 2.15,
+        "p95_ms": 14.41,
+        "p99_ms": 30.53
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1792.07,
+      "peak_mib": 113.77,
+      "drained_cpu_s": 0.246,
+      "active": [
+        "_memories_cold1",
+        "_memories_cold2",
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    },
+    {
+      "mode": "default",
+      "open_ms": 106.37,
+      "ready_mib": 38.3,
+      "open_cpu_s": 0.103,
+      "ready": [],
+      "wall_ms": 1714.91,
+      "cpu_s": 0.329,
+      "model_cpu_s": 3.256,
+      "first_ms": 114.36,
+      "quality": {
+        "n": 32,
+        "top1": 16,
+        "top5": 25,
+        "recall5": 0.7812,
+        "mrr10": 0.6052,
+        "ranks": [
+          1,
+          0,
+          0,
+          0,
+          3,
+          1,
+          1,
+          2,
+          4,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          0,
+          4,
+          0,
+          1,
+          5,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      "read": {
+        "p50_ms": 49.91,
+        "p95_ms": 66.13,
+        "p99_ms": 114.36
+      },
+      "warm": {
+        "p50_ms": 49.91,
+        "p95_ms": 66.01,
+        "p99_ms": 66.13
+      },
+      "write": {
+        "p50_ms": 1.87,
+        "p95_ms": 6.07,
+        "p99_ms": 28.71
+      },
+      "top10": "5069c98e4dfa8e38b6b0037915abb870ce982d87569bbfb8727789c16563ef4e",
+      "drained_ms": 1880.04,
+      "peak_mib": 72.42,
+      "drained_cpu_s": 0.334,
+      "active": [
+        "_memories_local",
+        "_memories_write0",
+        "_memories_write1"
+      ]
+    }
+  ],
+  "idle": {
+    "elapsed_s": 360.79,
+    "cpu_s": 0.173,
+    "before_mib": 58.69,
+    "after_mib": 20.06,
+    "reopen_ms": 80.63
+  },
+  "before_sha256": "669341d751d04d98dc841b70e20b28c9a8f10a77388217e6c1a9bcb5393900ee",
+  "after_sha256": "9599718bc359aa289b82c2abde57829f8b595440a58ca40fad386794862b366b",
+  "stand_sha256": "fec9ad9342519ea4a4ce8017c85bce8ee34f1e921d7b7d6a1ef776a05d849feb"
+}

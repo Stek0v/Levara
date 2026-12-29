@@ -9,6 +9,7 @@ Entry points by role:
 | I want to… | Start here |
 |---|---|
 | Understand what Levara is in 5 minutes | [README.md](../README.md) ([RU](../README_RU.md)) |
+| Keep memory in the project folder (RU) | [Personal setup and transfer](product/project-server-c.ru.md) · [BM25, E5 and Room × Hall](product/project-personal-bm25.ru.md) |
 | Install and run the server | [getting-started.md](getting-started.md) |
 | Learn by doing (RU, step-by-step) | [tutorials/00-getting-started-ru.md](tutorials/00-getting-started-ru.md) |
 | First memory in 15 minutes | [tutorials/01-first-memory.md](tutorials/01-first-memory.md) |

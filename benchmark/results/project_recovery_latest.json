@@ -1,0 +1,498 @@
+{
+  "sha256": [
+    "c4b9e6ea94f1abe789f02dc3cd53e46285d516b6306c584b052af1f5852d9260",
+    "30433835dfcbaf06fe1008cbbb2c9406e5cb85a115bcdbab92e1bbd34c5daeac"
+  ],
+  "timings": [
+    {
+      "mode": "before",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            92.037,
+            92.293,
+            92.426,
+            91.97,
+            92.33,
+            92.306,
+            92.199,
+            92.609
+          ],
+          "cpu_ms": 91.29187499999999,
+          "eviction_cpu_ms": 5.226875000000006,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            119.528,
+            119.207,
+            118.87,
+            119.031,
+            119.044,
+            119.066,
+            119.029,
+            119.713
+          ],
+          "cpu_ms": 123.17954166666664,
+          "eviction_cpu_ms": 2.7740833333333437,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            118.5,
+            118.143,
+            118.289,
+            117.602,
+            118.497,
+            117.856,
+            117.95,
+            118.781
+          ],
+          "cpu_ms": 122.09020833333331,
+          "eviction_cpu_ms": 3.1482916666666916,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        }
+      ]
+    },
+    {
+      "mode": "after",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            86.885,
+            86.587,
+            86.828,
+            86.817,
+            86.616,
+            86.571,
+            86.582,
+            87.151
+          ],
+          "cpu_ms": 89.93470833333333,
+          "eviction_cpu_ms": 2.9110416666666694,
+          "writes": 53248,
+          "replaced": true,
+          "prefix": 283428,
+          "snapshot_bytes": 51842
+        },
+        {
+          "ms": [
+            7.514,
+            7.478,
+            7.375,
+            7.067,
+            7.22,
+            7.274,
+            6.942,
+            7.576
+          ],
+          "cpu_ms": 9.249541666666666,
+          "eviction_cpu_ms": 1.2255000000000043,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 51842
+        },
+        {
+          "ms": [
+            6.995,
+            6.587,
+            7.129,
+            6.791,
+            7.033,
+            6.678,
+            6.725,
+            7.116
+          ],
+          "cpu_ms": 7.558333333333334,
+          "eviction_cpu_ms": 3.98420833333335,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 51842
+        }
+      ]
+    },
+    {
+      "mode": "after",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            86.905,
+            87.097,
+            87.018,
+            86.854,
+            87.044,
+            87.086,
+            87.34,
+            87.169
+          ],
+          "cpu_ms": 90.47929166666665,
+          "eviction_cpu_ms": 5.112041666666664,
+          "writes": 65536,
+          "replaced": true,
+          "prefix": 283428,
+          "snapshot_bytes": 52893
+        },
+        {
+          "ms": [
+            11.524,
+            10.622,
+            11.492,
+            10.957,
+            11.083,
+            11.52,
+            10.573,
+            11.468
+          ],
+          "cpu_ms": 15.104291666666672,
+          "eviction_cpu_ms": 3.1161249999999976,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 52893
+        },
+        {
+          "ms": [
+            18.74,
+            18.583,
+            18.245,
+            18.081,
+            18.277,
+            17.789,
+            16.8,
+            18.852
+          ],
+          "cpu_ms": 19.924833333333364,
+          "eviction_cpu_ms": 2.989083333333309,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 52893
+        }
+      ]
+    },
+    {
+      "mode": "before",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            94.369,
+            94.586,
+            94.021,
+            94.341,
+            94.469,
+            94.444,
+            94.058,
+            94.194
+          ],
+          "cpu_ms": 96.97695833333333,
+          "eviction_cpu_ms": 5.952249999999992,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            121.305,
+            120.122,
+            121.18,
+            120.979,
+            120.059,
+            120.816,
+            121.127,
+            121.771
+          ],
+          "cpu_ms": 125.53275000000002,
+          "eviction_cpu_ms": 1.9761249999999952,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            89.876,
+            89.687,
+            89.735,
+            89.824,
+            89.587,
+            89.82,
+            89.136,
+            89.725
+          ],
+          "cpu_ms": 90.76249999999997,
+          "eviction_cpu_ms": 1.2747083333333742,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        }
+      ]
+    },
+    {
+      "mode": "before",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            92.875,
+            92.441,
+            92.713,
+            92.445,
+            92.474,
+            92.294,
+            92.575,
+            92.943
+          ],
+          "cpu_ms": 95.21620833333331,
+          "eviction_cpu_ms": 2.0295000000000174,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            167.853,
+            168.023,
+            167.854,
+            168.126,
+            168.134,
+            168.25,
+            167.919,
+            168.682
+          ],
+          "cpu_ms": 110.560375,
+          "eviction_cpu_ms": 0.9873333333333401,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        },
+        {
+          "ms": [
+            96.932,
+            97.497,
+            96.972,
+            97.275,
+            97.295,
+            97.615,
+            96.913,
+            97.707
+          ],
+          "cpu_ms": 98.6101666666667,
+          "eviction_cpu_ms": 1.1201666666666443,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 0,
+          "snapshot_bytes": 418
+        }
+      ]
+    },
+    {
+      "mode": "after",
+      "wal_sha256": "4283a661d0956e613f7f01c5cb55946264ea527d153003152da739c3788d0396",
+      "wal_bytes": 283428,
+      "rounds": [
+        {
+          "ms": [
+            97.226,
+            97.111,
+            97.303,
+            97.246,
+            97.264,
+            97.146,
+            96.779,
+            97.142
+          ],
+          "cpu_ms": 99.07179166666666,
+          "eviction_cpu_ms": 3.956666666666664,
+          "writes": 65536,
+          "replaced": true,
+          "prefix": 283428,
+          "snapshot_bytes": 50447
+        },
+        {
+          "ms": [
+            12.034,
+            11.528,
+            12.108,
+            11.754,
+            11.888,
+            11.366,
+            11.625,
+            12.58
+          ],
+          "cpu_ms": 14.84012500000001,
+          "eviction_cpu_ms": 2.7010416666666814,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 50447
+        },
+        {
+          "ms": [
+            19.408,
+            17.679,
+            19.333,
+            18.822,
+            19.425,
+            19.146,
+            17.396,
+            20.094
+          ],
+          "cpu_ms": 21.945249999999998,
+          "eviction_cpu_ms": 2.4820000000000118,
+          "writes": 12288,
+          "replaced": false,
+          "prefix": 283428,
+          "snapshot_bytes": 50447
+        }
+      ]
+    }
+  ],
+  "crashes": [
+    {
+      "engine": "sqlite",
+      "phase": "before",
+      "prefix": 0,
+      "wal": 146226,
+      "uncertain": 0,
+      "live": 120,
+      "temp_files": 1,
+      "recovery_ms": 41.09483404317871,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "sqlite",
+      "phase": "after",
+      "prefix": 146226,
+      "wal": 146226,
+      "uncertain": 0,
+      "live": 120,
+      "temp_files": 0,
+      "recovery_ms": 6.1677920166403055,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "sqlite",
+      "acks": 64,
+      "reads": 254,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 29.77837499929592,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "sqlite",
+      "acks": 64,
+      "reads": 234,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 30.168874945957214,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "sqlite",
+      "acks": 64,
+      "reads": 263,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 31.960833992343396,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "pg",
+      "phase": "before",
+      "prefix": 0,
+      "wal": 146226,
+      "uncertain": 0,
+      "live": 120,
+      "temp_files": 1,
+      "recovery_ms": 40.528499986976385,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "pg",
+      "phase": "after",
+      "prefix": 146226,
+      "wal": 146226,
+      "uncertain": 0,
+      "live": 120,
+      "temp_files": 0,
+      "recovery_ms": 5.886374972760677,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "pg",
+      "acks": 64,
+      "reads": 263,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 29.58066697465256,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "pg",
+      "acks": 64,
+      "reads": 281,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 30.78966698376462,
+      "uncertain_present": 0
+    },
+    {
+      "engine": "pg",
+      "acks": 64,
+      "reads": 228,
+      "phase": "writes",
+      "prefix": 146226,
+      "wal": 215370,
+      "uncertain": 4,
+      "live": 184,
+      "temp_files": 0,
+      "recovery_ms": 28.3595829969272,
+      "uncertain_present": 0
+    }
+  ]
+}
