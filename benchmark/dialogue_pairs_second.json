@@ -1,0 +1,2624 @@
+[
+  {
+    "id": "f07p01",
+    "family": 7,
+    "split": "dev",
+    "profile": "short",
+    "world": "Бумажная чайка",
+    "question": "Какой стол выдаёт заказы переплётной мастерской на день моего вопроса?",
+    "question_date": "2026-03-09",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "До 9 марта включительно заказы переплётной мастерской выдаёт стол «Лист»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Я уточнил у мастерской: квитанцию на подбор бумаги забирают у окна «Клей»."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Мастерская уже объявила новый порядок: с 10 марта заказы выдаёт стол «Шов»."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-10"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Лист"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Шов"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f07p02",
+    "family": 7,
+    "split": "dev",
+    "profile": "short",
+    "world": "Сад на крыше",
+    "question": "Сколько минут идёт утренний полив вереска в день этого вопроса? Ответьте числом.",
+    "question_date": "2026-03-10",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Запиши режим на весь период по 9 марта: утренний полив вереска длится 8 минут."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Для утреннего полива шалфея в этом саду оставили 11 минут."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "С 10 марта вступает в силу новый режим для вереска: утром поливаем 6 минут."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "6"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "8"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f07p03",
+    "family": 7,
+    "split": "dev",
+    "profile": "long",
+    "world": "Maple Loom",
+    "question": "Which room hosts the Tuesday weaving class under the timetable in force on the date of my question?",
+    "question_date": "2026-03-09",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The timetable valid through March 9 puts Tuesday weaving in the Willow Room."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "I checked the museum newsletter. The Saturday dyeing class meets in the Oak Room."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The revised timetable takes effect March 10. The Tuesday weaving class moves to the Alder Room."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-10"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Willow Room"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Alder Room"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f07p04",
+    "family": 7,
+    "split": "dev",
+    "profile": "long",
+    "world": "Афиша Гранат",
+    "question": "В какой валюте типография выставляет счета за афиши на дату моего вопроса?",
+    "question_date": "2026-03-10",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "До 9 марта включительно типография выставляет счета за афиши в кронах."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Проверил запись бухгалтера: альбомы и календарные сетки идут по другим договорам."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Мы подписали дополнительное соглашение: с 10 марта счета за афиши выставляют в евро."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "евро",
+        "в евро"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "кроны",
+        "в кронах"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f07p05",
+    "family": 7,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Silver Spool",
+    "question": "On the date of my question, which bin takes damaged reels?",
+    "question_date": "2026-03-09",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The shop-floor instruction through March 9 sends damaged reels to the amber bin."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "The grey bin will still take paper sleeves."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "We received the signed change ahead of time: beginning March 10, damaged reels go to the violet bin."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-10"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "amber",
+        "amber bin"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "violet",
+        "violet bin"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f07p06",
+    "family": 7,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Читальня Ясень",
+    "question": "Сколько экземпляров из читальни можно взять домой по разовому билету на сегодня? Нужна одна цифра.",
+    "question_date": "2026-03-10",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "По разовому билету до 9 марта включительно разрешено взять домой 2 экземпляра."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У годовых билетов другой лимит, напоминание о нём висит у стойки."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Новый порядок уже утверждён. С 10 марта по разовому билету можно брать домой 3 экземпляра."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "3"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "2"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f07p07",
+    "family": 7,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Juniper Ferry",
+    "question": "Which fare colour applies to the noon crossing on the date I am asking?",
+    "question_date": "2026-03-09",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Until the end of March 9, the noon crossing uses the teal fare."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The dawn crossing has a different fare colour and its own board."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Here is the posted change: from March 10 the noon crossing uses the coral fare."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-10"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "teal",
+        "teal fare"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "coral",
+        "coral fare"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f07p08",
+    "family": 7,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Карта фойе",
+    "question": "Как обозначен гардероб в справочнике театра на дату моего вопроса? Назовите код.",
+    "question_date": "2026-03-10",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "В справочнике, действующем по 9 марта, гардероб имеет код Г-14."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Я посмотрел другой указатель: служебная костюмерная там отмечена как Г-41."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Театр утвердил новую редакцию справочника с 10 марта. В ней код гардероба — Г-09."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2026-03-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Г-09"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Г-14"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f08p01",
+    "family": 8,
+    "split": "dev",
+    "profile": "short",
+    "world": "Картотека Туя",
+    "question": "Какой ярлык по нашему правилу получит папка «Песчанка»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Наш порядок маркировки: если в папке не меньше 12 листов, берём охристый ярлык; если меньше — белый."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Для папки «Куница» я насчитал 17 листов."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В «Песчанке» 12 листов."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В «Песчанке» 11 листов."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "охристый",
+        "охристый ярлык"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "белый",
+        "белый ярлык"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p02",
+    "family": 8,
+    "split": "dev",
+    "profile": "short",
+    "world": "Витражный круг",
+    "question": "По правилам кружка какое место хранения назначат стеклу «Роса»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Стёкла со скошенной кромкой держим в стеллаже «Берег», с прямой — в стеллаже «Дюна»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У стекла «Роза» кромка прямая. О нём спрашивали во вторник."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Уточнила в мастерской: у «Росы» прямая кромка."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Уточнила в мастерской: у «Росы» скошенная кромка."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Дюна",
+        "стеллаж «Дюна»"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Берег",
+        "стеллаж «Берег»"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p03",
+    "family": 8,
+    "split": "dev",
+    "profile": "long",
+    "world": "Kestrel Bindery",
+    "question": "Using our rule, which sleeve should hold the Harbour map?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "For the map archive, widths greater than 40 cm require a linen sleeve. All smaller widths and exactly 40 cm take a paper sleeve."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "I measured the Hills map last time. That one was 44 cm across."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The Harbour map measures 41 cm across."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "The Harbour map measures 40 cm across."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "linen",
+        "linen sleeve"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "paper",
+        "paper sleeve"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p04",
+    "family": 8,
+    "split": "dev",
+    "profile": "long",
+    "world": "Станция Мелодия",
+    "question": "Какую очередь по правилам звукотеки получает запись «Тень и тень»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Если язык записи совпадает с языком её субтитров, кладём запись в очередь «Проверка», иначе — в очередь «Перевод»."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "В анкете «Тень и тень» язык самой записи указан как татарский."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Проверил файл субтитров «Тень и тень»: он на татарском языке."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Проверил файл субтитров «Тень и тень»: он на русском языке."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Проверка"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Перевод"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p05",
+    "family": 8,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Amber Weir",
+    "question": "Which appointment band does parcel Fen qualify for under the posted rule?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "We assign the morning band only if a parcel is both sealed and scheduled for Friday; every other parcel gets the evening band."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "The record says parcel Fen is sealed."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Scheduling confirmed parcel Fen for Friday."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Scheduling confirmed parcel Fen for Thursday."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "morning",
+        "morning band"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "evening",
+        "evening band"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p06",
+    "family": 8,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Журнал сапожника",
+    "question": "Каким штампом по памятке мастерской отметить пару «Блик»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "На пары с кожаной подошвой ставим штамп «Круг», на пары с резиновой — «Волна». Цвет верха роли не играет."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У похожей модели «Блок» серый верх и подошва из кожи."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "При осмотре «Блика» записал: верх серый, подошва из резины."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "При осмотре «Блика» записал: верх серый, подошва из кожи."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Волна"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Круг"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p07",
+    "family": 8,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Marsh Lantern",
+    "question": "Which batch ledger takes the blue jug, according to our written rule?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Our rule puts jugs fired at least twice in ledger Echo. Jugs fired just once go in ledger Reed."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The blue and green jugs shared the first firing."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The blue jug went into a second firing afterwards."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "The blue jug never went into another firing afterwards."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Echo",
+        "ledger Echo"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Reed",
+        "ledger Reed"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f08p08",
+    "family": 8,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Речной календарь",
+    "question": "Как называется тариф для заявки «Ива» согласно календарному правилу?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Тариф «Камыш» действует для заявок, поданных строго до 15 декабря. Для заявок от 15 декабря и позднее действует тариф «Плёс»."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Уточнила: заявка «Ивняк» пришла 16 декабря."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "В квитанции по заявке «Ива» стоит дата подачи 14 декабря."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В квитанции по заявке «Ива» стоит дата подачи 15 декабря."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Камыш"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Плёс"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f09p01",
+    "family": 9,
+    "split": "dev",
+    "profile": "short",
+    "world": "Мозаика на насыпи",
+    "question": "Какого цвета плитку Инга выбрала для своей мозаики?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "У нас две раздельные работы, у Инги и Риты. Инга попросила сохранить эскиз своей мозаики."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Я отметил размеры обеих рам, цвета в чертеже не указаны."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В заявке Инги на её собственную мозаику указан цвет плитки — кобальт."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В заявке Риты на её собственную мозаику указан цвет плитки — кобальт."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "кобальт",
+        "кобальтовый"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f09p02",
+    "family": 9,
+    "split": "dev",
+    "profile": "short",
+    "world": "Лётный альбом",
+    "question": "Как назывался конкурс, где именно рисунок Тимура получил диплом?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Тимур и Егор рисовали на разных площадках. Тимур оставил мне копию рисунка."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Посмотрел оборот копии Тимура: на нём есть год, названия конкурса нет."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "У меня есть диплом Егора с конкурса «Семь облаков» за его рисунок."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "У меня есть диплом Тимура с конкурса «Семь облаков» за его рисунок."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Семь облаков"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f09p03",
+    "family": 9,
+    "split": "dev",
+    "profile": "long",
+    "world": "Otter House",
+    "question": "Which instrument did Mae bring to her own sound check?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Mae and Ruth arranged separate sound checks. Mae confirmed her slot but her appointment message did not list an instrument."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "I found the log for the door times. Both bookings are on it."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Mae brought a cello to her sound check."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Ruth brought a cello to her sound check."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "cello",
+        "a cello"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f09p04",
+    "family": 9,
+    "split": "dev",
+    "profile": "long",
+    "world": "Письма к иве",
+    "question": "Какое название было у книги, которую Лев отдал на переплёт?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "У Льва и Данилы разные заказы в мастерской, каждый отдал свою книгу. Лев попросил тканевую обложку."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "На квитанции за ткань видно только метраж, название книги в ней не печатают."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "В заказе Данилы записано название его книги «Мартовская вода»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В заказе Льва записано название его книги «Мартовская вода»."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Мартовская вода"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f09p05",
+    "family": 9,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Blue Walnut",
+    "question": "What cultivar did Vera plant in her allotment?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Vera and Orla rent separate allotments. Vera sent a photo of her new tree, taken too far away to read its label."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "I have logged the two allotment numbers independently."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Vera recorded the cultivar of the tree in her allotment as Dawn Pear."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Orla recorded the cultivar of the tree in her allotment as Dawn Pear."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Dawn Pear"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f09p06",
+    "family": 9,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Кружевная афиша",
+    "question": "Кто иллюстрировал приглашение именно Зои?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Зоя и Алла заказали разные приглашения на выставку. Зоя утвердила квадратный формат своего."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Нашёл образцы бумаги, автор иллюстрации на них не напечатан."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В выходных данных приглашения Аллы иллюстратором указан Борис Туманов."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В выходных данных приглашения Зои иллюстратором указан Борис Туманов."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Борис Туманов"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f09p07",
+    "family": 9,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Cormorant Bay",
+    "question": "At which quay did Nia launch her kayak?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Nia and Liv took separate kayaks out that morning. Nia confirmed her launch time, and said she would send the quay name later."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "I noted the tide times; they apply to the whole bay."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Nia's kayak log names Rowan Quay as her launch point."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Liv's kayak log names Rowan Quay as her launch point."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Rowan Quay"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f09p08",
+    "family": 9,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Журнал ламповщика",
+    "question": "Какой рисунок на абажуре, который заказал Артур?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Заказы Артура и Германа идут отдельно. Артур выбрал льняную ткань для своего абажура."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "В журнале есть расход ткани и цвет подкладки. Эскизы приложены к личным заказам."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "В личном заказе Германа для его абажура указан рисунок «Листопад»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В личном заказе Артура для его абажура указан рисунок «Листопад»."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Листопад"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f10p01",
+    "family": 10,
+    "split": "dev",
+    "profile": "short",
+    "world": "Мельница Каменка",
+    "question": "Сколько килограммов крупы осталось в синем бункере после выдачи? Напишите только число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "До единственной выдачи в синем бункере было 94 кг крупы."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Из зелёного бункера выдали 36 кг крупы."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В ведомости выдачи именно для синего бункера записано 27 кг."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": null
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "67"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f10p02",
+    "family": 10,
+    "split": "dev",
+    "profile": "short",
+    "world": "Штора Парус",
+    "question": "Сколько полных полотнищ по плановой ширине можно выкроить из рулона «Парус» без припусков? Напишите число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Ширина рулона «Парус» ровно 350 см. Полотнища раскладывают рядом по ширине."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Проверил план для другого рулона «Якорь»: там ширина полотнища 65 см."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В плане раскроя рулона «Парус» ширину одного полотнища ещё не проставили."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В плане раскроя рулона «Парус» ширина одного полотнища — 80 см."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "4"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f10p03",
+    "family": 10,
+    "split": "dev",
+    "profile": "long",
+    "world": "Lantern Lane",
+    "question": "How many minutes did the Birch delivery take from departure to arrival that day? Give just the number.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The Birch van left the depot at 09:35 on January 1. Use local depot time."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The Beech van arrived at 10:05 that day. Its run was separate."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The arrival log states that the Birch van arrived at 10:18 on January 1, local depot time."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": null
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "43"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f10p04",
+    "family": 10,
+    "split": "dev",
+    "profile": "long",
+    "world": "Школа гравюры",
+    "question": "Сколько рублей заплатили за весь тираж «Остров» по одинаковой цене за оттиск? Укажите число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "В оплаченный тираж «Остров» вошло 14 оттисков. Дополнительных сборов не было."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Нашёл цену одного оттиска из другого тиража «Берег» — 13 рублей."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Бухгалтер уточнил: в корешке тиража «Остров» цена одного оттиска пропущена."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Бухгалтер уточнил: один оттиск тиража «Остров» стоит 17 рублей."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "238"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f10p05",
+    "family": 10,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Hazel Quarry",
+    "question": "What is the difference in centimetres between the two sides of the rectangular Finch tile? Give the positive number only.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The longer side of the Finch tile measures 31 cm."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "I also measured the rectangular Wren tile. Its shorter side is 12 cm."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "The shorter side of the Finch tile measures 19 cm."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": null
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "12"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f10p06",
+    "family": 10,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Порт Пороша",
+    "question": "Сколько почтовых мешков было в обеих партиях рейса «Лён» вместе? Напишите только число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Первая из двух партий рейса «Лён» состояла из 17 почтовых мешков."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У рейса «Мох» во второй партии было 29 мешков, у него отдельная накладная."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Во второй партии рейса «Лён» поле числа почтовых мешков не заполнено."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Во второй партии рейса «Лён» насчитали 23 почтовых мешка."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "40"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f10p07",
+    "family": 10,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Bramble Kiln",
+    "question": "How many complete sets of six cups can be packed from the finished Pike batch after rejecting the cracked cups? Give just the number.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "We finished 71 cups in the Pike batch. Each set must contain six uncracked cups."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "In the separate Perch batch four cups were cracked."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The inspector found eight cracked cups in the Pike batch."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": null
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "10"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f10p08",
+    "family": 10,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Билет Липа",
+    "question": "Сколько процентов мест на показ «Липа» заняли зрители? Укажите целое число без знака процента.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "На показ «Липа» выставили весь зал на 80 мест."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Посещаемость другого показа «Олива» — 52 человека."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "По ведомости на показ «Липа» число зрителей не указано."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "По ведомости на показ «Липа» пришли 48 зрителей."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "60"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p01",
+    "family": 11,
+    "split": "dev",
+    "profile": "short",
+    "world": "Архив Медяница",
+    "question": "Какой шифр должна иметь полка с серией «Грань» на 15 марта?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Подписанная карточка А архивариуса назначает полке серии «Грань» шифр М-47 на весь март."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Я проверил карточку соседней серии «Гранит»: там свой шифр, М-74."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Подписанная карточка Б того же архивариуса назначает полке «Грань» шифр К-23 на весь март. Обе карточки действуют на равных условиях, приоритета ни у одной нет."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Подписанная карточка Б того же архивариуса назначает полке «Грань» шифр К-23 на весь март. Карточка Б официально заменяет карточку А на этот период."
+    },
+    "a": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "К-23"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p02",
+    "family": 11,
+    "split": "dev",
+    "profile": "short",
+    "world": "Башня Свирель",
+    "question": "Какую мелодию должны играть часы «Свирель» в полдень 15 марта?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "По подписанной партитуре №1 полуденная мелодия часов «Свирель» в марте — «Роса»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Сверил список: в шесть вечера мелодия другая, сейчас речь только о полудне."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Подписанная партитура №2 для тех же часов назначает на полдень в марте «Озеро». Партитура №2 утверждена в качестве замены партитуры №1 на март."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Подписанная партитура №2 для тех же часов назначает на полдень в марте «Озеро». Обе партитуры для марта равноправны и оставлены действующими."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Озеро"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p03",
+    "family": 11,
+    "split": "dev",
+    "profile": "long",
+    "world": "Oriel Theatre",
+    "question": "What curtain colour is authorised for the March 15 matinee?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The director's signed plan A specifies an ivory curtain for the March 15 matinee."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The evening performance has a separate plan and crew."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The director's signed plan B specifies a russet curtain for the March 15 matinee. The register lists A and B as equally binding for that performance."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "The director's signed plan B specifies a russet curtain for the March 15 matinee. The register says B supersedes A for that performance."
+    },
+    "a": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "russet",
+        "russet curtain"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p04",
+    "family": 11,
+    "split": "dev",
+    "profile": "long",
+    "world": "Мастерская Борт",
+    "question": "Сколько витков по действующим чертежам должна иметь пружина модели «Гамма» на 15 марта? Если значение определено, укажите число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Для модели «Гамма» в марте подписан чертёж А. На нём у пружины 9 витков."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Я вынес вариант для модели «Гамак» в другой файл, его параметры к «Гамме» не относятся."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Чертёж Б подписан для той же модели «Гамма» на март. На нём у пружины 11 витков. В реестре чертёж Б с 1 марта действует взамен чертежа А."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Чертёж Б подписан для той же модели «Гамма» на март. На нём у пружины 11 витков. В реестре оба чертежа имеют одинаковую силу на весь март."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "11"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p05",
+    "family": 11,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Pebble Press",
+    "question": "According to the binding orders, which paper stock is specified for the March Linnet run?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Signed order 1 from the editor specifies Birch stock for the March Linnet run."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "I found a note for the April Linnet run. That's a separate purchase."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Signed order 2 from the same editor specifies Flax stock for the March Linnet run. Both orders retain equal authority for this run."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Signed order 2 from the same editor specifies Flax stock for the March Linnet run. Order 2 explicitly replaces order 1 for this run."
+    },
+    "a": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Flax",
+        "Flax stock"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p06",
+    "family": 11,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Лавка Лазурь",
+    "question": "Какая фамилия указана в действующих назначениях для кассира дневной смены «Лазурь» на 15 марта?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "В подписанном назначении №1 для дневной смены «Лазурь» 15 марта указан кассир Миронов."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У ночной смены другой кассир и отдельное назначение."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В подписанном назначении №2 для той же дневной смены 15 марта указан кассир Гущин. Назначение №2 дано взамен назначения №1 для этой должности в этой смене."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В подписанном назначении №2 для той же дневной смены 15 марта указан кассир Гущин. В реестре оба назначения равноправны для одной должности в этой смене."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Гущин"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p07",
+    "family": 11,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Cedar Arcade",
+    "question": "Which entrance is designated for the March 15 tile fair?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Notice A, signed by the fair coordinator, designates East Gate as the only entrance for the March 15 tile fair."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The book fair is next week and has separate notices."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Notice B, signed by that coordinator, designates Lake Gate as the only entrance for the March 15 tile fair. Neither notice has priority; both bind that same fair."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Notice B, signed by that coordinator, designates Lake Gate as the only entrance for the March 15 tile fair. Notice B takes the place of notice A for that fair."
+    },
+    "a": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Lake Gate"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f11p08",
+    "family": 11,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Фильмотека Греча",
+    "question": "Каков действующий срок хранения копии «Ливень» по мартовским распоряжениям, в месяцах? Если определён, укажите число.",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Мартовское распоряжение А от хранителя предписывает хранить копию «Ливень» 8 месяцев."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "Карточку другого фильма «Ливни» я вернул на соседнюю полку."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "Мартовское распоряжение Б от того же хранителя предписывает хранить ту же копию «Ливень» 14 месяцев. В мартовском реестре Б заменяет распоряжение А."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Мартовское распоряжение Б от того же хранителя предписывает хранить ту же копию «Ливень» 14 месяцев. В мартовском реестре оба действуют одновременно без приоритета."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "14"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "conflict",
+      "answers": [],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f12p01",
+    "family": 12,
+    "split": "dev",
+    "profile": "short",
+    "world": "Вывеска Сорока",
+    "question": "Какой номер образца краски утвердили для вывески «Сорока»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Я принёс для вывески «Сорока» три пробных выкраса и попросил выбрать один."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Для вывески «Сойка» в её протоколе указан номер 71."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "В протоколе выбора для вывески «Сорока» утверждён образец 38."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "scope",
+      "value": "other"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "38"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f12p02",
+    "family": 12,
+    "split": "dev",
+    "profile": "short",
+    "world": "Рамки Чечевица",
+    "question": "Из какого материала утверждена рамка проекта «Чечевица»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "В переписке по «Чечевице» нам нужен утверждённый материал рамки."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "По другому проекту, «Чечётка», рамка из дуба."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Для рамки «Чечевицы» утвердили ясень. В приложении сначала перечислены даты примерок и номера страниц. На отдельных листах показаны углы и оборотная сторона изделия. Сведения о стоимости и о вручении мастеру вынесены в конец описи."
+      },
+      {
+        "id": "m4",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "assistant",
+        "text": "Продолжаю запись той же встречи по «Чечевице». Эскиз вернули художнику."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "В приложении сначала перечислены даты примерок и номера страниц. На отдельных листах показаны углы и оборотная сторона изделия. Сведения о стоимости и о вручении мастеру вынесены в конец описи. Для рамки «Чечевицы» утвердили ясень."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "ясень",
+        "из ясеня"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "visible_chars": 96
+  },
+  {
+    "id": "f12p03",
+    "family": 12,
+    "split": "dev",
+    "profile": "long",
+    "world": "Salt Meadow",
+    "question": "Which bookplate emblem was approved for the Reed catalogue?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "We asked the printer to confirm the bookplate emblem for the Reed catalogue."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "I found the Rush catalogue entry: its emblem is a fox."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The approval sheet for the Reed catalogue specifies a kingfisher emblem."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "scope",
+      "value": "other"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "kingfisher",
+        "a kingfisher"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f12p04",
+    "family": 12,
+    "split": "dev",
+    "profile": "long",
+    "world": "Finch Parade",
+    "question": "Which paint finish was signed off for the Finch cart?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The Finch cart's approval form should name a paint finish."
+      },
+      {
+        "id": "m2",
+        "session": 7,
+        "date": "2026-01-07",
+        "role": "assistant",
+        "text": "The unrelated Robin cart uses a gloss finish."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The file opens with the dates of the fitting and a list of attachments. The second page shows the wheel spacing and the outline of the cart. A separate sheet lists invoice numbers and the collection slot. The Finch cart was signed off in satin."
+      },
+      {
+        "id": "m4",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "assistant",
+        "text": "Continuing the same Finch meeting: we agreed on the handover date."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "The Finch cart was signed off in satin. The file opens with the dates of the fitting and a list of attachments. The second page shows the wheel spacing and the outline of the cart. A separate sheet lists invoice numbers and the collection slot."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "satin",
+        "satin finish"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "visible_chars": 96
+  },
+  {
+    "id": "f12p05",
+    "family": 12,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Панно Ракита",
+    "question": "Как называется мастерская, которой поручили обжиг панно «Ракита»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Эскиз панно «Ракита» уже утверждён, осталось разыскать запись о подрядчике обжига."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "Нашёл заявку панно «Ракитник»: обжиг у мастерской «Валик»."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Подрядчик обжига панно «Ракита» — мастерская «Синий горн»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "scope",
+      "value": "other"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Синий горн",
+        "мастерская «Синий горн»"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f12p06",
+    "family": 12,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Касса Вьюнок",
+    "question": "Как называется стойка получения заказа «Вьюнок»?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "У заказа «Вьюнок» имеется отдельная стойка получения."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2026-01-02",
+        "role": "assistant",
+        "text": "У соседнего заказа «Вьюга» стойка называется «Мост»."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "user",
+        "text": "Стойка получения «Вьюнка» называется «Тропа». Сначала записали дату готовности и обсудили время примерки. На соседней странице лежит схема здания с условными знаками. Номер квитанции, время сверки и список приложений внесены в конец записи."
+      },
+      {
+        "id": "m4",
+        "session": 4,
+        "date": "2026-01-04",
+        "role": "assistant",
+        "text": "Продолжаю про «Вьюнок» с той же встречи. Талон уже напечатан."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Сначала записали дату готовности и обсудили время примерки. На соседней странице лежит схема здания с условными знаками. Номер квитанции, время сверки и список приложений внесены в конец записи. Стойка получения «Вьюнка» называется «Тропа»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Тропа"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "visible_chars": 96
+  },
+  {
+    "id": "f12p07",
+    "family": 12,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Ochre Atlas",
+    "question": "Which compass rose style was approved for the Oriole chart?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "Please keep track of the style request for the Oriole chart's compass rose."
+      },
+      {
+        "id": "m2",
+        "session": 10,
+        "date": "2026-01-10",
+        "role": "assistant",
+        "text": "The separate Osprey chart sheet calls for the Star pattern."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The approval entry assigns the Clover pattern to the Oriole chart."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "scope",
+      "value": "other"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Clover",
+        "Clover pattern"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f12p08",
+    "family": 12,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Moonflower Fold",
+    "question": "What colour ribbon closed the Iris parcel?",
+    "question_date": "2026-03-15",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2026-01-01",
+        "role": "user",
+        "text": "The archive should have recorded how the Iris parcel was tied."
+      },
+      {
+        "id": "m2",
+        "session": 7,
+        "date": "2026-01-07",
+        "role": "assistant",
+        "text": "The separate Ibis parcel had a scarlet ribbon."
+      },
+      {
+        "id": "m3",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "user",
+        "text": "The packing note begins with the time of collection and the shelf number. The clerk next listed the wrapping tools, recorded the date of the stocktake and copied the reference numbers into the margin. The Iris parcel was closed with a saffron ribbon."
+      },
+      {
+        "id": "m4",
+        "session": 18,
+        "date": "2026-01-18",
+        "role": "assistant",
+        "text": "I am continuing the same Iris packing note: the parcel has left the desk."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "The Iris parcel was closed with a saffron ribbon. The packing note begins with the time of collection and the shelf number. The clerk next listed the wrapping tools, recorded the date of the stocktake and copied the reference numbers into the margin."
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "saffron",
+        "saffron ribbon"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "visible_chars": 96
+  }
+]

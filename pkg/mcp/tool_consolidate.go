@@ -70,11 +70,17 @@ func (n *collectionNeighbors) Edges(ctx context.Context, recs []consolidate.Memo
 		// which indexes Embed(key+" "+value). A value-only query vector is
 		// asymmetric against the key+value stored vectors and systematically
 		// under-scores records whose key carries text, starving the clusterer.
-		vec, err := n.deps.Embed(ctx, r.Key+" "+r.Value)
+		vec, version, err := embedForCollection(ctx, n.deps, n.collection, r.Key+" "+r.Value, false)
+		if errors.Is(err, store.ErrEmbeddingContractMismatch) {
+			return nil, err
+		}
 		if err != nil {
 			continue // skip this candidate; partial graph is fine
 		}
-		results, err := n.deps.CollectionSearch(n.collection, vec, cfg.TopK+1)
+		results, err := searchEmbeddedCollection(n.deps, n.collection, vec, cfg.TopK+1, version)
+		if errors.Is(err, store.ErrEmbeddingContractMismatch) {
+			return nil, err
+		}
 		if err != nil {
 			// A dim mismatch is a collection-level condition: every candidate
 			// will fail identically, so flag it once and stop building edges

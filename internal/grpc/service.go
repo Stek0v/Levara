@@ -68,12 +68,21 @@ type Service struct {
 
 // NewService creates a gRPC service backed by CollectionManager.
 func NewService(collections *store.CollectionManager, cluster *store.Cluster, dim int) *Service {
+	return NewServiceWithBM25(collections, cluster, dim, nil)
+}
+
+// NewServiceWithBM25 shares the server's registry across transports.
+// A nil registry gives the service its own collection indexes.
+func NewServiceWithBM25(collections *store.CollectionManager, cluster *store.Cluster, dim int, indexes *bm25.IndexRegistry) *Service {
+	if indexes == nil {
+		indexes = bm25.NewIndexRegistry()
+	}
 	return &Service{
 		collections: collections,
 		cluster:     cluster,
 		dim:         dim,
 		llmCache:    llmcache.New(10000, 0),
-		bm25Indexes: bm25.NewIndexRegistry(),
+		bm25Indexes: indexes,
 		graphCaches: make(map[string]*graphdb.CachedWriter),
 	}
 }
@@ -103,7 +112,7 @@ func (s *Service) SetEmbedDefaults(client *embed.Client, endpoint, model string)
 // pattern (pkg/orchestrator/pipeline.go) so gRPC stops fanning out fresh HTTP
 // pools on every search.
 func (s *Service) resolveEmbedClient(reqEndpoint, reqModel string, batchSize, concurrency int) (*embed.Client, error) {
-	if reqEndpoint == "" {
+	if reqEndpoint == "" || s.embedClient.RoutingEnabled() {
 		if s.embedClient == nil {
 			return nil, status.Errorf(codes.InvalidArgument, "embed_endpoint required (no server default configured)")
 		}
@@ -120,6 +129,20 @@ func (s *Service) resolveEmbedClient(reqEndpoint, reqModel string, batchSize, co
 		concurrency = 1
 	}
 	return embed.NewClient(reqEndpoint, model, batchSize, concurrency), nil
+}
+
+// collectionEncoder keeps explicit gRPC overrides on the collection's configured
+// route. Deployments without a route registry retain per-request providers.
+func (s *Service) collectionEncoder(base *embed.Client, collection, endpoint, model string) (*embed.Client, error) {
+	client, err := base.ForCollection(s.collections, collection)
+	if err != nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "%v", err)
+	}
+	if client.RoutingEnabled() && ((model != "" && model != client.Model()) ||
+		(endpoint != "" && strings.TrimRight(endpoint, "/") != strings.TrimRight(client.Endpoint(), "/"))) {
+		return nil, status.Errorf(codes.FailedPrecondition, "embedding override conflicts with the configured collection contract")
+	}
+	return client, nil
 }
 
 // BM25Indexes returns the shared BM25 index registry for HTTP handlers.
@@ -200,6 +223,11 @@ func (s *Service) batchInsert(req *pb.BatchInsertReq) (*pb.BatchInsertResp, []er
 		return &pb.BatchInsertResp{Failed: int32(len(req.Records)), Errors: []string{"collection and records are required"}}, nil
 	}
 
+	if idx := s.bm25Indexes.Get(req.Collection); idx != nil {
+		if err := idx.Ready(); err != nil {
+			return &pb.BatchInsertResp{Failed: int32(len(req.Records)), Errors: []string{"BM25 index unavailable"}}, []error{err}
+		}
+	}
 	items := make([]store.BatchItem, 0, len(req.Records))
 	originalIndexes := make([]int, 0, len(req.Records))
 	var errs []error
@@ -327,11 +355,12 @@ func (s *Service) GetByID(_ context.Context, req *pb.GetByIDReq) (*pb.GetByIDRes
 		return &pb.GetByIDResp{}, nil
 	}
 
-	db, err := s.collections.Get(req.Collection)
+	db, release, err := s.collections.Acquire(req.Collection)
 	if err != nil {
 		return nil, status.Errorf(codes.NotFound, "collection %q not found", req.Collection)
 	}
 
+	defer release()
 	records := make([]*pb.RecordEntry, 0, len(req.Ids))
 	for _, id := range req.Ids {
 		_, meta, found := db.Get(id)
@@ -660,6 +689,11 @@ func (s *Service) BatchEmbedAndIndex(ctx context.Context, req *pb.BatchEmbedAndI
 			continue
 		}
 
+		client, err := s.collectionEncoder(embedClient, group.Collection, req.EmbedEndpoint, req.EmbedModel)
+		if err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
 		// Create collection if needed
 		if !s.collections.Has(group.Collection) {
 			if err := s.collections.Create(group.Collection); err != nil {
@@ -676,7 +710,7 @@ func (s *Service) BatchEmbedAndIndex(ctx context.Context, req *pb.BatchEmbedAndI
 		}
 
 		// Embed all texts (batched + concurrent internally)
-		vectors, err := embedClient.EmbedTexts(ctx, texts)
+		vectors, err := client.EmbedTexts(ctx, texts)
 		if err != nil {
 			errs = append(errs, fmt.Sprintf("embed %s: %v", group.Collection, err))
 			continue
@@ -692,7 +726,7 @@ func (s *Service) BatchEmbedAndIndex(ctx context.Context, req *pb.BatchEmbedAndI
 			if meta == "" {
 				meta = "{}"
 			}
-			if err := s.collections.Insert(group.Collection, item.Id, vectors[i], meta); err != nil {
+			if err := client.InsertVector(s.collections, group.Collection, item.Id, vectors[i], meta); err != nil {
 				errs = append(errs, fmt.Sprintf("insert %s/%s: %v", group.Collection, item.Id, err))
 				continue
 			}
@@ -914,8 +948,14 @@ func (s *Service) ParallelWriteDataPoints(ctx context.Context, req *pb.ParallelW
 			if grp.Collection == "" || len(grp.Items) == 0 {
 				continue
 			}
+			client, err := s.collectionEncoder(embedClient, grp.Collection, req.EmbedEndpoint, req.EmbedModel)
+			if err != nil {
+				r.err = err
+				continue
+			}
 			if !s.collections.Has(grp.Collection) {
 				if err := s.collections.Create(grp.Collection); err != nil {
+					r.err = err
 					continue
 				}
 				r.collsCreated++
@@ -924,7 +964,7 @@ func (s *Service) ParallelWriteDataPoints(ctx context.Context, req *pb.ParallelW
 			for i, item := range grp.Items {
 				texts[i] = item.Text
 			}
-			vecs, err := embedClient.EmbedTexts(ctx, texts)
+			vecs, err := client.EmbedTexts(ctx, texts)
 			if err != nil {
 				r.err = err
 				continue
@@ -936,7 +976,9 @@ func (s *Service) ParallelWriteDataPoints(ctx context.Context, req *pb.ParallelW
 					if meta == "" {
 						meta = "{}"
 					}
-					if err := s.collections.Insert(grp.Collection, item.Id, vecs[i], meta); err == nil {
+					if err := client.InsertVector(s.collections, grp.Collection, item.Id, vecs[i], meta); err != nil {
+						r.err = err
+					} else {
 						r.indexCount++
 					}
 				}
@@ -973,18 +1015,27 @@ func (s *Service) ParallelWriteDataPoints(ctx context.Context, req *pb.ParallelW
 		for i, t := range dedupResult.Triplets {
 			tripletTexts[i] = t.Text
 		}
-		if !s.collections.Has("Triplet_text") {
-			s.collections.Create("Triplet_text")
+		const collection = "Triplet_text"
+		client, err := s.collectionEncoder(embedClient, collection, req.EmbedEndpoint, req.EmbedModel)
+		if err == nil {
+			err = s.collections.Create(collection)
 		}
-		if vecs, err := embedClient.EmbedTexts(ctx, tripletTexts); err == nil {
-			for i, t := range dedupResult.Triplets {
-				if i < len(vecs) {
-					meta := fmt.Sprintf(`{"from_node_id":"%s","to_node_id":"%s"}`, t.FromNodeID, t.ToNodeID)
-					s.collections.Insert("Triplet_text", t.ID, vecs[i], meta)
+		var vecs [][]float32
+		if err == nil {
+			vecs, err = client.EmbedTexts(ctx, tripletTexts)
+		}
+		if err != nil {
+			resp.Errors = append(resp.Errors, fmt.Sprintf("embed triplets: %v", err))
+		} else {
+			resp.VectorsEmbedded += int32(len(vecs))
+			for i, t := range dedupResult.Triplets[:min(len(vecs), len(dedupResult.Triplets))] {
+				meta := fmt.Sprintf(`{"from_node_id":"%s","to_node_id":"%s"}`, t.FromNodeID, t.ToNodeID)
+				if err := client.InsertVector(s.collections, collection, t.ID, vecs[i], meta); err != nil {
+					resp.Errors = append(resp.Errors, fmt.Sprintf("insert triplet: %v", err))
+				} else {
+					resp.VectorsIndexed++
 				}
 			}
-			resp.VectorsEmbedded += int32(len(vecs))
-			resp.VectorsIndexed += int32(len(vecs))
 		}
 	}
 
@@ -1019,6 +1070,10 @@ func (s *Service) SearchByText(ctx context.Context, req *pb.SearchByTextReq) (*p
 			timeoutMs = 5000
 		}
 		rerankClient = rerank.NewClient(req.RerankEndpoint, req.RerankModel, 0, timeoutMs)
+	}
+	embedClient, err = s.collectionEncoder(embedClient, req.Collection, req.EmbedEndpoint, req.EmbedModel)
+	if err != nil {
+		return nil, err
 	}
 	sp := pipeline.NewSearchPipeline(embedClient, s.collections, rerankClient)
 
@@ -1086,6 +1141,10 @@ func (s *Service) BatchSearchByText(ctx context.Context, req *pb.BatchSearchByTe
 	}
 
 	embedClient, err := s.resolveEmbedClient(req.EmbedEndpoint, req.EmbedModel, 16, 3)
+	if err != nil {
+		return nil, err
+	}
+	embedClient, err = s.collectionEncoder(embedClient, req.Collection, req.EmbedEndpoint, req.EmbedModel)
 	if err != nil {
 		return nil, err
 	}
@@ -1264,11 +1323,31 @@ func (s *Service) GraphCompletionSearch(ctx context.Context, req *pb.GraphComple
 		return nil, err
 	}
 
-	// --- Step 1: Embed query ---
+	// Embed once per distinct collection space. An absent collection has no hits.
 	embedStart := time.Now()
-	queryVec, err := embedClient.EmbedSingle(ctx, req.QueryText)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "embed: %v", err)
+	allCollections := append([]string(nil), req.NodeCollections...)
+	if req.EdgeCollection != "" {
+		allCollections = append(allCollections, req.EdgeCollection)
+	}
+	queryVectors := make(map[string][]float32)
+	versions := make(map[string]string)
+	for _, coll := range allCollections {
+		if !s.collections.Has(coll) {
+			continue
+		}
+		client, err := s.collectionEncoder(embedClient, coll, req.EmbedEndpoint, req.EmbedModel)
+		if err != nil {
+			return nil, err
+		}
+		version := client.ContractVersion()
+		versions[coll] = version
+		if _, ok := queryVectors[version]; !ok {
+			vec, err := client.AsQuery().EmbedSingle(ctx, req.QueryText)
+			if err != nil {
+				return nil, status.Errorf(codes.Internal, "embed: %v", err)
+			}
+			queryVectors[version] = vec
+		}
 	}
 	resp.EmbedMs = time.Since(embedStart).Milliseconds()
 
@@ -1282,12 +1361,7 @@ func (s *Service) GraphCompletionSearch(ctx context.Context, req *pb.GraphComple
 			score float32
 		}
 		isEdge bool
-	}
-
-	allCollections := make([]string, 0, len(req.NodeCollections)+1)
-	allCollections = append(allCollections, req.NodeCollections...)
-	if req.EdgeCollection != "" {
-		allCollections = append(allCollections, req.EdgeCollection)
+		err    error
 	}
 
 	vsCh := make(chan vsResult, len(allCollections))
@@ -1296,9 +1370,11 @@ func (s *Service) GraphCompletionSearch(ctx context.Context, req *pb.GraphComple
 		isEdge := coll == req.EdgeCollection
 		go func() {
 			r := vsResult{collection: coll, isEdge: isEdge}
-			if s.collections.Has(coll) {
-				searchResults, err := s.collections.Search(coll, queryVec, vectorTopK)
-				if err == nil {
+			if version, present := versions[coll]; present {
+				searchResults, err := s.collections.SearchWithVersion(coll, queryVectors[version], vectorTopK, version)
+				if err != nil {
+					r.err = err
+				} else {
 					for _, sr := range searchResults {
 						r.results = append(r.results, struct {
 							id    string
@@ -1319,6 +1395,9 @@ func (s *Service) GraphCompletionSearch(ctx context.Context, req *pb.GraphComple
 
 	for i := 0; i < len(allCollections); i++ {
 		r := <-vsCh
+		if r.err != nil {
+			return nil, status.Errorf(codes.FailedPrecondition, "vector search %s: %v", r.collection, r.err)
+		}
 		totalVectorResults += len(r.results)
 		for _, sr := range r.results {
 			if r.isEdge {
@@ -1466,6 +1545,9 @@ func (s *Service) BM25Index(_ context.Context, req *pb.BM25IndexReq) (*pb.Status
 		return nil, status.Errorf(codes.InvalidArgument, "collection required")
 	}
 	idx := s.getBM25Index(req.Collection)
+	if err := idx.Ready(); err != nil {
+		return nil, status.Error(codes.Internal, "BM25 index unavailable")
+	}
 	for _, item := range req.Items {
 		idx.Add(item.Id, item.Text, item.MetadataJson)
 	}
@@ -1487,7 +1569,10 @@ func (s *Service) BM25Search(_ context.Context, req *pb.BM25SearchReq) (*pb.BM25
 		return &pb.BM25SearchResp{}, nil // empty collection
 	}
 
-	results := idx.Search(req.Query, topK)
+	if err := idx.Ready(); err != nil {
+		return nil, status.Error(codes.Internal, "BM25 index unavailable")
+	}
+	results := idx.SearchCurrent(req.Collection, req.Query, topK, false, s.collections)
 	pbResults := make([]*pb.BM25Result, len(results))
 	for i, r := range results {
 		pbResults[i] = &pb.BM25Result{Id: r.ID, Score: r.Score, MetadataJson: r.Metadata}
@@ -1511,6 +1596,10 @@ func (s *Service) HybridSearch(ctx context.Context, req *pb.HybridSearchReq) (*p
 		return nil, err
 	}
 
+	embedClient, err = s.collectionEncoder(embedClient, req.Collection, req.EmbedEndpoint, req.EmbedModel)
+	if err != nil {
+		return nil, err
+	}
 	// Run vector search + BM25 search in parallel
 	type vsOut struct {
 		results []bm25.VectorResult
@@ -1518,6 +1607,7 @@ func (s *Service) HybridSearch(ctx context.Context, req *pb.HybridSearchReq) (*p
 	}
 	type bm25Out struct {
 		results []bm25.Result
+		err     error
 	}
 
 	vsCh := make(chan vsOut, 1)
@@ -1525,23 +1615,15 @@ func (s *Service) HybridSearch(ctx context.Context, req *pb.HybridSearchReq) (*p
 
 	// Vector search goroutine
 	go func() {
-		vec, err := embedClient.EmbedSingle(ctx, req.QueryText)
-		if err != nil {
-			vsCh <- vsOut{err: err}
-			return
-		}
-		if len(vec) == 0 {
-			vsCh <- vsOut{err: fmt.Errorf("embed endpoint returned empty vector")}
-			return
-		}
-		searchResults, err := s.collections.Search(req.Collection, vec, topK*2)
+		sp := pipeline.NewSearchPipeline(embedClient, s.collections, nil)
+		searchResults, err := sp.SearchByText(ctx, req.Collection, req.QueryText, topK*2)
 		if err != nil {
 			vsCh <- vsOut{err: err}
 			return
 		}
 		vr := make([]bm25.VectorResult, len(searchResults))
 		for i, sr := range searchResults {
-			vr[i] = bm25.VectorResult{ID: sr.ID, Score: sr.Score, Metadata: string(sr.Data)}
+			vr[i] = bm25.VectorResult{ID: sr.ID, Score: sr.Score, Metadata: string(sr.Metadata)}
 		}
 		vsCh <- vsOut{results: vr}
 	}()
@@ -1553,7 +1635,11 @@ func (s *Service) HybridSearch(ctx context.Context, req *pb.HybridSearchReq) (*p
 			bmCh <- bm25Out{}
 			return
 		}
-		bmCh <- bm25Out{results: idx.Search(req.QueryText, topK*2)}
+		if err := idx.Ready(); err != nil {
+			bmCh <- bm25Out{err: err}
+			return
+		}
+		bmCh <- bm25Out{results: idx.SearchCurrent(req.Collection, req.QueryText, topK*2, false, s.collections)}
 	}()
 
 	vsResult := <-vsCh
@@ -1561,6 +1647,10 @@ func (s *Service) HybridSearch(ctx context.Context, req *pb.HybridSearchReq) (*p
 
 	if vsResult.err != nil {
 		return nil, status.Errorf(codes.Internal, "vector search: %v", vsResult.err)
+	}
+
+	if bmResult.err != nil {
+		return nil, status.Error(codes.Internal, "BM25 index unavailable")
 	}
 
 	vw := float64(req.VectorWeight)
@@ -1677,6 +1767,17 @@ func (s *Service) PipelineCognify(req *pb.PipelineCognifyReq, stream pb.LevaraSe
 		GenerateTriplets: req.GenerateTriplets,
 	}
 
+	if s.embedClient.RoutingEnabled() {
+		collection := req.Collection
+		if collection == "" {
+			collection = "PipelineEntity_name"
+		}
+		client, err := s.collectionEncoder(s.embedClient, collection, req.EmbedEndpoint, req.EmbedModel)
+		if err != nil {
+			return err
+		}
+		cfg.EmbedEndpoint, cfg.EmbedModel = client.Endpoint(), client.Model()
+	}
 	progressCh := make(chan orchestrator.Progress, 100)
 
 	// Run pipeline in goroutine, stream progress
@@ -1760,6 +1861,10 @@ func (s *Service) MultiQuerySearch(ctx context.Context, req *pb.MultiQuerySearch
 
 	// Parallel search for each sub-query
 	embedClient, err := s.resolveEmbedClient(req.EmbedEndpoint, req.EmbedModel, 16, len(subQueries))
+	if err != nil {
+		return nil, err
+	}
+	embedClient, err = s.collectionEncoder(embedClient, req.Collection, req.EmbedEndpoint, req.EmbedModel)
 	if err != nil {
 		return nil, err
 	}

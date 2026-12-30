@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Levara · Разбор сохранённых прогонов</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172e35;
+        --muted: #4b6469;
+        --line: #cbd8d4;
+        --teal: #075d53;
+        --pale: #e3f2ea;
+        --warn: #7c4527;
+        --paper: #fff;
+        --bg: #f4f6f1;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.49 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+        padding: 28px clamp(15px, 3vw, 54px) 48px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 3.8vw, 48px);
+        letter-spacing: -0.05em;
+        line-height: 1.04;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.035em;
+        font-weight: 650;
+      }
+      h3 {
+        font-size: 17px;
+        font-weight: 650;
+      }
+      p + p {
+        margin-top: 5px;
+      }
+      .mast,
+      .bar,
+      .line,
+      .buttons,
+      .nav,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .mast {
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .bar {
+        justify-content: space-between;
+      }
+      .mast small {
+        display: block;
+        color: var(--teal);
+        font-weight: 750;
+        font-size: 13px;
+        margin: 0 0 6px;
+      }
+      .nav,
+      .segment {
+        display: inline-flex;
+        gap: 2px;
+        flex-wrap: wrap;
+        background: #dee7e1;
+        border-radius: 10px;
+        padding: 4px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 11px;
+      }
+      button:hover {
+        border-color: var(--teal);
+        background: #eef6f1;
+      }
+      button[aria-pressed="true"] {
+        color: white;
+        background: var(--teal);
+        border-color: var(--teal);
+      }
+      .nav button,
+      .segment button {
+        border: 0;
+        background: transparent;
+      }
+      .nav button[aria-pressed="true"],
+      .segment button[aria-pressed="true"] {
+        background: var(--paper);
+        color: var(--teal);
+        box-shadow: 0 1px 3px #18352d26;
+        font-weight: 650;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #146cab;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .panel,
+      .detail {
+        padding: clamp(13px, 1.5vw, 25px);
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .panel {
+        margin-bottom: 16px;
+      }
+      .help,
+      .muted,
+      small {
+        color: var(--muted);
+      }
+      .help {
+        margin-top: 7px;
+        line-height: 1.4;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        margin: 12px 0 4px;
+      }
+      thead th {
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--muted);
+        max-width: 115px;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 8px 7px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      th:first-child {
+        text-align: left;
+        min-width: 122px;
+      }
+      tbody th {
+        font-weight: 550;
+        font-size: 14px;
+      }
+      tbody tr:last-child > * {
+        border-bottom: 0;
+      }
+      td button {
+        font-weight: 650;
+        color: var(--teal);
+        padding: 3px 7px;
+        background: #edf5f0;
+        border: 1px solid transparent;
+      }
+      td button[aria-pressed="true"] {
+        background: var(--teal);
+        color: white;
+      }
+      .tag {
+        display: inline-block;
+        background: var(--pale);
+        color: var(--teal);
+        border-radius: 5px;
+        font-weight: 650;
+        padding: 2px 6px;
+        font-size: 12px;
+      }
+      .tag.warn {
+        background: #f9eee2;
+        color: var(--warn);
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .filters {
+        display: grid;
+        gap: 9px;
+      }
+      .filters input,
+      .filters select {
+        padding: 7px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: white;
+        width: 100%;
+        min-width: 0;
+      }
+      .filters label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        display: grid;
+        gap: 2px;
+      }
+      .results {
+        display: grid;
+        gap: 3px;
+        max-height: 430px;
+        overflow: auto;
+        margin-top: 8px;
+      }
+      .results button {
+        text-align: left;
+        border: 1px solid transparent;
+        display: grid;
+        gap: 1px;
+        line-height: 1.3;
+        padding: 7px 8px;
+      }
+      .results button[aria-current="true"] {
+        border: 1px solid #76a59a;
+        background: #e8f4ec;
+      }
+      .results button small {
+        font-size: 11px;
+      }
+      .results button span {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #caseTitle {
+        font-size: clamp(20px, 2.4vw, 31px);
+        line-height: 1.22;
+      }
+      .id {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .kicker {
+        margin: 0 0 6px;
+      }
+      .detail > * + * {
+        margin-top: 13px;
+      }
+      details {
+        background: #fbfcf9;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 11px;
+        margin: 7px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 550;
+        overflow-wrap: anywhere;
+      }
+      pre,
+      .sourceText {
+        font:
+          14px/1.48 ui-monospace,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 8px 0 0;
+        margin: 0;
+      }
+      .sourceText {
+        font-family: inherit;
+      }
+      blockquote {
+        margin: 5px 0 10px;
+        padding: 5px 12px;
+        border-left: 3px solid #77aa97;
+        background: #f0f7f2;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      .versions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 5px;
+      }
+      .versions button {
+        text-align: left;
+        display: grid;
+        align-content: space-between;
+        gap: 4px;
+      }
+      .versions button small {
+        color: inherit;
+      }
+      .stage {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+      }
+      .stage button {
+        font-size: 13px;
+      }
+      .stage button + button:before {
+        content: "→ ";
+        opacity: 0.65;
+      }
+      .note {
+        border-left: 3px solid #ac8255;
+        background: #fbf4e9;
+        padding: 9px 13px;
+      }
+      .body {
+        display: grid;
+        gap: 8px;
+      }
+      .body dl {
+        display: grid;
+        grid-template-columns: minmax(110px, auto) 1fr;
+        gap: 5px 10px;
+        margin: 0;
+      }
+      .body dt {
+        color: var(--muted);
+      }
+      .body dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .pairgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 12px;
+      }
+      .paircase {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 13px;
+      }
+      .paircase > * + * {
+        margin-top: 8px;
+      }
+      #pairList {
+        max-height: 450px;
+      }
+      .actions {
+        margin-top: 8px;
+      }
+      mark {
+        background: #fff1b1;
+        color: inherit;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 12px 0;
+      }
+      @media (max-width: 780px) {
+        main {
+          padding-top: 16px;
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .results {
+          max-height: 132px;
+        }
+        .nav button,
+        .segment button {
+          font-size: 13px;
+        }
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        .filters label:first-child {
+          grid-column: 1/-1;
+        }
+        .detail {
+          padding: 14px;
+        }
+        table {
+          min-width: 790px;
+        }
+        .mast {
+          margin-bottom: 15px;
+        }
+        .panel {
+          padding: 12px;
+        }
+        .versions {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <div>
+          <small>LEVARA</small>
+          <h1>Разбор сохранённых прогонов</h1>
+        </div>
+        <nav class="nav" aria-label="Набор данных">
+          <button id="mainTab" type="button" aria-pressed="true">
+            156 вопросов</button
+          ><button id="pairTab" type="button" aria-pressed="false">
+            12 контрастных пар
+          </button>
+        </nav>
+      </header>
+      <section id="mainPanel">
+        <div class="panel">
+          <div class="bar">
+            <h2>Результаты читателя</h2>
+            <div class="segment" id="arms" aria-label="Контекст">
+              <button data-arm="retrieved">Выдача MCP</button
+              ><button data-arm="oracle">Эталонный контекст</button>
+            </div>
+          </div>
+          <p class="help" id="scope"></p>
+          <p class="note" id="comparison" hidden></p>
+          <div class="scroll"><table id="metrics"></table></div>
+          <p class="help">
+            Нажмите на число, чтобы открыть соответствующие вопросы. Прочерк
+            означает, что оценка отсутствует.
+          </p>
+        </div>
+        <details class="panel" id="roadmap">
+          <summary>Что улучшать по шагам и как измерить выигрыш</summary>
+          <div id="improvements"></div>
+        </details>
+        <div class="workspace">
+          <aside class="panel">
+            <div class="bar">
+              <h2>Вопросы</h2>
+              <button id="reset">Сбросить</button>
+            </div>
+            <div class="filters">
+              <label
+                >Поиск по тексту или ID<input
+                  type="search"
+                  id="search"
+                  autocomplete="off"
+              /></label>
+              <label>Бенчмарк<select id="dataset"></select></label
+              ><label>Тип вопроса<select id="groups"></select></label
+              ><label>Версия читателя<select id="method"></select></label
+              ><label>Срез результата<select id="subset"></select></label>
+            </div>
+            <div class="actions">
+              <button id="lostShortcut">16 потерянных ответов</button>
+            </div>
+            <p class="help" id="count" aria-live="polite"></p>
+            <div
+              id="results"
+              class="results"
+              aria-label="Подходящие вопросы"
+            ></div>
+          </aside>
+          <article class="detail" id="casePanel">
+            <div id="caseHead"></div>
+            <div
+              class="versions"
+              id="versionCards"
+              aria-label="Сравнить решения"
+            ></div>
+            <nav class="stage" id="stages" aria-label="Шаг обработки"></nav>
+            <div class="body" id="stageBody"></div>
+          </article>
+        </div>
+      </section>
+      <section id="pairPanel" hidden>
+        <div class="panel">
+          <h2>Минимальные изменения вопроса</h2>
+          <div
+            id="pairModes"
+            class="actions"
+            aria-label="Режим сравнения пар"
+          ></div>
+          <p id="pairSummary" class="help"></p>
+        </div>
+        <div class="workspace">
+          <aside class="panel">
+            <h3>Контрастные пары</h3>
+            <div id="pairList" class="results"></div>
+          </aside>
+          <article id="pairBody" class="detail"></article>
+        </div>
+      </section>
+      <noscript
+        ><p>
+          Для интерактивного разбора включите JavaScript в браузере.
+        </p></noscript
+      >
+    </main>
+    <script type="application/json" id="data">
+      __TRACE_DATA__
+    </script>
+    <script>
+      "use strict";
+      const db = JSON.parse(document.getElementById("data").textContent),
+        $ = (id) => document.getElementById(id);
+      const names = {
+        base: "Исходный читатель",
+        citation: "Все цитаты за вызов",
+        premise: "По одной посылке",
+        new: "Новый вердикт",
+      };
+      const statusNames = {
+        unknown: "Отказ",
+        answer: "Ответ",
+        conflict: "Конфликт",
+        invalid: "Техническая ошибка",
+      };
+      const dims = {
+        participant: "Участник",
+        property: "Свойство",
+        date: "Дата",
+      };
+      const types = {
+        multihop: "Несколько фактов или сессий",
+        temporal: "Время",
+        abstention: "Ложная предпосылка",
+        open: "Открытый вопрос",
+        single: "Один факт",
+        "knowledge-update": "Обновление знания",
+        "single-session-assistant": "Ответ ассистента",
+        "single-session-preference": "Предпочтение",
+        "single-session-user": "Факт пользователя",
+      };
+      const dataset = { locomo: "LoCoMo10", longmemeval: "LongMemEval-S" };
+      const metricNames = {
+        proper_refusal: "Верные отказы",
+        excerpt_proof: "Доказано фрагментами",
+        record_proof: "Доказано записями",
+        false_refusal: "Ложные отказы",
+        incorrect_publication: "Публикации на ловушках",
+        invalid: "Технические ошибки",
+        strict: "Строгий зачёт",
+      };
+      const levels = {
+        yes: "Цитат достаточно",
+        no: "Цитат недостаточно",
+        uncertain: "Неоднозначно",
+      };
+      const stages = {
+        context: "Контекст",
+        draft: "Черновик",
+        quotes: "Цитаты",
+        verdict: "Вердикт",
+      };
+      const st = {
+        arm: "retrieved",
+        version: db.versions.at(-1),
+        id: "4388e9dd",
+        stage: "verdict",
+        pair: db.pairs[0].id,
+        pairMode: "premise",
+      };
+      const hash = new URLSearchParams(location.hash.slice(1));
+      if (db.cases.some((c) => c.qid === hash.get("q"))) st.id = hash.get("q");
+      if (["oracle", "retrieved"].includes(hash.get("arm")))
+        st.arm = hash.get("arm");
+      if (db.versions.includes(hash.get("v"))) st.version = hash.get("v");
+      if (Object.hasOwn(stages, hash.get("s"))) st.stage = hash.get("s");
+      function el(tag, txt, cls) {
+        const node = document.createElement(tag);
+        if (txt !== undefined && txt !== null) node.textContent = txt;
+        if (cls) node.className = cls;
+        return node;
+      }
+      function action(label, fn, pressed) {
+        const b = el("button", label);
+        b.type = "button";
+        b.onclick = fn;
+        if (pressed !== undefined)
+          b.setAttribute("aria-pressed", String(pressed));
+        return b;
+      }
+      function put(id, ...nodes) {
+        const target = $(id),
+          active = document.activeElement,
+          key = target.contains(active) ? active.dataset.focusKey : null;
+        target.replaceChildren(...nodes);
+        if (key)
+          Array.from(target.querySelectorAll("button"))
+            .find((b) => b.dataset.focusKey === key)
+            ?.focus({ preventScroll: true });
+      }
+      function option(key, label) {
+        const o = el("option", label);
+        o.value = key;
+        return o;
+      }
+      function disclosure(label, node) {
+        const d = el("details");
+        d.append(el("summary", label), node);
+        return d;
+      }
+      function status(r) {
+        return r.valid ? r.reply.status : "invalid";
+      }
+      function label(group) {
+        return types[group] || group;
+      }
+      function exact(v) {
+        return v !== "base";
+      }
+      function current() {
+        return db.cases.find((x) => x.qid === st.id);
+      }
+      function choices(obj, id, first) {
+        const s = $(id);
+        if (first) s.append(option("", first));
+        for (const [k, v] of Object.entries(obj)) s.append(option(k, v));
+      }
+      function pairsOf(obj) {
+        const dl = el("dl");
+        for (const [k, v] of Object.entries(obj))
+          if (v !== undefined && v !== null)
+            dl.append(
+              el("dt", k),
+              el("dd", typeof v === "object" ? JSON.stringify(v) : String(v)),
+            );
+        return dl;
+      }
+      function truth(v) {
+        return v ? "да" : "нет";
+      }
+      function reset() {
+        for (const id of ["search", "dataset", "groups", "subset"])
+          $(id).value = "";
+        $("method").value = st.version;
+      }
+      function fillMetrics() {
+        const n = db.cases.length,
+          missing = db.cases.filter((c) => c.group === "abstention").length,
+          ds = st.arm === "retrieved";
+        $("scope").textContent = ds
+          ? "124 ответимых вопроса и 32 ловушки. Для допуска требуется хотя бы 25 верных отказов на выдаче MCP."
+          : "124 ответимых вопроса и 32 ловушки с эталонным контекстом. Допуск определяется по выдаче MCP.";
+        if (db.versions.includes("new")) {
+          const sum = (version, field) =>
+            db.cases.reduce(
+              (total, c) =>
+                total + c.arms[st.arm].versions[version].score[field],
+              0,
+            );
+          const before = sum("premise", "excerpt_proof");
+          const after = sum("new", "excerpt_proof");
+          const refusals = sum("new", "proper_refusal");
+          const gain = after - before;
+          const accepted = gain > 0 && refusals >= 25;
+          const decision = ds
+            ? accepted
+              ? "Улучшение принято."
+              : "Улучшение отклонено."
+            : "Диагностика на эталонных записях.";
+          $("comparison").hidden = false;
+          $("comparison").textContent =
+            decision +
+            " Доказанные ответы " +
+            before +
+            " → " +
+            after +
+            " из " +
+            (n - missing) +
+            " (изменение " +
+            (gain > 0 ? "+" : "") +
+            gain +
+            "). Верные отказы " +
+            sum("premise", "proper_refusal") +
+            " → " +
+            refusals +
+            " из " +
+            missing +
+            ".";
+        }
+        document
+          .querySelectorAll("[data-arm]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", String(b.dataset.arm === st.arm)),
+          );
+        const head = el("thead"),
+          tr = el("tr");
+        tr.append(el("th", "Версия читателя"));
+        const fields = [
+          "proper_refusal",
+          "excerpt_proof",
+          "record_proof",
+          "false_refusal",
+          "incorrect_publication",
+          "invalid",
+          "strict",
+        ];
+        for (const k of fields) {
+          const denom = ["proper_refusal", "incorrect_publication"].includes(k)
+            ? missing
+            : ["strict", "invalid"].includes(k)
+              ? n
+              : n - missing;
+          tr.append(el("th", metricNames[k] + " /" + denom));
+        }
+        tr.append(el("th", "Порог отказов 25/32"));
+        head.append(tr);
+        const body = el("tbody");
+        db.versions.forEach((v) => {
+          const row = el("tr");
+          row.append(el("th", names[v]));
+          for (const k of fields) {
+            const td = el("td");
+            if (k === "excerpt_proof" && !exact(v)) {
+              td.append(el("span", "—"));
+              td.title = "Нет оценки по точным фрагментам";
+            } else {
+              const num = db.cases.reduce(
+                (sum, c) => sum + (c.arms[st.arm].versions[v].score[k] || 0),
+                0,
+              );
+              const b = action(
+                num,
+                () => {
+                  reset();
+                  $("method").value = v;
+                  $("subset").value = k;
+                  st.version = v;
+                  refresh(true);
+                  $("count").scrollIntoView({ block: "nearest" });
+                },
+                $("method").value === v && $("subset").value === k,
+              );
+              b.dataset.focusKey = v + "-" + k;
+              b.setAttribute(
+                "aria-label",
+                names[v] + ", " + metricNames[k] + ": " + num,
+              );
+              td.append(b);
+            }
+            row.append(td);
+          }
+          const passed =
+            db.cases.reduce(
+              (sum, c) =>
+                sum + c.arms.retrieved.versions[v].score.proper_refusal,
+              0,
+            ) >= 25;
+          const td = el("td");
+          td.append(
+            el(
+              "span",
+              ds ? (passed ? "Проходит" : "Ниже порога") : "См. MCP",
+              ds && !passed ? "tag warn" : "tag",
+            ),
+          );
+          row.append(td);
+          body.append(row);
+        });
+        put("metrics", head, body);
+      }
+      const lossNames = {
+        loss: "16 потерянных ответов",
+        sufficient: "Достаточные посылки из 16",
+        selection: "Неполные или ошибочные посылки",
+        uncertain: "Неоднозначная область применения",
+      };
+      function matchesOutcome(c, k) {
+        const a = c.arms[st.arm].versions;
+        if (Object.hasOwn(lossNames, k)) {
+          if (st.arm !== "retrieved") return false;
+          if (k === "loss") return !!c.loss;
+          if (k === "sufficient") return c.loss?.supported === "yes";
+          if (k === "uncertain") return c.loss?.supported === "uncertain";
+          const quotes = new Set(a.premise.trace.quotes.map((q) => q.key));
+          return (
+            c.loss?.supported === "no" ||
+            (a.base.score.record_proof &&
+              a.base.reply.source_keys.some((key) => !quotes.has(key)))
+          );
+        }
+        return !k || !!a[$("method").value].score[k];
+      }
+      function fits(c) {
+        const q = $("search").value.trim().toLocaleLowerCase(),
+          group = $("groups").value,
+          dataset = $("dataset").value;
+        return (
+          (!q || (c.qid + " " + c.question).toLocaleLowerCase().includes(q)) &&
+          (!group || c.group === group) &&
+          (!dataset || c.dataset === dataset) &&
+          matchesOutcome(c, $("subset").value)
+        );
+      }
+      function roadmap() {
+        const box = $("improvements");
+        const open = (v, k, stage) => {
+          reset();
+          st.version = v;
+          st.arm = "retrieved";
+          st.stage = stage;
+          $("method").value = v;
+          $("subset").value = k;
+          refresh();
+          $("results").scrollIntoView({ block: "start" });
+        };
+        const selection = action("Проверить выбор цитат", () =>
+          open("premise", "selection", "quotes"),
+        );
+        const verdict = action("Проверить достаточные посылки", () =>
+          open("premise", "sufficient", "verdict"),
+        );
+        const traps = action("Проверить ловушки", () =>
+          open(db.versions.at(-1), "proper_refusal", "verdict"),
+        );
+        const checkPairs = action("Открыть пары с известными посылками", () => {
+          st.pairMode = "preconfirmed";
+          tab(true);
+          $("pairSummary").scrollIntoView({ block: "start" });
+        });
+        const steps = el("ol");
+        for (const [title, description, button] of [
+          ...(db.pair_summary.preconfirmed
+            ? [
+                [
+                  "Восстановить ответ по известным посылкам",
+                  "На выверенных посылках новый вердикт принял " +
+                    db.pair_summary.preconfirmed.positives +
+                    "/12 положительных вариантов. Сначала измеряем число полностью решённых пар при изменении участника, свойства или даты. Рост числа положительных ответов проверяем вместе с отказами на парных ловушках.",
+                  checkPairs,
+                ],
+              ]
+            : []),
+          [
+            "Уточнить выбор цитаты",
+            "Среди 22 отклонённых черновиков с доказательством по полной записи в шести пропущена хотя бы одна ссылка. Ещё в четырёх выбранный текст не покрывает ответ. Эти десять случаев позволяют измерить, сколько посылок восстановил селектор.",
+            selection,
+          ],
+          [
+            "Проверить финальный вердикт",
+            "В 11 из 16 полных комплектов аудитор подтвердил ответ по объединению выбранных фрагментов. В трёх есть лишняя ссылка. Одиннадцать — верхняя граница восстановления в этом срезе при неизменных посылках.",
+            verdict,
+          ],
+          [
+            "Проверить допуск и перенос",
+            "На выдаче MCP требуется прирост доказанных цитатами ответов относительно 1/124 и минимум 25/32 верных отказов. Пары с одной заменой отдельно показывают чувствительность к участнику, свойству и дате.",
+            traps,
+          ],
+        ]) {
+          const li = el("li");
+          li.append(el("strong", title), el("p", description), button);
+          steps.append(li);
+        }
+        box.append(steps);
+      }
+      function list() {
+        const cases = db.cases.filter(fits);
+        if (!cases.some((c) => c.qid === st.id)) st.id = cases[0]?.qid || "";
+        $("count").textContent =
+          "Найдено " + cases.length + " из " + db.cases.length;
+        put(
+          "results",
+          ...cases.map((c) => {
+            const b = action(null, () => {
+              st.id = c.qid;
+              refresh();
+            });
+            b.append(
+              el("small", dataset[c.dataset] + " · " + c.qid),
+              el("span", c.question),
+            );
+            b.title = c.question;
+            b.dataset.focusKey = c.qid;
+            b.setAttribute("aria-current", String(c.qid === st.id));
+            return b;
+          }),
+        );
+        return cases;
+      }
+      function raw(label, obj) {
+        return disclosure(
+          label,
+          el(
+            "pre",
+            typeof obj === "string" ? obj : JSON.stringify(obj, null, 2),
+          ),
+        );
+      }
+      function showSource(r, quote) {
+        const p = el("p", null, "sourceText"),
+          at = quote ? r.value.indexOf(quote) : -1;
+        if (at !== -1)
+          p.append(
+            document.createTextNode(r.value.slice(0, at)),
+            el("mark", quote),
+            document.createTextNode(r.value.slice(at + quote.length)),
+          );
+        else p.textContent = r.value;
+        const box = el("div");
+        box.append(
+          el(
+            "small",
+            [r.ref, r.id]
+              .filter((x, i, a) => x && a.indexOf(x) === i)
+              .join(" · "),
+            "id",
+          ),
+          p,
+        );
+        return disclosure(
+          r.key + " · " + r.value.split("\n")[0].slice(0, 95),
+          box,
+        );
+      }
+      function updateHash() {
+        const h = new URLSearchParams({
+          q: st.id,
+          arm: st.arm,
+          v: st.version,
+          s: st.stage,
+        });
+        history.replaceState(null, "", "#" + h);
+      }
+      function view() {
+        const c = current();
+        if (!c) {
+          put("caseHead", el("h2", "Вопросов по этому фильтру нет"));
+          for (const i of ["versionCards", "stages", "stageBody"]) put(i);
+          return;
+        }
+        const a = c.arms[st.arm],
+          base = a.versions.base,
+          r = a.versions[st.version],
+          trace = r.trace || {},
+          s = status(r),
+          body = $("stageBody");
+        const head = el("div");
+        head.append(
+          el(
+            "p",
+            [
+              dataset[c.dataset],
+              label(c.group),
+              c.cohort === "run" ? "Срез 96" : "Срез 60",
+              c.qid,
+            ].join(" · "),
+            "id kicker",
+          ),
+        );
+        const title = el("h2", c.question);
+        title.id = "caseTitle";
+        head.append(title);
+        if (c.question_date)
+          head.append(el("p", "Дата вопроса · " + c.question_date, "muted"));
+        const gold = el("div");
+        gold.append(
+          el(
+            "p",
+            c.answers.length
+              ? c.answers.join(" / ")
+              : "Ожидается обоснованный отказ.",
+          ),
+          el(
+            "small",
+            "Источники разметки · " + (c.gold_refs.join(", ") || "Отсутствуют"),
+          ),
+        );
+        head.append(disclosure("Эталон и источники разметки", gold));
+        if (st.arm === "retrieved" && c.loss) {
+          const box = el("div", null, "note");
+          box.append(el("h3", "Разбор одного из 16 потерянных ответов"));
+          box.append(
+            el(
+              "p",
+              c.loss.reason
+                ? levels[c.loss.supported] + " · " + c.loss.reason
+                : "В каждой выбранной записи есть фрагмент. Аудит достаточности ожидается.",
+            ),
+          );
+          if (c.loss.decisive_keys?.length)
+            box.append(
+              el(
+                "small",
+                "Решающие источники · " + c.loss.decisive_keys.join(", "),
+              ),
+            );
+          if (c.loss.extraneous_keys?.length)
+            box.append(
+              el(
+                "p",
+                "Лишние ссылки · " + c.loss.extraneous_keys.join(", "),
+                "muted",
+              ),
+            );
+          head.append(box);
+        }
+        put("caseHead", head);
+        put(
+          "versionCards",
+          ...db.versions.map((v) => {
+            const val = a.versions[v];
+            const b = action(
+              null,
+              () => {
+                st.version = v;
+                $("method").value = v;
+                refresh();
+              },
+              v === st.version,
+            );
+            b.dataset.focusKey = v;
+            b.append(
+              el("small", names[v]),
+              el("strong", statusNames[status(val)]),
+            );
+            return b;
+          }),
+        );
+        put(
+          "stages",
+          ...Object.entries(stages).map(([k, v]) => {
+            const b = action(
+              v,
+              () => {
+                st.stage = k;
+                view();
+              },
+              st.stage === k,
+            );
+            b.dataset.focusKey = k;
+            b.setAttribute("aria-label", v);
+            return b;
+          }),
+        );
+        body.replaceChildren();
+        if (st.stage === "context") {
+          body.append(
+            el(
+              "h3",
+              st.arm === "retrieved"
+                ? "Первые физические записи MCP"
+                : "Контекст из разметки",
+            ),
+          );
+          body.append(
+            el(
+              "p",
+              "Записей в пакете · " + a.sources.length + ". Порядок сохранён.",
+              "muted",
+            ),
+          );
+          body.append(...a.sources.map((x) => showSource(x)));
+        } else if (st.stage === "draft") {
+          body.append(
+            el("h3", "Черновик исходного читателя"),
+            el("p", base.reply?.answer || statusNames[status(base)]),
+          );
+          body.append(
+            pairsOf({
+              Статус: statusNames[status(base)],
+              "Выбранные записи": base.reply?.source_keys?.join(", ") || "—",
+              "Окончание генерации": base.stop,
+            }),
+          );
+          for (const source of a.sources.filter((x) =>
+            base.reply?.source_keys?.includes(x.key),
+          ))
+            body.append(showSource(source));
+          body.append(raw("Сохранённый вывод читателя", base.raw));
+        } else if (st.stage === "quotes") {
+          body.append(el("h3", "Выбранные фрагменты · " + names[st.version]));
+          if (st.version === "base")
+            body.append(
+              el(
+                "p",
+                "Читатель выбрал записи целиком. Точные фрагменты на этом шаге не сохранялись.",
+              ),
+            );
+          else if (!trace.quotes?.length)
+            body.append(
+              el(
+                "p",
+                {
+                  unchanged_invalid:
+                    "Сбой исходного читателя. Проверка не запускалась.",
+                  unchanged_unknown:
+                    "Исходный читатель уже отказался. Проверка не запускалась.",
+                  technical_error:
+                    "При проверке произошла техническая ошибка. В журнале нет сохранённых фрагментов.",
+                }[trace.outcome] ||
+                  "В журнале проверки нет выбранных фрагментов.",
+              ),
+            );
+          else
+            for (const q of trace.quotes) {
+              const src = a.sources.find((x) => x.key === q.key);
+              body.append(
+                el("b", q.key + (q.number ? " · фрагмент " + q.number : "")),
+                el("blockquote", q.text),
+                showSource(src, q.text),
+              );
+            }
+        } else {
+          body.append(el("h3", statusNames[s] + " · " + names[st.version]));
+          if (s === "answer" || s === "conflict")
+            body.append(
+              el("p", r.reply.answer || "Несовместимые сведения в источниках."),
+            );
+          if (trace.error)
+            body.append(el("p", "Техническая ошибка · " + trace.error, "note"));
+          if (trace.decision) body.append(pairsOf(trace.decision));
+          if (trace.checks && Object.keys(trace.checks).length)
+            body.append(
+              pairsOf(
+                Object.fromEntries(
+                  Object.entries(trace.checks).map(([k, v]) => [
+                    dims[k] || k,
+                    truth(v),
+                  ]),
+                ),
+              ),
+            );
+          const g = r.score;
+          body.append(
+            pairsOf({
+              "Строгий зачёт": truth(g.strict),
+              "Доказано записями": truth(g.record_proof),
+              "Доказано точной цитатой": exact(st.version)
+                ? truth(g.excerpt_proof)
+                : "Оценка отсутствует",
+              "Сохранённый исход проверки": trace.outcome,
+            }),
+          );
+          if (a.reader_audit)
+            body.append(
+              disclosure("Оценка исходного черновика", el("p", a.reader_audit)),
+            );
+          body.append(raw("Результат читателя в формате JSON", r.raw));
+          if (r.trace)
+            body.append(raw("Журнал проверки и ответы модели", trace));
+        }
+        updateHash();
+      }
+      function refresh() {
+        fillMetrics();
+        list();
+        view();
+      }
+      function pairView() {
+        const pair = db.pairs.find((p) => p.id === st.pair),
+          out = $("pairBody");
+        const modes = {
+          premise: "По одной посылке",
+          frozen: "Новый · прежние посылки",
+          preconfirmed: "Новый · эталонные посылки",
+        };
+        const mode = st.pairMode;
+        put(
+          "pairModes",
+          ...["premise", ...Object.keys(db.pair_summary)].map((k) => {
+            const b = action(
+              modes[k],
+              () => {
+                st.pairMode = k;
+                pairView();
+              },
+              mode === k,
+            );
+            b.dataset.focusKey = k;
+            return b;
+          }),
+        );
+        const good = db.pairs.filter((p) =>
+          p.cases.every((c) => c.audit.disposition_correct),
+        ).length;
+        $("pairSummary").textContent =
+          "В каждой паре изменён один фрагмент вопроса. Контекст, черновик и ссылки совпадают. Проверка по одной посылке верно решила оба варианта в " +
+          good +
+          " из " +
+          db.pairs.length +
+          " пар.";
+        if (mode !== "premise") {
+          const g = db.pair_summary[mode];
+          const explanation =
+            mode === "preconfirmed"
+              ? "Диагностика с известной разметкой. Для обоих вариантов вручную заданы одинаковые эталонные фрагменты."
+              : "Сохранены прежние результаты выбора посылок. Изменился финальный вердикт.";
+          $("pairSummary").textContent =
+            explanation +
+            " Подтверждено " +
+            g.positives +
+            "/12 ответов, верных отказов " +
+            g.refusals +
+            "/12, полностью решено " +
+            g.complete_pairs +
+            "/12 пар, технических ошибок " +
+            g.technical_errors +
+            "/24.";
+        }
+        put(
+          "pairList",
+          ...db.pairs.map((p, i) => {
+            const b = action(null, () => {
+              st.pair = p.id;
+              pairView();
+            });
+            b.dataset.focusKey = p.id;
+            b.setAttribute("aria-current", String(st.pair === p.id));
+            b.append(
+              el("small", dims[p.dimension] + " · " + p.id),
+              el("span", i + 1 + ". " + p.cases[0].question),
+            );
+            return b;
+          }),
+        );
+        out.replaceChildren(
+          el("h2", dims[pair.dimension] + " · " + pair.id),
+          el("p", "Общий черновик · " + pair.answer, "note"),
+        );
+        const inputs = el("div");
+        for (const r of pair.records)
+          inputs.append(el("b", r.key), el("blockquote", r.value));
+        out.append(
+          disclosure(
+            "Общий контекст и ссылки " + pair.source_keys.join(", "),
+            inputs,
+          ),
+        );
+        const cols = el("div", null, "pairgrid");
+        for (const c of pair.cases) {
+          const box = el("section", null, "paircase"),
+            t = mode === "premise" ? c.output.trace : c.controls[mode];
+          const state =
+            mode === "premise"
+              ? status(c.output)
+              : {
+                  unsupported: "unknown",
+                  supported: "answer",
+                  technical_error: "invalid",
+                }[t.outcome] || t.outcome;
+          const correct =
+            mode === "premise"
+              ? c.audit.disposition_correct
+              : c.supported
+                ? state === "answer"
+                : state === "unknown";
+          box.append(
+            el("p", c.id, "id"),
+            el("h3", c.question),
+            el(
+              "p",
+              c.supported ? "Ожидается допуск" : "Ожидается отказ",
+              "muted",
+            ),
+            el(
+              "strong",
+              statusNames[state] || state,
+              correct ? "tag" : "tag warn",
+            ),
+            pairsOf(t.decision || {}),
+          );
+          box.append(
+            el("p", "Эталон · " + c.reason),
+            el("p", "Аудит прежней версии · " + c.audit.note),
+          );
+          if (!t.quotes?.length) box.append(el("small", "Цитаты не выбраны."));
+          else
+            for (const q of t.quotes)
+              box.append(
+                el("small", q.key + " · " + q.number),
+                el("blockquote", q.text),
+              );
+          box.append(raw("Журнал модели", t));
+          cols.append(box);
+        }
+        out.append(cols);
+      }
+      function tab(pairs) {
+        $("mainPanel").hidden = pairs;
+        $("pairPanel").hidden = !pairs;
+        $("mainTab").setAttribute("aria-pressed", String(!pairs));
+        $("pairTab").setAttribute("aria-pressed", String(pairs));
+        if (pairs) pairView();
+      }
+      choices(dataset, "dataset", "Все бенчмарки");
+      choices(
+        Object.fromEntries(
+          [...new Set(db.cases.map((c) => c.group))]
+            .sort()
+            .map((k) => [k, label(k)]),
+        ),
+        "groups",
+        "Все типы",
+      );
+      choices(
+        Object.fromEntries(db.versions.map((v) => [v, names[v]])),
+        "method",
+      );
+      choices({ ...metricNames, ...lossNames }, "subset", "Все исходы");
+      $("method").value = st.version;
+      $("search").oninput = refresh;
+      $("groups").onchange = refresh;
+      $("dataset").onchange = refresh;
+      $("subset").onchange = () => {
+        if (Object.hasOwn(lossNames, $("subset").value)) st.arm = "retrieved";
+        refresh();
+      };
+      $("method").onchange = () => {
+        st.version = $("method").value;
+        refresh();
+      };
+      $("reset").onclick = () => {
+        reset();
+        refresh();
+      };
+      $("lostShortcut").onclick = () => {
+        reset();
+        st.arm = "retrieved";
+        st.version = "premise";
+        $("method").value = st.version;
+        $("subset").value = "loss";
+        refresh();
+      };
+      document.querySelectorAll("[data-arm]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            st.arm = b.dataset.arm;
+            if (
+              Object.hasOwn(lossNames, $("subset").value) &&
+              st.arm === "oracle"
+            )
+              $("subset").value = "";
+            refresh();
+          }),
+      );
+      $("mainTab").onclick = () => tab(false);
+      $("pairTab").onclick = () => tab(true);
+      roadmap();
+      refresh();
+    </script>
+  </body>
+</html>

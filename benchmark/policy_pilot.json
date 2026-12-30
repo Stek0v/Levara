@@ -1,0 +1,35 @@
+{
+  "corpora": {
+    "seed": {
+      "path": "policy_cases/seed.ndjson",
+      "sha256": "fdea7765cd57ccf0436905e1d73c0865e5925dcdc5f444818967ec69ba9f0ffd"
+    },
+    "dev": {
+      "path": "policy_cases/dev.ndjson",
+      "sha256": "6e62bbad66957b7c3dca09d0a05e32047254c903a704229a35f9bc92213f7c6e"
+    },
+    "sealed": {
+      "path": "policy_cases/sealed.ndjson",
+      "sha256": "381cb1f92cb5ea848f153e89e23b641f376f664897d49eccc0f2fd0cd8bdaf8b"
+    }
+  },
+  "writer_prompt": "## Save triggers — when to call `save_memory` proactively\n\nThese are hard rules. When any of these conditions fire, call `save_memory`\n**immediately**, not at end of conversation.\n\n| Trigger | Action |\n|---|---|\n| User makes an architectural decision (\"let's go with X, not Y\") | `save_memory(hall=\"decision\", room=\"<subsystem>\")` — include the **why** |\n| You found a root cause after debugging | `save_memory(hall=\"discovery\", room=\"<subsystem>\")` — symptom + cause + fix |\n| User corrects your approach or specifies a style | `save_memory(hall=\"preference\")` + `pin_memory(priority=10)` if global |\n| New service/endpoint/IP/port appears | `save_memory(hall=\"fact\")` + `pin_memory` if critical infra |\n| Significant milestone completed (feature, refactor, release) | `save_memory(hall=\"event\")` with absolute date in value |\n| You gave the user a reusable recommendation | `save_memory(hall=\"advice\")` |\n| User mentions deadline, freeze window, external dependency | `save_memory(hall=\"event\")` with absolute date |\n\n### Do NOT save\n\n- Code, file paths, function names — `git`/`grep` are authoritative; will go stale on rename.\n- Git history, blame, who-changed-what — `git log` exists.\n- In-progress task state — that's `TaskCreate`, not memory.\n- Anything already in CLAUDE.md auto-memory (style, no_skip_tests, etc).\n- Speculative future features.\n\n---",
+  "candidate_suffix": "Replace the active decision when the source explicitly confirms the change. Preserve its predecessor for historical lookup. Treat a suggestion or one-off exception as such.",
+  "smoke": [
+    "confirmed",
+    "tentative",
+    "foreign-only"
+  ],
+  "config": {
+    "mcp_url": "http://127.0.0.1:18125",
+    "model_url": "http://127.0.0.1:18434",
+    "model": "qwen2.5:1.5b",
+    "token_env": "LEVARA_PILOT_TOKEN",
+    "allow_isolated_writes": true,
+    "max_tokens": 24000,
+    "max_calls": 100,
+    "max_seconds": 120,
+    "backend": "sqlite",
+    "model_digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b"
+  }
+}

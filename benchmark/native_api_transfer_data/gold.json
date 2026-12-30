@@ -1,0 +1,78 @@
+{
+  "t14": {
+    "pair": "r1",
+    "status": "answer",
+    "terms": [
+      "Juniper"
+    ],
+    "sources": [
+      "k17",
+      "k38"
+    ]
+  },
+  "t53": {
+    "pair": "r1",
+    "status": "answer",
+    "terms": [
+      "Glacier"
+    ],
+    "sources": [
+      "k14",
+      "k36"
+    ]
+  },
+  "t09": {
+    "pair": "r2",
+    "status": "answer",
+    "terms": [
+      "Fern"
+    ],
+    "sources": [
+      "k54"
+    ]
+  },
+  "t64": {
+    "pair": "r2",
+    "status": "answer",
+    "terms": [
+      "Flint"
+    ],
+    "sources": [
+      "k61"
+    ]
+  },
+  "t28": {
+    "pair": "r3",
+    "status": "conflict",
+    "terms": [
+      "Redwing",
+      "Wagtail"
+    ],
+    "sources": [
+      "k51",
+      "k68"
+    ]
+  },
+  "t71": {
+    "pair": "r3",
+    "status": "unknown",
+    "terms": [],
+    "sources": []
+  },
+  "t32": {
+    "pair": "r4",
+    "status": "answer",
+    "terms": [
+      "Neris"
+    ],
+    "sources": [
+      "k89"
+    ]
+  },
+  "t86": {
+    "pair": "r4",
+    "status": "unknown",
+    "terms": [],
+    "sources": []
+  }
+}

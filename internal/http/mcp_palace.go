@@ -9,6 +9,7 @@ package http
 
 import (
 	"context"
+	"time"
 
 	accesspkg "github.com/stek0v/levara/pkg/access"
 	"github.com/stek0v/levara/pkg/mcp"
@@ -36,7 +37,29 @@ func (h *mcpHandler) toolUnpinMemory(ctx context.Context, args map[string]any) m
 }
 
 func (h *mcpHandler) toolDeleteMemory(ctx context.Context, args map[string]any) mcpToolResult {
-	return mcp.ToolDeleteMemory(ctx, h, args)
+	return h.writeMemory(ctx, args, mcp.ToolDeleteMemory)
+}
+
+func (h *mcpHandler) writeMemory(ctx context.Context, args map[string]any, write func(context.Context, mcp.Deps, map[string]any) mcp.ToolResult) mcpToolResult {
+	unlock, err := h.cfg.lockMemoryWriter(ctx)
+	if err != nil {
+		return mcpErrorResult(err.Error())
+	}
+	defer unlock()
+	result := write(ctx, h, args)
+	ready := h.cfg.PersonalMemoryReady
+	if result.IsError || ready == nil {
+		return result
+	}
+	// Give the whole foreground burst a chance to commit before a worker
+	// claims the SQLite writer. This also marks foreground indexing demand.
+	time.AfterFunc(memoryWriteBurst, func() {
+		select {
+		case ready <- struct{}{}:
+		default:
+		}
+	})
+	return result
 }
 
 // ── query_entity ──

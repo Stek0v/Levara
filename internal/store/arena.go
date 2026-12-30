@@ -3,6 +3,7 @@ package store
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sync"
 	"unsafe"
 )
@@ -29,6 +30,11 @@ type VectorArena struct {
 	currentVecIdx  int
 	vectorsPerPage int
 	totalVectors   uint32
+	balls          [][]arenaBall
+	compactBlocks  int
+	groupsOnce     sync.Once
+	groups         map[uint16]*vectorGroup
+	grouped        int
 }
 
 // NewVectorArena creates a VectorArena for vectors of the given dimension.
@@ -114,6 +120,19 @@ func (a *VectorArena) Add(vector []float32) (uint32, error) {
 
 	a.currentVecIdx++
 	a.totalVectors++
+	if a.totalVectors%ballSize == 0 {
+		a.finishBlock(int(a.totalVectors))
+	}
+	if a.groups != nil {
+		if a.useBounds() {
+			// The contiguous path takes precedence. Drop the entire index
+			// under the exclusive lock, so a later rebuild includes every append.
+			a.groups, a.grouped = nil, 0
+			a.groupsOnce = sync.Once{}
+		} else {
+			a.groupVector(globalId, vector)
+		}
+	}
 
 	return globalId, nil
 }
@@ -207,4 +226,228 @@ func (a *VectorArena) Size() int {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return int(a.totalVectors)
+}
+
+// Each complete span of 64*2^level immutable slots is enclosed in a ball
+// centred at its first vector. Including pending/deleted slots only loosens
+// the bound. Replay rebuilds these summaries without changing the snapshot.
+const ballSize = 64
+
+type arenaBall struct{ radius, maxNorm2 float64 }
+
+func squaredDistance(x, y []float32) float64 {
+	var sum float64
+	for i, v := range x {
+		d := float64(v) - float64(y[i])
+		sum += d * d
+	}
+	return sum
+}
+
+func normSquared(x []float32) float64 {
+	var sum float64
+	for _, v := range x {
+		sum += float64(v) * float64(v)
+	}
+	return sum
+}
+
+// Called under a.mu. Radius >= 1 marks a loose span, never used to reject.
+func (a *VectorArena) finishBlock(end int) {
+	center, _ := a.getUnsafeNoLock(uint32(end - ballSize))
+	var b arenaBall
+	for i := end - ballSize; i < end; i++ {
+		v, _ := a.getUnsafeNoLock(uint32(i))
+		b.radius = max(b.radius, math.Sqrt(squaredDistance(center, v)))
+		if b.radius >= 1 {
+			break
+		}
+		b.maxNorm2 = max(b.maxNorm2, normSquared(v))
+	}
+	if b.radius < 1 {
+		a.compactBlocks++
+	}
+	for level, width := 0, ballSize; ; level, width = level+1, width*2 {
+		if level == len(a.balls) {
+			a.balls = append(a.balls, nil)
+		}
+		a.balls[level] = append(a.balls[level], b)
+		row := a.balls[level]
+		if len(row)%2 != 0 {
+			return
+		}
+		left := row[len(row)-2]
+		if left.radius >= 1 || b.radius >= 1 {
+			b.radius = 1
+			continue
+		}
+		next, _ := a.getUnsafeNoLock(uint32(end - 2*width))
+		b.radius = max(left.radius, math.Sqrt(squaredDistance(next, center))+b.radius)
+		b.maxNorm2 = max(left.maxNorm2, b.maxNorm2)
+		center = next
+	}
+}
+
+// A few isolated tight blocks cannot repay sparse visitation on a mostly
+// unstructured collection. This choice affects work only, never ranking.
+func (a *VectorArena) useBounds() bool {
+	return a.compactBlocks > 0 && a.compactBlocks*2 >= len(a.balls[0])
+}
+
+// Return the largest aligned span that cannot improve the kth distance.
+// 1-q·v <= kth implies ||q-v||² <= ||q||²+||v||²-2+2*kth.
+// The caller pads kth for float32 dot-product rounding. Use float64 for
+// geometry and leave a further margin for rounding in the triangle bound.
+func (a *VectorArena) skipSpan(q []float32, q2 float64, start, end int, kth float32) int {
+	if a.balls[0][start/ballSize].radius >= 1 {
+		return 0
+	}
+	center, _ := a.getUnsafeNoLock(uint32(start))
+	distance := math.Sqrt(squaredDistance(q, center))
+	skip := 0
+	for level, width := 0, ballSize; width <= end-start && start%width == 0; level, width = level+1, width*2 {
+		b := a.balls[level][start/width]
+		gap := distance - b.radius
+		if !(b.radius < 1 && gap > 0 && gap*gap > q2+b.maxNorm2-2+2*float64(kth)+1e-8) {
+			break
+		}
+		skip = width
+	}
+	return skip
+}
+
+// Twelve fixed signed projections partition directions without training
+// or insertion-order-dependent centroids. A hash collision only widens
+// the box. Never discard a group just because its key differs from q.
+func directionKey(v []float32) uint16 {
+	var p [12]float64
+	for i, x := range v {
+		if i/len(p)%2 == 0 {
+			p[i%len(p)] += float64(x)
+		} else {
+			p[i%len(p)] -= float64(x)
+		}
+	}
+	var key uint16
+	for i, x := range p {
+		if x > 0 {
+			key |= 1 << i
+		}
+	}
+	return key
+}
+
+const minGroupSize = 32
+
+type vectorGroup struct {
+	offsets   []uint32
+	low, high []float32
+	maxNorm2  float64
+	loose     bool
+}
+
+func (g *vectorGroup) include(v []float32) {
+	for i, x := range v {
+		g.low[i] = min(g.low[i], x)
+		g.high[i] = max(g.high[i], x)
+	}
+	g.maxNorm2 = max(g.maxNorm2, normSquared(v))
+}
+
+// Under a.mu. Defer allocation of coordinate bounds until the group
+// can amortize their cost. A box diagonal never shrinks on append.
+func (a *VectorArena) groupVector(off uint32, v []float32) {
+	key := directionKey(v)
+	g := a.groups[key]
+	if g == nil {
+		g = &vectorGroup{}
+		a.groups[key] = g
+	}
+	g.offsets = append(g.offsets, off)
+	if g.loose {
+		return
+	}
+	switch n := len(g.offsets); {
+	case n < minGroupSize:
+		return
+	case n == minGroupSize:
+		g.low = append([]float32(nil), v...)
+		g.high = append([]float32(nil), v...)
+		for _, id := range g.offsets {
+			x, _ := a.getUnsafeNoLock(id)
+			g.include(x)
+		}
+		a.grouped += n
+	default:
+		g.include(v)
+		a.grouped++
+	}
+	if squaredDistance(g.low, g.high) >= 4 {
+		a.grouped -= len(g.offsets)
+		*g = vectorGroup{offsets: g.offsets, loose: true}
+	}
+}
+
+// Readers hold a.mu.RLock throughout search. Publish the complete index
+// once to concurrent readers. Writers cannot append or reset it meanwhile.
+func (a *VectorArena) ensureGroups() {
+	a.groupsOnce.Do(func() {
+		a.groups = make(map[uint16]*vectorGroup)
+		for i := uint32(0); i < a.totalVectors; i++ {
+			v, _ := a.getUnsafeNoLock(i)
+			a.groupVector(i, v)
+		}
+	})
+}
+
+func (a *VectorArena) useGroups() bool {
+	if a.totalVectors < 2048 || a.useBounds() {
+		return false
+	}
+	a.ensureGroups()
+	return a.grouped*2 >= int(a.totalVectors)
+}
+
+// The closest point in the box lower-bounds the distance to every
+// member. Only exclude boxes outside the padded kth distance. Small
+// and loose groups always participate. nil requests a sequential scan.
+func (a *VectorArena) groupCandidates(q []float32, kth float32, end int) []uint32 {
+	limit := normSquared(q) - 2 + 2*float64(kth) + 1e-8
+	var keep [][]uint32
+	count := 0
+	for _, g := range a.groups {
+		if g.low != nil {
+			var lower float64
+			for i, x := range q {
+				d := float64(x) - float64(min(max(x, g.low[i]), g.high[i]))
+				lower += d * d
+			}
+			if lower > limit+g.maxNorm2 {
+				continue
+			}
+		}
+		count += len(g.offsets)
+		if count > end/2 {
+			return nil
+		}
+		keep = append(keep, g.offsets)
+	}
+	// Screen survivors against the initial padded cutoff. It can only
+	// tighten as the heap improves. Sort just the contenders to preserve
+	// scan tie order. A non-nil empty slice means every group was rejected.
+	offsets := make([]uint32, 0)
+	for _, ids := range keep {
+		for _, id := range ids {
+			if int(id) >= end {
+				break
+			} // unpublished arena tail
+			v, _ := a.getUnsafeNoLock(id)
+			if denseScreenDistance(q, v) > kth {
+				continue
+			}
+			offsets = append(offsets, id)
+		}
+	}
+	slices.Sort(offsets)
+	return offsets
 }

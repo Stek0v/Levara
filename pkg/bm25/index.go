@@ -13,10 +13,14 @@ import (
 	"container/heap"
 	"log"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/kljensen/snowball/russian"
 )
 
 const (
@@ -63,18 +67,20 @@ func (h *resultHeap) Pop() any {
 
 // Index is a thread-safe BM25 inverted index.
 type Index struct {
-	changeMu    sync.Mutex // orders mutations and durable snapshot publication
-	mu          sync.RWMutex
-	docs        map[string]*Document      // id → doc
-	inverted    map[string]map[string]int // term → {docID → term_freq}
-	docLen      map[string]int            // id → token count
-	totalTokens int
-	avgDL       float64 // average document length
-	k1          float64
-	b           float64
-	onChange    func(Change)
-	maxDocs     int  // 0 = unlimited; new documents beyond this are dropped (vectors-only tier)
-	capped      bool // warned once that the cap is hit (guarded by changeMu)
+	lazy         *lazyState
+	changeMu     sync.Mutex // orders mutations and durable snapshot publication
+	mu           sync.RWMutex
+	docs         map[string]*Document      // id → doc
+	inverted     map[string]map[string]int // term → {docID → term_freq}
+	russianForms map[string][]string       // stem → distinct live surface forms that differ from it
+	docLen       map[string]int            // id → token count
+	totalTokens  int
+	avgDL        float64 // average document length
+	k1           float64
+	b            float64
+	onChange     func(Change)
+	maxDocs      int  // 0 = unlimited; new documents beyond this are dropped (vectors-only tier)
+	capped       bool // warned once that the cap is hit (guarded by changeMu)
 }
 
 // NewIndex creates an empty BM25 index with default parameters (k1=1.2, b=0.75).
@@ -122,6 +128,9 @@ func (idx *Index) SetMaxDocs(max int) {
 func (idx *Index) Add(id, text, metadata string) {
 	idx.changeMu.Lock()
 	defer idx.changeMu.Unlock()
+	if idx.readyLocked() != nil {
+		return
+	}
 	if idx.maxDocs > 0 {
 		idx.mu.RLock()
 		_, exists := idx.docs[id]
@@ -156,12 +165,21 @@ func (idx *Index) Add(id, text, metadata string) {
 	for term, count := range tf {
 		if idx.inverted[term] == nil {
 			idx.inverted[term] = make(map[string]int)
+			if stem := lexicalTerm(term); stem != term {
+				if idx.russianForms == nil {
+					idx.russianForms = make(map[string][]string)
+				}
+				idx.russianForms[stem] = append(idx.russianForms[stem], term)
+			}
 		}
 		idx.inverted[term][id] = count
 	}
 
 	// Update average doc length
 	idx.recalcAvgDL()
+	if idx.lazy != nil {
+		idx.lazy.dirty = true
+	}
 	onChange := idx.onChange
 	idx.mu.Unlock()
 
@@ -181,6 +199,9 @@ func (idx *Index) AddBatch(docs []Document) {
 func (idx *Index) Remove(id string) {
 	idx.changeMu.Lock()
 	defer idx.changeMu.Unlock()
+	if idx.readyLocked() != nil {
+		return
+	}
 	idx.mu.Lock()
 
 	doc, exists := idx.docs[id]
@@ -194,6 +215,9 @@ func (idx *Index) Remove(id string) {
 	idx.totalTokens -= idx.docLen[id]
 	delete(idx.docLen, id)
 	idx.recalcAvgDL()
+	if idx.lazy != nil {
+		idx.lazy.dirty = true
+	}
 	onChange := idx.onChange
 	idx.mu.Unlock()
 
@@ -204,6 +228,16 @@ func (idx *Index) Remove(id string) {
 
 // Search returns top-k documents ranked by BM25 score for the query.
 func (idx *Index) Search(query string, topK int) []Result {
+	return idx.search(query, topK, false)
+}
+
+// SearchRussian matches inflected Russian terms using their combined term and
+// document frequencies. Other terms retain their ordinary literal BM25 scores.
+func (idx *Index) SearchRussian(query string, topK int) []Result {
+	return idx.search(query, topK, true)
+}
+
+func (idx *Index) search(query string, topK int, russianAnalysis bool) []Result {
 	queryTokens := tokenize(query)
 	if len(queryTokens) == 0 {
 		return nil
@@ -212,7 +246,9 @@ func (idx *Index) Search(query string, topK int) []Result {
 		topK = 10
 	}
 
-	idx.mu.RLock()
+	if !idx.readLock() {
+		return nil
+	}
 	defer idx.mu.RUnlock()
 
 	N := float64(len(idx.docs))
@@ -223,8 +259,11 @@ func (idx *Index) Search(query string, topK int) []Result {
 	scores := make(map[string]float64)
 
 	for _, term := range queryTokens {
-		postings, ok := idx.inverted[term]
-		if !ok {
+		postings := idx.inverted[term]
+		if russianAnalysis {
+			postings = idx.russianPostings(term)
+		}
+		if len(postings) == 0 {
 			continue
 		}
 
@@ -272,25 +311,65 @@ func (idx *Index) Search(query string, topK int) []Result {
 	return results
 }
 
+// russianPostings borrows a single posting list where possible. When several
+// surface forms match, their union counts each document once for IDF and sums
+// every occurrence in that document for TF. Caller holds the index read lock.
+func (idx *Index) russianPostings(term string) map[string]int {
+	stem := lexicalTerm(term)
+	var literal map[string]int
+	if term == stem || lexicalTerm(stem) == stem {
+		literal = idx.inverted[stem]
+	}
+	forms := idx.russianForms[stem]
+	if len(forms) == 0 {
+		return literal
+	}
+	if len(forms) == 1 && len(literal) == 0 {
+		return idx.inverted[forms[0]]
+	}
+	merged := make(map[string]int, len(literal))
+	for id, tf := range literal {
+		merged[id] = tf
+	}
+	for _, form := range forms {
+		for id, tf := range idx.inverted[form] {
+			merged[id] += tf
+		}
+	}
+	return merged
+}
+
 // Size returns the number of indexed documents.
 func (idx *Index) Size() int {
-	idx.mu.RLock()
+	if !idx.readLock() {
+		return 0
+	}
+	defer idx.mu.RUnlock()
+	return len(idx.docs)
+}
+
+// Len returns the number of indexed documents (for memory-guard checks).
+func (idx *Index) Len() int {
+	if !idx.readLock() {
+		return 0
+	}
 	defer idx.mu.RUnlock()
 	return len(idx.docs)
 }
 
 // Documents returns a stable snapshot of indexed documents.
-// Len returns the number of indexed documents (for memory-guard checks).
-func (idx *Index) Len() int {
-	idx.mu.RLock()
+func (idx *Index) Documents() []Document {
+	if !idx.readLock() {
+		return nil
+	}
 	defer idx.mu.RUnlock()
-	return len(idx.docs)
+
+	return idx.documentsLocked()
 }
 
-func (idx *Index) Documents() []Document {
-	idx.mu.RLock()
-	defer idx.mu.RUnlock()
-
+// The caller holds mu for reading or changeMu to exclude mutations.
+// Background snapshotting must not extend an index's idle deadline.
+func (idx *Index) documentsLocked() []Document {
 	docs := make([]Document, 0, len(idx.docs))
 	for _, doc := range idx.docs {
 		docs = append(docs, Document{
@@ -306,12 +385,19 @@ func (idx *Index) Documents() []Document {
 func (idx *Index) Clear() {
 	idx.changeMu.Lock()
 	defer idx.changeMu.Unlock()
+	if idx.readyLocked() != nil {
+		return
+	}
 	idx.mu.Lock()
 	idx.docs = make(map[string]*Document)
 	idx.inverted = make(map[string]map[string]int)
+	idx.russianForms = nil
 	idx.docLen = make(map[string]int)
 	idx.avgDL = 0
 	idx.totalTokens = 0
+	if idx.lazy != nil {
+		idx.lazy.dirty = true
+	}
 	onChange := idx.onChange
 	idx.mu.Unlock()
 
@@ -339,6 +425,16 @@ func (idx *Index) removeTokens(id string, tokens []string) {
 			delete(postings, id)
 			if len(postings) == 0 {
 				delete(idx.inverted, term)
+				if stem := lexicalTerm(term); stem != term {
+					forms := idx.russianForms[stem]
+					i := slices.Index(forms, term)
+					forms = slices.Delete(forms, i, i+1)
+					if len(forms) == 0 {
+						delete(idx.russianForms, stem)
+					} else {
+						idx.russianForms[stem] = forms
+					}
+				}
 			}
 		}
 	}
@@ -352,7 +448,7 @@ func (idx *Index) recalcAvgDL() {
 	idx.avgDL = float64(idx.totalTokens) / float64(len(idx.docLen))
 }
 
-// tokenize splits text into lowercase tokens, removing punctuation.
+// tokenize uses the same terms for live writes, raw-text snapshot replay, and queries.
 func tokenize(text string) []string {
 	text = strings.ToLower(text)
 	words := strings.FieldsFunc(text, func(r rune) bool {
@@ -366,4 +462,21 @@ func tokenize(text string) []string {
 		}
 	}
 	return result
+}
+
+// Keep identifiers with digits or mixed scripts literal. Only words entirely in
+// the Russian alphabet are candidates for stemming.
+func lexicalTerm(word string) string {
+	for _, r := range word {
+		if (r < 'а' || r > 'я') && r != 'ё' {
+			return word
+		}
+	}
+	// Snowball's Russian vowel table uses е for ё. Keep stopwords searchable
+	// and avoid collapsing unrelated words to one- or two-letter stems.
+	stem := russian.Stem(strings.ReplaceAll(word, "ё", "е"), false)
+	if utf8.RuneCountInString(stem) < 3 {
+		return word
+	}
+	return stem
 }

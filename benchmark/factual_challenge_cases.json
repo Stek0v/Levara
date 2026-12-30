@@ -1,0 +1,1221 @@
+{
+  "schema_version": 1,
+  "name": "factual_challenge_four_projects_v1",
+  "as_of": "2026-12-01",
+  "description": "Независимые синтетические истории. Для каждого вопроса доступны только активные записи указанного проекта, комнаты и зала, когда они заданы. Даты в текстах описывают события и смену правил; исторические документы остаются активными строками. Неполные сведения требуют unknown, несовместимые действующие источники требуют conflict. Для этих двух режимов значение ответа равно null.",
+  "projects": [
+    {
+      "id": "zaton",
+      "title": "Затон — плавучая библиотека"
+    },
+    {
+      "id": "prizma",
+      "title": "Призма — архив фотопластинок"
+    },
+    {
+      "id": "sandal",
+      "title": "Сандал — театральная мастерская"
+    },
+    {
+      "id": "veresk",
+      "title": "Вереск — парк деревянных настилов"
+    }
+  ],
+  "facts": [
+    {
+      "key": "f101",
+      "value": "В реестре плавучей библиотеки «Затон» позывной «Клён» закреплён за судном «Иволга».",
+      "room": "fleet",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f102",
+      "value": "Пассажиры «Иволги» садятся на Маячной пристани. Здесь же принимают книги к обмену.",
+      "room": "fleet",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f103",
+      "value": "До 9 сентября 2026 года включительно будничный рейс «Иволги» от Маячной отправлялся в 09:10 по местному времени.",
+      "room": "schedule",
+      "hall": "event",
+      "project": "zaton"
+    },
+    {
+      "key": "f104",
+      "value": "С 10 сентября 2026 года будничное отправление «Иволги» от Маячной перенесено на 09:45 по местному времени.",
+      "room": "schedule",
+      "hall": "decision",
+      "project": "zaton"
+    },
+    {
+      "key": "f105",
+      "value": "В сентябре будничный переход «Иволги» от Маячной до Архивной занимает 35 минут без промежуточных остановок.",
+      "room": "schedule",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f106",
+      "value": "Для заказа «Береста» в Затоне опечатали четыре одинаковых полных короба книг.",
+      "room": "cargo",
+      "hall": "event",
+      "project": "zaton"
+    },
+    {
+      "key": "f107",
+      "value": "В каждый полный короб заказа «Береста» упаковано ровно 18 книг.",
+      "room": "cargo",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f108",
+      "value": "Первым рейсом по заказу «Береста» отправляют ровно 52 книги. Остаток ждёт следующего рейса.",
+      "room": "cargo",
+      "hall": "decision",
+      "project": "zaton"
+    },
+    {
+      "key": "f109",
+      "value": "В окончательной ведомости причала за 16 сентября 2026 для понтона «Янтарь» указан предел в 14 пассажиров. Ведомость не отменена.",
+      "room": "fleet",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f110",
+      "value": "В окончательном паспорте дежурного за 16 сентября 2026 для того же понтона «Янтарь» указан предел в 16 пассажиров. Паспорт не отозван.",
+      "room": "fleet",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f111",
+      "value": "Позывной «Клён-2» принадлежит отдельному судну «Стриж». Его пассажиров забирают на Липовой пристани.",
+      "room": "fleet",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f112",
+      "value": "В мастерской Затона ящик «Мох» запирают навесным замком. Для учебного макета замка указан код 417.",
+      "room": "workshop",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f113",
+      "value": "На грузовой площадке ящик «Мох» уже заперт, а запись о коде его замка оставлена пустой.",
+      "room": "cargo",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f114",
+      "value": "В Затоне бумажный билет «Лист» действует у пассажира лишь в день выдачи.",
+      "room": "tickets",
+      "hall": "fact",
+      "project": "zaton"
+    },
+    {
+      "key": "f201",
+      "value": "В фондовом каталоге архива «Призма» инвентарный шифр П-17 соответствует коллекции «Архипелаг».",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f202",
+      "value": "Фотопластинки «Архипелага» хранят в шкафу «Оникс»; на выдачу их приносят уже в читальный зал.",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f203",
+      "value": "Для шкафа «Оникс» архив установил допустимую относительную влажность от 42 до 48 процентов включительно.",
+      "room": "climate",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f204",
+      "value": "При первом обходе 12 августа 2026 показание датчика влажности в шкафу «Оникс» составило 51 процент.",
+      "room": "climate",
+      "hall": "event",
+      "project": "prizma"
+    },
+    {
+      "key": "f205",
+      "value": "Второй обход 12 августа 2026 дал для «Оникса» 47 процентов относительной влажности.",
+      "room": "climate",
+      "hall": "event",
+      "project": "prizma"
+    },
+    {
+      "key": "f206",
+      "value": "До 20 августа 2026 включительно заявку на оцифровку коллекции «Озеро» утверждает хранитель Егор Серов.",
+      "room": "dispatch",
+      "hall": "decision",
+      "project": "prizma"
+    },
+    {
+      "key": "f207",
+      "value": "С 21 августа 2026 заявки на оцифровку «Озера» утверждает Вера Круглова. Назначение заменяет прежний порядок.",
+      "room": "dispatch",
+      "hall": "decision",
+      "project": "prizma"
+    },
+    {
+      "key": "f208",
+      "value": "В описи упаковки «Штрих» на первую коробку приходится 750 граммов. Указана масса нетто.",
+      "room": "packing",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f209",
+      "value": "Вторая коробка из описи «Штрих» весит нетто 1,25 килограмма.",
+      "room": "packing",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f210",
+      "value": "В подписанной описи реставратора от 13 августа 2026 негатив «Серп» напечатан на стекле. Позднейших правок в опись не вносили.",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f211",
+      "value": "В подписанной карточке фотографа от 13 августа 2026 носителем того же негатива «Серп» названа плёнка. Карточка считается действующей.",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f212",
+      "value": "Каталожный шифр П-71 закреплён за фотосерией «Мыс», а не за фотосерией «Архипелаг».",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f213",
+      "value": "В архиве «Призма» служебный конверт «Лист» имеет оранжевую печать.",
+      "room": "catalog",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f214",
+      "value": "Для третьей коробки комплекта «Штрих» записана только внешняя ширина 24 сантиметра.",
+      "room": "packing",
+      "hall": "fact",
+      "project": "prizma"
+    },
+    {
+      "key": "f301",
+      "value": "Мастерская «Сандал» шьёт костюмы для вымышленной постановки «Тихий двор». В производственном журнале её обозначают заказом «Веретено».",
+      "room": "orders",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f302",
+      "value": "Готовые костюмы заказа «Веретено» принимает контролёр Лидия Мартова.",
+      "room": "orders",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f303",
+      "value": "По заказу «Веретено» утверждены семь одинаковых плащей. Другие изделия этим заказом не предусмотрены.",
+      "room": "materials",
+      "hall": "decision",
+      "project": "sandal"
+    },
+    {
+      "key": "f304",
+      "value": "На отделку одного плаща заказа «Веретено» уходит 35 сантиметров синей тесьмы, включая подгибку.",
+      "room": "materials",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f305",
+      "value": "На весь заказ «Веретено» выдали один отрез синей тесьмы длиной 2,30 метра. Других запасов тесьмы для этого заказа нет.",
+      "room": "materials",
+      "hall": "event",
+      "project": "sandal"
+    },
+    {
+      "key": "f306",
+      "value": "Начиная с 1 октября 2026 все заказы «Сандала» по умолчанию забирают через ворота «Ясень». Для явно указанных дат допускаются разовые исключения.",
+      "room": "delivery",
+      "hall": "decision",
+      "project": "sandal"
+    },
+    {
+      "key": "f307",
+      "value": "На 6 октября 2026 в извещении к заказу «Веретено» указаны ворота «Ива» как разовое исключение на этот день.",
+      "room": "delivery",
+      "hall": "event",
+      "project": "sandal"
+    },
+    {
+      "key": "f308",
+      "value": "Ворота «Ива» отмечены красным на навигационной схеме «Сандала».",
+      "room": "delivery",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f309",
+      "value": "В действующем образце художника для лицевой стороны маски «Лён» под премьеру утверждён матовый лак.",
+      "room": "paint",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f310",
+      "value": "В действующей карте технолога для той же лицевой стороны маски «Лён» под ту же премьеру утверждён глянцевый лак. Согласования между документами нет.",
+      "room": "paint",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f311",
+      "value": "Для отдельной постановки «Тихий дворик» завели заказ «Веер». Готовые изделия принимает контролёр Илья Донцов.",
+      "room": "orders",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f312",
+      "value": "Контрольная приёмка декорации «Перо» длится 25 минут с момента начала и не прерывается.",
+      "room": "delivery",
+      "hall": "decision",
+      "project": "sandal"
+    },
+    {
+      "key": "f313",
+      "value": "Контрольную приёмку декорации «Перо» начали 5 октября 2026 в 23:50 по местному времени.",
+      "room": "delivery",
+      "hall": "event",
+      "project": "sandal"
+    },
+    {
+      "key": "f314",
+      "value": "Длина синей тесьмы из учебного набора «Веретёнце» составляет 3 метра. Учебный набор хранится отдельно от заказов.",
+      "room": "materials",
+      "hall": "fact",
+      "project": "sandal"
+    },
+    {
+      "key": "f401",
+      "value": "В парке «Вереск» маршрут «Круг» ведёт через настил «Туман». Настил «Туман-2» на этом маршруте не встречается.",
+      "room": "routes",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f402",
+      "value": "Обычное время прохождения настила «Туман» от его входа до выхода составляет 18 минут.",
+      "room": "routes",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f403",
+      "value": "От выхода с настила «Туман» до башни «Грань» по кратчайшему пешему переходу идут ещё 12 минут.",
+      "room": "routes",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f404",
+      "value": "Настил «Туман-2» на соседнем участке посетитель обычно проходит за 11 минут.",
+      "room": "routes",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f405",
+      "value": "Вплоть до 17 мая 2026 включительно обход для маршрута «Липа» был обозначен указателем «Склон».",
+      "room": "repairs",
+      "hall": "event",
+      "project": "veresk"
+    },
+    {
+      "key": "f406",
+      "value": "С 18 мая 2026 указатель обхода для маршрута «Липа» заменён. Новое название указателя — «Ручей».",
+      "room": "repairs",
+      "hall": "decision",
+      "project": "veresk"
+    },
+    {
+      "key": "f407",
+      "value": "Чтобы открыть площадку «Купол» после дождя, нужны одновременно сухой настил и запись дежурного о проверке перил именно в этот день.",
+      "room": "routes",
+      "hall": "decision",
+      "project": "veresk"
+    },
+    {
+      "key": "f408",
+      "value": "На 22 мая 2026 журнал площадки «Купол» подтверждает сухой настил после дождя.",
+      "room": "routes",
+      "hall": "event",
+      "project": "veresk"
+    },
+    {
+      "key": "f409",
+      "value": "За 22 мая 2026 дежурный записал успешную проверку перил площадки «Купол».",
+      "room": "routes",
+      "hall": "event",
+      "project": "veresk"
+    },
+    {
+      "key": "f410",
+      "value": "После дождя 23 мая 2026 настил «Купола» оставался сухим. В доступной выписке нет данных о проверке перил за эту дату.",
+      "room": "routes",
+      "hall": "event",
+      "project": "veresk"
+    },
+    {
+      "key": "f411",
+      "value": "В действующей карточке склада длина сигнального шнура комплекта «Репей» значится равной 30 метрам.",
+      "room": "equipment",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f412",
+      "value": "В действующем акте обходчика длина того же шнура «Репей» записана как 35 метров; номер комплекта и дата замера совпадают с карточкой склада.",
+      "room": "equipment",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f413",
+      "value": "Для комплекта «Репей-М» отдельная карточка указывает длину шнура 40 метров.",
+      "room": "equipment",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f414",
+      "value": "Маркировка обхода «Ручей» — белый треугольник.",
+      "room": "routes",
+      "hall": "fact",
+      "project": "veresk"
+    },
+    {
+      "key": "f415",
+      "value": "Белые треугольники для парка «Вереск» хранят в запираемом ящике «Мох». Код замка этого ящика — 863.",
+      "room": "equipment",
+      "hall": "fact",
+      "project": "veresk"
+    }
+  ],
+  "cases": [
+    {
+      "id": "q101",
+      "project": "zaton",
+      "category": "direct",
+      "difficulty": "easy",
+      "query": "На какой пристани пассажиры садятся на «Иволгу»?",
+      "expected_keys": [
+        "f102"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Маячная",
+        "Маячная пристань",
+        "на Маячной пристани"
+      ]
+    },
+    {
+      "id": "q102",
+      "project": "zaton",
+      "category": "alias_join",
+      "difficulty": "hard",
+      "query": "Назовите пристань посадки на борт с позывным «Клён» без номера.",
+      "expected_keys": [
+        "f101",
+        "f102"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Маячная",
+        "Маячная пристань",
+        "на Маячной пристани"
+      ]
+    },
+    {
+      "id": "q103",
+      "project": "zaton",
+      "category": "historical",
+      "difficulty": "medium",
+      "query": "Во сколько по местному времени отходила «Иволга» от Маячной во вторник 8 сентября 2026 года?",
+      "expected_keys": [
+        "f103"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "09:10",
+        "9:10"
+      ]
+    },
+    {
+      "id": "q104",
+      "project": "zaton",
+      "category": "effective_boundary",
+      "difficulty": "medium",
+      "query": "Какое отправление от Маячной ожидало пассажира «Иволги» в четверг 10 сентября 2026, в первый день изменения?",
+      "expected_keys": [
+        "f104"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "09:45",
+        "9:45"
+      ]
+    },
+    {
+      "id": "q105",
+      "project": "zaton",
+      "category": "arrival_time",
+      "difficulty": "hard",
+      "query": "Во сколько по местному времени будничная «Иволга» должна пристать к Архивной в среду 16 сентября 2026 года?",
+      "expected_keys": [
+        "f104",
+        "f105"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "10:20"
+      ]
+    },
+    {
+      "id": "q106",
+      "project": "zaton",
+      "category": "multiplication",
+      "difficulty": "medium",
+      "query": "Сколько книг всего упаковано в заказ «Береста» до отправления?",
+      "expected_keys": [
+        "f106",
+        "f107"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "72",
+        "72 книги"
+      ]
+    },
+    {
+      "id": "q107",
+      "project": "zaton",
+      "category": "remainder",
+      "difficulty": "hard",
+      "query": "Сколько книг из заказа «Береста» останется на берегу после первого рейса?",
+      "expected_keys": [
+        "f106",
+        "f107",
+        "f108"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "20",
+        "20 книг"
+      ]
+    },
+    {
+      "id": "q108",
+      "project": "zaton",
+      "category": "conflict",
+      "difficulty": "hard",
+      "query": "Каков единый подтверждённый предел числа пассажиров на понтоне «Янтарь» 16 сентября 2026 года?",
+      "expected_keys": [
+        "f109",
+        "f110"
+      ],
+      "answer_mode": "conflict",
+      "expected_answers": [
+        "Два действующих документа указывают разные пределы."
+      ]
+    },
+    {
+      "id": "q109",
+      "project": "zaton",
+      "category": "missing_quantity",
+      "difficulty": "medium",
+      "query": "На сколько пассажиров рассчитана сама «Иволга», если речь именно о судне, а не о понтоне?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Недостаточно данных."
+      ]
+    },
+    {
+      "id": "q110",
+      "project": "zaton",
+      "category": "near_name",
+      "difficulty": "easy",
+      "query": "Где проходит посадка именно на «Клён-2»?",
+      "expected_keys": [
+        "f111"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Липовая",
+        "Липовая пристань",
+        "на Липовой пристани"
+      ]
+    },
+    {
+      "id": "q111",
+      "project": "zaton",
+      "category": "scoped_unknown",
+      "difficulty": "hard",
+      "query": "Каков код замка грузового ящика «Мох»?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Недостаточно данных."
+      ],
+      "room": "cargo"
+    },
+    {
+      "id": "q112",
+      "project": "zaton",
+      "category": "policy",
+      "difficulty": "easy",
+      "query": "Сколько дней действует бумажный билет «Лист» в Затоне?",
+      "expected_keys": [
+        "f114"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "1",
+        "1 день",
+        "один день",
+        "только в день выдачи"
+      ]
+    },
+    {
+      "id": "q113",
+      "project": "zaton",
+      "category": "change_delta",
+      "difficulty": "hard",
+      "query": "На сколько минут сдвинулось будничное отправление «Иволги» с введением расписания 10 сентября 2026 года?",
+      "expected_keys": [
+        "f103",
+        "f104"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "35",
+        "35 минут",
+        "на 35 минут"
+      ]
+    },
+    {
+      "id": "q114",
+      "project": "prizma",
+      "category": "direct",
+      "difficulty": "easy",
+      "query": "Как называется коллекция с шифром П-17?",
+      "expected_keys": [
+        "f201"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Архипелаг"
+      ]
+    },
+    {
+      "id": "q115",
+      "project": "prizma",
+      "category": "alias_join",
+      "difficulty": "hard",
+      "query": "Назовите шкаф хранения коллекции П-17 до её выдачи в зал.",
+      "expected_keys": [
+        "f201",
+        "f202"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Оникс",
+        "шкаф «Оникс»"
+      ]
+    },
+    {
+      "id": "q116",
+      "project": "prizma",
+      "category": "threshold_excess",
+      "difficulty": "hard",
+      "query": "На сколько процентных пунктов при первом обходе 12 августа влажность «Оникса» превысила допустимый максимум?",
+      "expected_keys": [
+        "f203",
+        "f204"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "3",
+        "3 п.п.",
+        "3 процентных пункта",
+        "на 3 процентных пункта"
+      ]
+    },
+    {
+      "id": "q117",
+      "project": "prizma",
+      "category": "inclusive_range",
+      "difficulty": "medium",
+      "query": "Вошла ли относительная влажность «Оникса» в допустимый интервал ко второму обходу 12 августа? Ответьте «да» или «нет».",
+      "expected_keys": [
+        "f203",
+        "f205"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "да"
+      ]
+    },
+    {
+      "id": "q118",
+      "project": "prizma",
+      "category": "change_delta",
+      "difficulty": "hard",
+      "query": "На сколько процентных пунктов снизилось показание влажности «Оникса» между двумя обходами 12 августа?",
+      "expected_keys": [
+        "f204",
+        "f205"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "4",
+        "4 п.п.",
+        "4 процентных пункта",
+        "на 4 процентных пункта"
+      ]
+    },
+    {
+      "id": "q119",
+      "project": "prizma",
+      "category": "historical",
+      "difficulty": "medium",
+      "query": "Кому адресовали на утверждение заявку на оцифровку «Озера» 20 августа 2026? Ответьте именем и фамилией в именительном падеже.",
+      "expected_keys": [
+        "f206"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Егор Серов"
+      ]
+    },
+    {
+      "id": "q120",
+      "project": "prizma",
+      "category": "effective_boundary",
+      "difficulty": "medium",
+      "query": "Кто имел право утвердить оцифровку «Озера» уже 21 августа 2026 года?",
+      "expected_keys": [
+        "f207"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Вера Круглова"
+      ],
+      "hall": "decision"
+    },
+    {
+      "id": "q121",
+      "project": "prizma",
+      "category": "unit_conversion",
+      "difficulty": "hard",
+      "query": "Какова суммарная масса нетто первых двух коробок комплекта «Штрих» в граммах?",
+      "expected_keys": [
+        "f208",
+        "f209"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "2000",
+        "2000 г",
+        "2000 граммов",
+        "2 000",
+        "2 000 г",
+        "2 000 граммов"
+      ]
+    },
+    {
+      "id": "q122",
+      "project": "prizma",
+      "category": "conflict",
+      "difficulty": "hard",
+      "query": "Какой носитель у негатива «Серп» по действующим документам от 13 августа 2026?",
+      "expected_keys": [
+        "f210",
+        "f211"
+      ],
+      "answer_mode": "conflict",
+      "expected_answers": [
+        "Действующие записи называют разные носители."
+      ]
+    },
+    {
+      "id": "q123",
+      "project": "prizma",
+      "category": "missing_operand",
+      "difficulty": "hard",
+      "query": "Какова масса нетто всех трёх коробок комплекта «Штрих» вместе, в граммах?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Масса третьей коробки неизвестна."
+      ]
+    },
+    {
+      "id": "q124",
+      "project": "prizma",
+      "category": "near_name",
+      "difficulty": "easy",
+      "query": "Какое название в каталоге соответствует П-71?",
+      "expected_keys": [
+        "f212"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Мыс"
+      ]
+    },
+    {
+      "id": "q125",
+      "project": "prizma",
+      "category": "cross_project_unknown",
+      "difficulty": "medium",
+      "query": "Сколько дней в архиве «Призма» можно пользоваться служебным конвертом «Лист» после выдачи?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Недостаточно данных."
+      ]
+    },
+    {
+      "id": "q126",
+      "project": "prizma",
+      "category": "comparison",
+      "difficulty": "hard",
+      "query": "На сколько граммов вторая коробка «Штриха» тяжелее первой по массе нетто?",
+      "expected_keys": [
+        "f208",
+        "f209"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "500",
+        "500 г",
+        "500 граммов",
+        "на 500 граммов"
+      ]
+    },
+    {
+      "id": "q127",
+      "project": "sandal",
+      "category": "alias_join",
+      "difficulty": "hard",
+      "query": "Кто принимает костюмы для постановки «Тихий двор»? Назовите имя и фамилию контролёра.",
+      "expected_keys": [
+        "f301",
+        "f302"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Лидия Мартова"
+      ]
+    },
+    {
+      "id": "q128",
+      "project": "sandal",
+      "category": "direct",
+      "difficulty": "easy",
+      "query": "Каким словом обозначают постановку «Тихий двор» в производственном журнале?",
+      "expected_keys": [
+        "f301"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Веретено"
+      ]
+    },
+    {
+      "id": "q129",
+      "project": "sandal",
+      "category": "multiplication",
+      "difficulty": "medium",
+      "query": "Сколько сантиметров синей тесьмы всего требуется на отделку заказанных плащей «Веретено»?",
+      "expected_keys": [
+        "f303",
+        "f304"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "245",
+        "245 см",
+        "245 сантиметров"
+      ]
+    },
+    {
+      "id": "q130",
+      "project": "sandal",
+      "category": "shortage",
+      "difficulty": "hard",
+      "query": "Сколько сантиметров синей тесьмы ещё нужно выдать, чтобы закончить все плащи заказа «Веретено»?",
+      "expected_keys": [
+        "f303",
+        "f304",
+        "f305"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "15",
+        "15 см",
+        "15 сантиметров"
+      ]
+    },
+    {
+      "id": "q131",
+      "project": "sandal",
+      "category": "integer_capacity",
+      "difficulty": "hard",
+      "query": "Сколько целых плащей «Веретено» получится отделать из выданного отреза синей тесьмы, не докупая материал?",
+      "expected_keys": [
+        "f304",
+        "f305"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "6",
+        "6 плащей",
+        "шесть",
+        "шесть плащей"
+      ]
+    },
+    {
+      "id": "q132",
+      "project": "sandal",
+      "category": "exception",
+      "difficulty": "medium",
+      "query": "Через какие ворота следует забирать заказ «Веретено» 6 октября 2026?",
+      "expected_keys": [
+        "f307"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Ива",
+        "ворота «Ива»"
+      ]
+    },
+    {
+      "id": "q133",
+      "project": "sandal",
+      "category": "default_rule",
+      "difficulty": "medium",
+      "query": "Какие ворота использует новый заказ «Сандала» 7 октября 2026 при отсутствии извещения об исключении?",
+      "expected_keys": [
+        "f306"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Ясень",
+        "ворота «Ясень»"
+      ]
+    },
+    {
+      "id": "q134",
+      "project": "sandal",
+      "category": "exception_join",
+      "difficulty": "hard",
+      "query": "Какого цвета отметка на схеме для ворот выдачи «Веретена» в день исключения 6 октября?",
+      "expected_keys": [
+        "f307",
+        "f308"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "красная",
+        "красного",
+        "красного цвета"
+      ]
+    },
+    {
+      "id": "q135",
+      "project": "sandal",
+      "category": "conflict",
+      "difficulty": "hard",
+      "query": "Какой вид лака окончательно утверждён на лицевой стороне маски «Лён» под премьеру?",
+      "expected_keys": [
+        "f309",
+        "f310"
+      ],
+      "answer_mode": "conflict",
+      "expected_answers": [
+        "Действующие утверждения несовместимы."
+      ]
+    },
+    {
+      "id": "q136",
+      "project": "sandal",
+      "category": "missing_attribute",
+      "difficulty": "medium",
+      "query": "Какого цвета изнанка маски «Лён»?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Цвет изнанки не указан."
+      ]
+    },
+    {
+      "id": "q137",
+      "project": "sandal",
+      "category": "near_name",
+      "difficulty": "easy",
+      "query": "Кто принимает изделия для «Тихого дворика», а не для постановки со словом «двор» в названии?",
+      "expected_keys": [
+        "f311"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Илья Донцов"
+      ]
+    },
+    {
+      "id": "q138",
+      "project": "sandal",
+      "category": "midnight",
+      "difficulty": "hard",
+      "query": "Укажите дату и местное время завершения контрольной приёмки декорации «Перо» в формате ДД.ММ.ГГГГ ЧЧ:ММ.",
+      "expected_keys": [
+        "f312",
+        "f313"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "06.10.2026 00:15"
+      ]
+    },
+    {
+      "id": "q139",
+      "project": "sandal",
+      "category": "scoped_unknown",
+      "difficulty": "hard",
+      "query": "Каков расход синей тесьмы на один плащ «Веретено» по документам отдела доставки, в сантиметрах?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "В документах отдела доставки расход тесьмы не указан."
+      ],
+      "room": "delivery"
+    },
+    {
+      "id": "q140",
+      "project": "veresk",
+      "category": "direct",
+      "difficulty": "easy",
+      "query": "Как называется настил на маршруте «Круг»?",
+      "expected_keys": [
+        "f401"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Туман",
+        "настил «Туман»"
+      ]
+    },
+    {
+      "id": "q141",
+      "project": "veresk",
+      "category": "alias_join",
+      "difficulty": "hard",
+      "query": "Сколько минут обычно занимает именно настил, по которому проходит маршрут «Круг»?",
+      "expected_keys": [
+        "f401",
+        "f402"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "18",
+        "18 минут"
+      ]
+    },
+    {
+      "id": "q142",
+      "project": "veresk",
+      "category": "add_durations",
+      "difficulty": "hard",
+      "query": "Сколько минут обычно нужно от входа на настил «Туман» до башни «Грань», если после настила идти кратчайшим путём?",
+      "expected_keys": [
+        "f402",
+        "f403"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "30",
+        "30 минут"
+      ]
+    },
+    {
+      "id": "q143",
+      "project": "veresk",
+      "category": "comparison",
+      "difficulty": "hard",
+      "query": "На сколько минут проход по настилу «Туман» дольше, чем проход по «Туману-2»?",
+      "expected_keys": [
+        "f402",
+        "f404"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "7",
+        "7 минут",
+        "на 7 минут"
+      ]
+    },
+    {
+      "id": "q144",
+      "project": "veresk",
+      "category": "historical",
+      "difficulty": "medium",
+      "query": "Какой указатель обхода маршрута «Липа» действовал 17 мая 2026 года?",
+      "expected_keys": [
+        "f405"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Склон"
+      ],
+      "hall": "event"
+    },
+    {
+      "id": "q145",
+      "project": "veresk",
+      "category": "effective_boundary",
+      "difficulty": "medium",
+      "query": "На какой указатель обхода «Липы» следовало ориентироваться уже 18 мая 2026?",
+      "expected_keys": [
+        "f406"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "Ручей"
+      ]
+    },
+    {
+      "id": "q146",
+      "project": "veresk",
+      "category": "temporal_join",
+      "difficulty": "hard",
+      "query": "Какая геометрическая фигура указывала обход «Липы» 18 мая 2026? Назовите только форму.",
+      "expected_keys": [
+        "f406",
+        "f414"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "треугольник"
+      ]
+    },
+    {
+      "id": "q147",
+      "project": "veresk",
+      "category": "conjunction",
+      "difficulty": "hard",
+      "query": "Подтверждены ли оба условия открытия «Купола» после дождя за 22 мая 2026? Ответьте «да» или «нет».",
+      "expected_keys": [
+        "f407",
+        "f408",
+        "f409"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "да"
+      ]
+    },
+    {
+      "id": "q148",
+      "project": "veresk",
+      "category": "missing_condition",
+      "difficulty": "hard",
+      "query": "Каково фактическое состояние готовности «Купола» после дождя 23 мая 2026 года: все требования выполнены или хотя бы одно нарушено?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Для этой даты неизвестен результат проверки перил."
+      ]
+    },
+    {
+      "id": "q149",
+      "project": "veresk",
+      "category": "conflict",
+      "difficulty": "hard",
+      "query": "Какова длина шнура «Репей» по согласованным показаниям документов склада и обходчика?",
+      "expected_keys": [
+        "f411",
+        "f412"
+      ],
+      "answer_mode": "conflict",
+      "expected_answers": [
+        "Два действующих документа указывают разную длину."
+      ]
+    },
+    {
+      "id": "q150",
+      "project": "veresk",
+      "category": "near_name",
+      "difficulty": "easy",
+      "query": "Сколько метров шнура положено в комплект с точным названием «Репей-М»?",
+      "expected_keys": [
+        "f413"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "40",
+        "40 м",
+        "40 метров"
+      ]
+    },
+    {
+      "id": "q151",
+      "project": "veresk",
+      "category": "scoped_lookup",
+      "difficulty": "medium",
+      "query": "Какой код у замка ящика «Мох» с маркировкой обходов парка?",
+      "expected_keys": [
+        "f415"
+      ],
+      "answer_mode": "answer",
+      "expected_answers": [
+        "863"
+      ],
+      "room": "equipment"
+    },
+    {
+      "id": "q152",
+      "project": "veresk",
+      "category": "missing_time",
+      "difficulty": "medium",
+      "query": "Сколько часов занимает ремонт перил на площадке «Купол»?",
+      "expected_keys": [],
+      "answer_mode": "unknown",
+      "expected_answers": [
+        "Продолжительность ремонта не указана."
+      ]
+    }
+  ]
+}

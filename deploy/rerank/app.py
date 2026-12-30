@@ -1,52 +1,20 @@
-"""Levara rerank sidecar — ONNX INT8 cross-encoder, Cohere-compatible API.
+"""Levara's Cohere-compatible reranking API and configurable Optimum backend."""
 
-Loads mmarco-mMiniLMv2-L12-H384-v1 (ONNX INT8 arm64) once at startup and
-exposes a single scoring endpoint. Designed to run next to Levara on the
-same host (Pi 5 included).
-"""
 from __future__ import annotations
+
 import logging
 import os
 import time
+from collections.abc import Callable
 from contextlib import asynccontextmanager
-from typing import List
 
-import numpy as np
 from fastapi import FastAPI, HTTPException
-from optimum.onnxruntime import ORTModelForSequenceClassification
 from pydantic import BaseModel, Field
-from transformers import AutoTokenizer
-
-
-MODEL_DIR = os.environ.get("RERANK_MODEL_DIR", "/models/mmini-L12-int8")
-MODEL_FILE = os.environ.get("RERANK_MODEL_FILE", "model_quantized.onnx")
-MAX_DOC_LEN = int(os.environ.get("RERANK_MAX_DOC_LEN", "384"))
-BATCH_SIZE = int(os.environ.get("RERANK_BATCH_SIZE", "16"))
-
-log = logging.getLogger("rerank")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-
-state: dict = {}
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    t = time.perf_counter()
-    state["tok"] = AutoTokenizer.from_pretrained(MODEL_DIR)
-    state["model"] = ORTModelForSequenceClassification.from_pretrained(
-        MODEL_DIR, file_name=MODEL_FILE, provider="CPUExecutionProvider"
-    )
-    log.info("loaded %s/%s in %.1fs", MODEL_DIR, MODEL_FILE, time.perf_counter() - t)
-    yield
-    state.clear()
-
-
-app = FastAPI(title="Levara Rerank", lifespan=lifespan)
 
 
 class RerankRequest(BaseModel):
     query: str
-    documents: List[str] = Field(default_factory=list)
+    documents: list[str] = Field(default_factory=list)
     top_n: int | None = None
     model: str | None = None
 
@@ -57,47 +25,76 @@ class RerankResult(BaseModel):
 
 
 class RerankResponse(BaseModel):
-    results: List[RerankResult]
+    results: list[RerankResult]
     model: str
     latency_ms: float
 
 
-@app.get("/health")
-def health():
-    return {"ok": "model" in state, "model_dir": MODEL_DIR}
+Scorer = Callable[[str, list[str]], list[float]]
 
 
-@app.post("/rerank", response_model=RerankResponse)
-def rerank(req: RerankRequest):
-    if "model" not in state:
-        raise HTTPException(503, "model not loaded")
-    if not req.documents:
-        return RerankResponse(results=[], model=MODEL_DIR, latency_ms=0.0)
+def create_app(load: Callable[[], Scorer], model_dir: str, model_name: str,
+               max_documents: int | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        start = time.perf_counter()
+        app.state.score = load()
+        logging.getLogger("uvicorn.error").info("Loaded %s in %.1fs", model_name, time.perf_counter() - start)
+        try:
+            yield
+        finally:
+            del app.state.score
 
-    t = time.perf_counter()
-    tok = state["tok"]
-    model = state["model"]
-    scores: list[float] = []
-    for i in range(0, len(req.documents), BATCH_SIZE):
-        batch = req.documents[i : i + BATCH_SIZE]
-        inputs = tok(
-            [req.query] * len(batch),
-            batch,
-            padding=True,
-            truncation=True,
-            max_length=MAX_DOC_LEN,
-            return_tensors="np",
-        )
-        logits = model(**inputs).logits
-        arr = logits.reshape(-1) if logits.shape[-1] == 1 else logits[:, -1]
-        scores.extend(arr.tolist())
+    app = FastAPI(title="Levara Rerank", lifespan=lifespan)
 
-    paired = sorted(enumerate(scores), key=lambda x: -x[1])
-    if req.top_n is not None:
-        paired = paired[: req.top_n]
-    results = [RerankResult(index=i, relevance_score=float(s)) for i, s in paired]
-    return RerankResponse(
-        results=results,
-        model=MODEL_DIR,
-        latency_ms=(time.perf_counter() - t) * 1000.0,
+    @app.get("/health")
+    def health():
+        return {"ok": hasattr(app.state, "score"), "model_dir": model_dir}
+
+    @app.post("/rerank", response_model=RerankResponse)
+    def rerank(req: RerankRequest):
+        if not hasattr(app.state, "score"):
+            raise HTTPException(503, "model not loaded")
+        if max_documents is not None and len(req.documents) > max_documents:
+            raise HTTPException(422, f"at most {max_documents} documents per request")
+        if not req.documents:
+            return RerankResponse(results=[], model=model_name, latency_ms=0.0)
+
+        start = time.perf_counter()
+        scores = app.state.score(req.query, req.documents)
+        ranked = sorted(enumerate(scores), key=lambda item: -item[1])
+        results = [RerankResult(index=i, relevance_score=s) for i, s in ranked[:req.top_n]]
+        return RerankResponse(results=results, model=model_name, latency_ms=(time.perf_counter() - start) * 1000)
+
+    return app
+
+
+MODEL_DIR = os.environ.get("RERANK_MODEL_DIR", "/models/mmini-L12-int8")
+
+
+def load_optimum() -> Scorer:
+    from optimum.onnxruntime import ORTModelForSequenceClassification
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
+    model = ORTModelForSequenceClassification.from_pretrained(
+        MODEL_DIR, file_name=os.environ.get("RERANK_MODEL_FILE", "model_quantized.onnx"),
+        provider="CPUExecutionProvider",
     )
+    batch_size = int(os.environ.get("RERANK_BATCH_SIZE", "16"))
+    max_length = int(os.environ.get("RERANK_MAX_DOC_LEN", "384"))
+
+    def score(query: str, documents: list[str]) -> list[float]:
+        scores = []
+        for i in range(0, len(documents), batch_size):
+            batch = documents[i : i + batch_size]
+            inputs = tokenizer([query] * len(batch), batch, padding=True, truncation=True,
+                               max_length=max_length, return_tensors="np")
+            logits = model(**inputs).logits
+            scores.extend((logits.reshape(-1) if logits.shape[-1] == 1 else logits[:, -1]).tolist())
+        return scores
+
+    return score
+
+
+app = create_app(load_optimum, MODEL_DIR, MODEL_DIR)

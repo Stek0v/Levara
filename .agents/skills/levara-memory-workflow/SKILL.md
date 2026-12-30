@@ -53,6 +53,24 @@ code, configuration, telemetry, or user direction whenever it may be stale.
 - Use `search` for indexed knowledge beyond curated memories.
 - Do not interrupt the task merely to narrate routine memory reads.
 
+## Select sources for the current step
+
+1. Use the user's goal and current step to identify the question to answer.
+   For an existing Levara Task, use `task_bootstrap` to recover the step when needed.
+2. Start with the project's recalled memories and sources named in the task.
+   If a question remains, use its component names, identifiers, or error text
+   to find relevant files, tickets, or documents in the project's available
+   sources. Read the current version of the most relevant matches. Stop as soon
+   as the evidence answers the question. Expand the search only for a specific gap.
+3. Read one-off material at its source. When repeated searches need the same
+   document, index just that document if its content may be stored in the
+   destination project and shared with its readers. For Markdown, use
+   `workspace_index` when available. Skip an existing entry when its revision
+   or digest matches the source. If indexing is unavailable or the document
+   contains secrets, keep reading it at the source.
+4. Save a verified, reusable conclusion under the durable-memory rules below.
+   Keep the source document and temporary task evidence out of durable memory.
+
 ## Capture durable outcomes
 
 Save explicit decisions, verified root causes, durable user preferences, and

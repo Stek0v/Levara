@@ -139,6 +139,12 @@ func (w *TaskWorker) Stop() {
 	}
 }
 
+// StopAndWait is for the storage owner. A timed-out executor may still use SQL.
+func (w *TaskWorker) StopAndWait() {
+	w.Stop()
+	<-w.done
+}
+
 // ── scheduling round ──
 
 // workerTaskPolicy is the auto-run policy parsed from authority_json.

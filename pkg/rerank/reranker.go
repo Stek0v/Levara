@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"sort"
 	"time"
 
@@ -45,6 +46,18 @@ func NewClient(url, model string, topN, timeoutMs int) *Client {
 	}
 }
 
+// NewPreciseClient uses the explicit search request deadline for the full MiniLM batch.
+func NewPreciseClient() *Client {
+	endpoint := os.Getenv("PRECISE_RERANK_ENDPOINT")
+	if endpoint == "" {
+		endpoint = "http://127.0.0.1:9103/rerank"
+	}
+	return &Client{
+		url: endpoint, model: "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+		httpClient: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+	}
+}
+
 // Enabled returns true if the reranker is configured (url is non-empty).
 func (c *Client) Enabled() bool {
 	return c != nil && c.url != ""
@@ -60,7 +73,7 @@ type rerankRequest struct {
 
 // rerankResultItem supports both Cohere ("relevance_score") and alternative ("score") formats.
 type rerankResultItem struct {
-	Index          int      `json:"index"`
+	Index          *int     `json:"index"`
 	RelevanceScore *float64 `json:"relevance_score,omitempty"`
 	Score          *float64 `json:"score,omitempty"`
 }
@@ -77,6 +90,7 @@ func (r rerankResultItem) getScore() float64 {
 
 // rerankResponse wraps the API response.
 type rerankResponse struct {
+	Model   string             `json:"model,omitempty"`
 	Results []rerankResultItem `json:"results"`
 }
 
@@ -91,7 +105,19 @@ type rerankResponse struct {
 //	POST /rerank
 //	{"query": "...", "documents": ["..."], "model": "...", "top_n": N}
 //	-> {"results": [{"index": 0, "relevance_score": 0.95}, ...]}
-func (c *Client) Rerank(ctx context.Context, query string, documents []string) (_ []Result, err error) {
+func (c *Client) Rerank(ctx context.Context, query string, documents []string) ([]Result, error) {
+	return c.rerank(ctx, query, documents, false)
+}
+
+// RerankAll requires a score for every input, including a valid explicit index.
+func (c *Client) RerankAll(ctx context.Context, query string, documents []string) ([]Result, error) {
+	if !c.Enabled() {
+		return nil, fmt.Errorf("rerank endpoint is unavailable")
+	}
+	return c.rerank(ctx, query, documents, true)
+}
+
+func (c *Client) rerank(ctx context.Context, query string, documents []string, requireAll bool) (_ []Result, err error) {
 	if !c.Enabled() {
 		return nil, nil
 	}
@@ -101,7 +127,7 @@ func (c *Client) Rerank(ctx context.Context, query string, documents []string) (
 	defer metrics.ObserveExternalCall("rerank", "rerank", time.Now(), &err)
 
 	topN := c.topN
-	if topN <= 0 || topN > len(documents) {
+	if requireAll || topN <= 0 || topN > len(documents) {
 		topN = len(documents)
 	}
 
@@ -137,16 +163,39 @@ func (c *Client) Rerank(ctx context.Context, query string, documents []string) (
 		return nil, fmt.Errorf("rerank decode: %w", err)
 	}
 
+	if requireAll && rr.Model != "" && rr.Model != c.model {
+		return nil, fmt.Errorf("rerank response model %q does not match requested %q", rr.Model, c.model)
+	}
+	if requireAll && len(rr.Results) != len(documents) {
+		return nil, fmt.Errorf("rerank returned %d results for %d documents", len(rr.Results), len(documents))
+	}
+	var seen []bool
+	if requireAll {
+		seen = make([]bool, len(documents))
+	}
 	results := make([]Result, len(rr.Results))
 	for i, r := range rr.Results {
+		idx := 0
+		if r.Index != nil {
+			idx = *r.Index
+		}
+		if requireAll {
+			if r.Index == nil || idx < 0 || idx >= len(seen) || seen[idx] || (r.Score == nil && r.RelevanceScore == nil) {
+				return nil, fmt.Errorf("invalid rerank result at position %d", i)
+			}
+			seen[idx] = true
+		}
 		results[i] = Result{
-			Index: r.Index,
+			Index: idx,
 			Score: r.getScore(),
 		}
 	}
 
 	// Sort by score descending
-	sort.Slice(results, func(i, j int) bool {
+	sort.SliceStable(results, func(i, j int) bool {
+		if requireAll && results[i].Score == results[j].Score {
+			return results[i].Index < results[j].Index
+		}
 		return results[i].Score > results[j].Score
 	})
 

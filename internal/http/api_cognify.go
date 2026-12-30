@@ -341,12 +341,13 @@ func startCognifyRun(reqCtx context.Context, cfg APIConfig, runStatus *runreg.St
 		return ""
 	}
 
-	go func() {
+	cfg.startJob(func(server context.Context) {
 		// Bound the detached pipeline so a stuck downstream (Neo4j, LLM,
 		// embed) cannot keep the goroutine alive forever. Tunable via
 		// BACKGROUND_TASK_TIMEOUT_MS; default 30 minutes.
 		bgCtx, bgCancel := context.WithTimeout(context.WithoutCancel(reqCtx), timeoutFromEnvMs("BACKGROUND_TASK_TIMEOUT_MS", defaultBackgroundTaskTimeout))
 		defer bgCancel()
+		defer context.AfterFunc(server, bgCancel)()
 
 		progressCh := make(chan orchestrator.Progress, 100)
 		errCh := make(chan error, 1)
@@ -412,7 +413,7 @@ func startCognifyRun(reqCtx context.Context, cfg APIConfig, runStatus *runreg.St
 
 		recordInteraction(bgCtx, cfg, sessionID, userID, strings.Join(texts, " "),
 			fmt.Sprintf("%d entities extracted", runStatus.Entities), "cognify")
-	}()
+	})
 }
 
 func publishCognifyFailure(db *sql.DB, runs *runreg.Registry, sources []cognifySource, collection, runID string, status *runreg.Status) bool {

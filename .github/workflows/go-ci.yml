@@ -22,6 +22,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  memory-reader:
+    name: memory evidence and citations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check frozen reader answers and retrieval scoring
+        run: |
+          python3 -m unittest benchmark.test_memory_citations benchmark.test_memory_retrieval_public \
+            benchmark.test_factual_challenge_cases benchmark.test_factual_reader_schema benchmark.test_memory_answer_diagnostics
+          python3 benchmark/factual_quality.py --self-check
+          python3 benchmark/factual_answer_quality.py --self-check
+      - name: Check public reader scoring and dialogue pairs
+        run: |
+          python3 -m pip install -r benchmark/public-reader-requirements.txt
+          python3 -m unittest benchmark.test_public_reader benchmark.test_public_reader_context \
+            benchmark.test_public_reader_scores benchmark.test_dialogue_pairs \
+            benchmark.test_public_reader_neighbors benchmark.test_dialogue_dev_reader benchmark.test_dialogue_dev_scores \
+            benchmark.test_evidence_dates benchmark.test_evidence_reader benchmark.test_public_wide_pool benchmark.test_public_pool_coverage
+
+
   vet-build:
     name: vet + build
     runs-on: ubuntu-latest
@@ -130,16 +153,20 @@ jobs:
   lint:
     name: golangci-lint
     runs-on: ubuntu-latest
+    env:
+      # go1.27.x export-data format is beyond golangci-lint v2.15.0; lint
+      # on the directive version instead (see scripts/ci_local.sh note).
+      GOTOOLCHAIN: go1.26.6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: "1.26.6"
           cache-dependency-path: go.sum
       - uses: golangci/golangci-lint-action@v7
         with:
-          version: v2.12.2
-          args: --timeout=5m
+          version: v2.15.0
+          args: --timeout=5m ./cmd/... ./docs/... ./internal/... ./pipeline/... ./pkg/... ./proto/...
 
   contract:
     name: architecture contract
@@ -256,7 +283,9 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       - name: Run Postgres-backed audit, outbox, and MCP tests
-        run: go test -count=1 ./pkg/audit ./pkg/memoryindex ./pkg/mcp -run Postgres
+        run: >-
+          go test -count=1 ./pkg/audit ./pkg/memoryindex ./pkg/mcp
+          -run 'Postgres|^TestRecall(ExactKeyBeforeIndexPublication|CompletesSparsePagesWithinBaseCollection|LexicalFallback|HistoricalCandidates)$'
 
   enterprise-preset-e2e:
     name: enterprise strict preset e2e

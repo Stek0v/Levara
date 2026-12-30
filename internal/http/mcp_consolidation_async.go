@@ -106,7 +106,12 @@ func (h *mcpHandler) toolConsolidateAsync(ctx context.Context, args map[string]a
 	if _, err := h.cfg.DB.ExecContext(ctx, Q(`INSERT INTO consolidation_jobs(id,owner_id,status,args_json,created_at,updated_at) VALUES($1,$2,'pending',$3,$4,$5)`), id, actor.UserID, string(raw), now, now); err != nil {
 		return mcpErrorResult("consolidation enqueue failed")
 	}
-	go h.runConsolidationJob(context.WithoutCancel(ctx), id, captured)
+	h.cfg.startJob(func(server context.Context) {
+		job, cancel := context.WithCancel(context.WithoutCancel(ctx))
+		defer cancel()
+		defer context.AfterFunc(server, cancel)()
+		h.runConsolidationJob(job, id, captured)
+	})
 	return mcpJSONResult(map[string]any{"job_id": id, "status": "pending", "submitted_at": now, "poll_after_ms": 500})
 }
 
@@ -197,6 +202,14 @@ func StartConsolidationRecovery(cfg APIConfig) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	// Core cannot submit these jobs. A project previously opened with the
+	// full toolset can still need recovery, including legacy upgrades.
+	if cfg.PersonalCore && GetDBProvider() == DBSQLite {
+		var exists bool
+		if err := cfg.DB.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='consolidation_jobs')").Scan(&exists); err == nil && !exists {
+			return
+		}
+	}
 	if err := ensureConsolidationJobs(ctx, cfg.DB); err != nil {
 		log.Printf("consolidation recovery schema: %v", err)
 		return
@@ -237,7 +250,7 @@ func StartConsolidationRecovery(cfg APIConfig) {
 			}
 			continue
 		}
-		go h.runConsolidationJob(context.Background(), j.id, args)
+		cfg.startJob(func(ctx context.Context) { h.runConsolidationJob(ctx, j.id, args) })
 	}
 }
 

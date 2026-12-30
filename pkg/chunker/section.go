@@ -1,9 +1,16 @@
 package chunker
 
 import (
+	"bytes"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/parser"
+	mdtext "github.com/yuin/goldmark/text"
 )
 
 // SectionBoundary marks the start of a document section.
@@ -21,6 +28,26 @@ var (
 	chapterHeaderRe = regexp.MustCompile(`(?m)^Глава\s+\d+[.:)]*\s*(.*)$`)
 )
 
+var sectionParser = parser.NewParser(parser.WithBlockParsers(parser.DefaultBlockParsers()...))
+
+// codeLineStarts indexes physical line starts, including indentation stripped
+// by the Markdown parser inside fenced and indented code blocks.
+func codeLineStarts(source []byte) map[int]bool {
+	lines := map[int]bool{}
+	root := sectionParser.Parse(mdtext.NewReader(source))
+	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if entering && (n.Kind() == ast.KindCodeBlock || n.Kind() == ast.KindFencedCodeBlock) {
+			segments := n.Lines()
+			for i := 0; i < segments.Len(); i++ {
+				at := segments.At(i).Start
+				lines[bytes.LastIndexByte(source[:at], '\n')+1] = true
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	return lines
+}
+
 // DetectSections scans text for section boundaries.
 // Supports:
 //   - Markdown headers (## Section Name)
@@ -33,62 +60,29 @@ func DetectSections(text string) []SectionBoundary {
 		return nil
 	}
 
-	runes := []rune(text)
+	text, crlf := NormalizeMarkdownNewlines(text)
+	code := codeLineStarts([]byte(text))
 	var sections []SectionBoundary
-	seen := make(map[int]bool) // dedup by offset
-
-	// Pass 1: Markdown headers
-	for _, match := range markdownHeaderRe.FindAllStringIndex(text, -1) {
-		offset := runeOffset(text, match[0])
-		if seen[offset] {
-			continue
-		}
-		submatch := markdownHeaderRe.FindStringSubmatch(text[match[0]:match[1]])
-		if len(submatch) >= 2 {
-			name := strings.TrimSpace(submatch[1])
-			if name != "" {
-				sections = append(sections, SectionBoundary{Offset: offset, Name: name})
-				seen[offset] = true
-			}
-		}
-	}
-
-	// Pass 2: Russian chapter headers
-	for _, match := range chapterHeaderRe.FindAllStringIndex(text, -1) {
-		offset := runeOffset(text, match[0])
-		if seen[offset] {
-			continue
-		}
-		line := text[match[0]:match[1]]
-		name := strings.TrimSpace(line)
-		if name != "" {
-			sections = append(sections, SectionBoundary{Offset: offset, Name: name})
-			seen[offset] = true
-		}
-	}
-
-	// Pass 3: Title-case lines followed by blank line
-	// e.g., "Authentication\n\nJWT tokens..."
 	lines := strings.Split(text, "\n")
-	byteOff := 0
+	byteOff, runeOff := 0, 0
 	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-
-		if isTitleCaseLine(trimmed) && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "" {
-			offset := runeOffset(text, byteOff)
-			if !seen[offset] && trimmed != "" {
-				sections = append(sections, SectionBoundary{Offset: offset, Name: trimmed})
-				seen[offset] = true
+		if !code[byteOff] {
+			var name string
+			switch match := markdownHeaderRe.FindStringSubmatch(line); {
+			case match != nil:
+				name = strings.TrimSpace(match[1])
+			case chapterHeaderRe.MatchString(line):
+				name = strings.TrimSpace(line)
+			case i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "" && isTitleCaseLine(strings.TrimSpace(line)):
+				name = strings.TrimSpace(line)
+			}
+			if name != "" {
+				sections = append(sections, SectionBoundary{Offset: runeOff + sort.SearchInts(crlf, byteOff), Name: name})
 			}
 		}
-
-		byteOff += len(line) + 1 // +1 for \n
+		byteOff += len(line) + 1
+		runeOff += utf8.RuneCountInString(line) + 1
 	}
-
-	// Sort by offset
-	sortSections(sections)
-	_ = runes // suppress unused warning for rune-offset calculation
-
 	return sections
 }
 
@@ -140,22 +134,4 @@ func isTitleCaseLine(line string) bool {
 	}
 
 	return true
-}
-
-// runeOffset converts byte offset to rune offset.
-func runeOffset(text string, byteOff int) int {
-	return len([]rune(text[:byteOff]))
-}
-
-// sortSections sorts by offset (insertion sort, n is small).
-func sortSections(s []SectionBoundary) {
-	for i := 1; i < len(s); i++ {
-		key := s[i]
-		j := i - 1
-		for j >= 0 && s[j].Offset > key.Offset {
-			s[j+1] = s[j]
-			j--
-		}
-		s[j+1] = key
-	}
 }

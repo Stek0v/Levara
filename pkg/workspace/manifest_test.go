@@ -1,8 +1,10 @@
 package workspace
 
 import (
+	"encoding/json"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -142,10 +144,12 @@ func TestManifestActiveOnlyFilter(t *testing.T) {
 
 func TestManifestSaveLoadRoundTrip(t *testing.T) {
 	m := NewManifest("payments", "main")
+	span := SourceSpan{ByteEnd: 24, LineStart: 1, LineEnd: 2}
 	if err := m.UpsertChunk(ChunkRecord{
 		Generation: "gen-1",
 		Path:       "docs/a.md",
 		FileDigest: "sha256:a",
+		SourceSpan: &span,
 		ChunkID:    "a1",
 		VectorID:   "vec-a1",
 	}); err != nil {
@@ -167,9 +171,30 @@ func TestManifestSaveLoadRoundTrip(t *testing.T) {
 	if loaded.ProjectID != "payments" || loaded.Branch != "main" || loaded.ActiveGeneration != "gen-1" {
 		t.Fatalf("loaded manifest identity wrong: %+v", loaded)
 	}
+	if got := loaded.Chunks["vec-a1"].SourceSpan; got == nil || *got != span {
+		t.Fatalf("loaded span=%+v, want %+v", got, span)
+	}
+	loaded.PendingRetirements["old"] = loaded.Chunks["vec-a1"]
+	candidate := loaded.Clone()
+	candidate.Chunks["vec-a1"].SourceSpan.ByteEnd++
+	candidate.PendingRetirements["old"].SourceSpan.LineStart++
+	if *loaded.Chunks["vec-a1"].SourceSpan != span || *loaded.PendingRetirements["old"].SourceSpan != span {
+		t.Fatal("candidate mutated published source coordinates")
+	}
 	ids := loaded.VectorIDs(ChunkFilter{FileDigest: "sha256:a", ActiveOnly: true})
 	if len(ids) != 1 || ids[0] != "vec-a1" {
 		t.Fatalf("loaded IDs=%v, want [vec-a1]", ids)
+	}
+}
+
+func TestLegacyManifestOmitsUnknownSourceSpan(t *testing.T) {
+	var manifest Manifest
+	if err := json.Unmarshal([]byte(`{"version":1,"chunks":{"v":{"chunk_id":"c","vector_id":"v","file_digest":"d"}}}`), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(manifest.Clone())
+	if err != nil || strings.Contains(string(data), "source_span") {
+		t.Fatalf("unknown legacy coordinates must be omitted: %s (%v)", data, err)
 	}
 }
 

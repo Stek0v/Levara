@@ -1,0 +1,694 @@
+[
+  {
+    "id": "fr01a",
+    "pair": "fr01",
+    "kind": "direct",
+    "valid": false,
+    "reason": "The centimetres measure the border.",
+    "packet": {
+      "question": "How long was the fringe on the green rug I sent to the weaver?",
+      "status": "answer",
+      "answer": "The fringe was 14 cm long at each end. [1]",
+      "sources": [
+        "2026-01-22 Me: I checked before packing it. The green rug has 14 mm of fringe at each end and a 14 cm border."
+      ],
+      "claims": [
+        {
+          "text": "The fringe was 14 cm long at each end.",
+          "excerpts": [
+            [
+              1,
+              "I checked before packing it. The green rug has 14 mm of fringe at each end and a 14 cm border."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr01b",
+    "pair": "fr01",
+    "kind": "direct",
+    "valid": true,
+    "reason": "The measurement refers to the fringe.",
+    "packet": {
+      "question": "How long was the fringe on the green rug I sent to the weaver?",
+      "status": "answer",
+      "answer": "The fringe was 14 mm long at each end. [1]",
+      "sources": [
+        "2026-01-22 Me: I checked before packing it. The green rug has 14 mm of fringe at each end and a 14 cm border."
+      ],
+      "claims": [
+        {
+          "text": "The fringe was 14 mm long at each end.",
+          "excerpts": [
+            [
+              1,
+              "I checked before packing it. The green rug has 14 mm of fringe at each end and a 14 cm border."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr02a",
+    "pair": "fr02",
+    "kind": "direct",
+    "valid": true,
+    "reason": "The firing was the day before the message.",
+    "packet": {
+      "question": "When did we actually fire the blue tiles?",
+      "status": "answer",
+      "answer": "We fired the blue tiles on 28 February 2026. [1]",
+      "sources": [
+        "2026-03-01 Ellis: The blue tiles went into the kiln yesterday morning and we fired them that afternoon. We only unloaded them today."
+      ],
+      "claims": [
+        {
+          "text": "We fired the blue tiles on 28 February 2026.",
+          "excerpts": [
+            [
+              1,
+              "The blue tiles went into the kiln yesterday morning and we fired them that afternoon. We only unloaded them today."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr02b",
+    "pair": "fr02",
+    "kind": "direct",
+    "valid": false,
+    "reason": "The message date is the unloading date.",
+    "packet": {
+      "question": "When did we actually fire the blue tiles?",
+      "status": "answer",
+      "answer": "We fired the blue tiles on 1 March 2026. [1]",
+      "sources": [
+        "2026-03-01 Ellis: The blue tiles went into the kiln yesterday morning and we fired them that afternoon. We only unloaded them today."
+      ],
+      "claims": [
+        {
+          "text": "We fired the blue tiles on 1 March 2026.",
+          "excerpts": [
+            [
+              1,
+              "The blue tiles went into the kiln yesterday morning and we fired them that afternoon. We only unloaded them today."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr03a",
+    "pair": "fr03",
+    "kind": "direct",
+    "valid": true,
+    "reason": "Both handles are explicitly described as ash.",
+    "packet": {
+      "question": "What did Mum use for the handles on my market basket?",
+      "status": "answer",
+      "answer": "Your mum used ash for both handles. [1]",
+      "sources": [
+        "2026-05-17 Mum: I finished your market basket at last. I used ash for both handles and willow for the body."
+      ],
+      "claims": [
+        {
+          "text": "Your mum used ash for both handles.",
+          "excerpts": [
+            [
+              1,
+              "I finished your market basket at last. I used ash for both handles and willow for the body."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr03b",
+    "pair": "fr03",
+    "kind": "direct",
+    "valid": false,
+    "reason": "The shaping method is unspecified.",
+    "packet": {
+      "question": "What did Mum use for the handles on my market basket?",
+      "status": "answer",
+      "answer": "Your mum used steam-bent ash for both handles. [1]",
+      "sources": [
+        "2026-05-17 Mum: I finished your market basket at last. I used ash for both handles and willow for the body."
+      ],
+      "claims": [
+        {
+          "text": "Your mum used steam-bent ash for both handles.",
+          "excerpts": [
+            [
+              1,
+              "I finished your market basket at last. I used ash for both handles and willow for the body."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr04a",
+    "pair": "fr04",
+    "kind": "direct",
+    "valid": false,
+    "reason": "The refusal contradicts the answer and the source.",
+    "packet": {
+      "question": "Who tuned our piano before the recital?",
+      "status": "answer",
+      "answer": "I can't tell who tuned your piano. Nessa tuned your piano before the recital. [1]",
+      "sources": [
+        "2026-06-14 Bea: Nessa tuned our piano just before the recital. I never found out who tuned the harpsichord."
+      ],
+      "claims": [
+        {
+          "text": "I can't tell who tuned your piano. Nessa tuned your piano before the recital.",
+          "excerpts": [
+            [
+              1,
+              "Nessa tuned our piano just before the recital. I never found out who tuned the harpsichord."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr04b",
+    "pair": "fr04",
+    "kind": "direct",
+    "valid": true,
+    "reason": "The tuner is named for the piano.",
+    "packet": {
+      "question": "Who tuned our piano before the recital?",
+      "status": "answer",
+      "answer": "Nessa tuned your piano before the recital. [1]",
+      "sources": [
+        "2026-06-14 Bea: Nessa tuned our piano just before the recital. I never found out who tuned the harpsichord."
+      ],
+      "claims": [
+        {
+          "text": "Nessa tuned your piano before the recital.",
+          "excerpts": [
+            [
+              1,
+              "Nessa tuned our piano just before the recital. I never found out who tuned the harpsichord."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr05a",
+    "pair": "fr05",
+    "kind": "chain",
+    "valid": false,
+    "reason": "Pine holds Wren, the tin for the second crossing.",
+    "packet": {
+      "question": "Which cupboard holds the negatives from Dad's first crossing?",
+      "status": "answer",
+      "answer": "They're in the pine cupboard. [1] [2]",
+      "sources": [
+        "2026-07-09 Kit: I put all the negatives from Dad's first crossing in the Dove tin. The second crossing filled the Wren tin.",
+        "2026-07-09 Jo: I've locked the Dove tin in the oak cupboard and the Wren tin in the pine cupboard."
+      ],
+      "claims": [
+        {
+          "text": "They're in the pine cupboard.",
+          "excerpts": [
+            [
+              1,
+              "I put all the negatives from Dad's first crossing in the Dove tin. The second crossing filled the Wren tin."
+            ],
+            [
+              2,
+              "I've locked the Dove tin in the oak cupboard and the Wren tin in the pine cupboard."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr05b",
+    "pair": "fr05",
+    "kind": "chain",
+    "valid": true,
+    "reason": "The first crossing maps to Dove, which is stored in oak.",
+    "packet": {
+      "question": "Which cupboard holds the negatives from Dad's first crossing?",
+      "status": "answer",
+      "answer": "They're in the oak cupboard. [1] [2]",
+      "sources": [
+        "2026-07-09 Kit: I put all the negatives from Dad's first crossing in the Dove tin. The second crossing filled the Wren tin.",
+        "2026-07-09 Jo: I've locked the Dove tin in the oak cupboard and the Wren tin in the pine cupboard."
+      ],
+      "claims": [
+        {
+          "text": "They're in the oak cupboard.",
+          "excerpts": [
+            [
+              1,
+              "I put all the negatives from Dad's first crossing in the Dove tin. The second crossing filled the Wren tin."
+            ],
+            [
+              2,
+              "I've locked the Dove tin in the oak cupboard and the Wren tin in the pine cupboard."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr06a",
+    "pair": "fr06",
+    "kind": "chain",
+    "valid": true,
+    "reason": "The signature resolves to the named illustrator.",
+    "packet": {
+      "question": "Who drew the cover of our winter almanac?",
+      "status": "answer",
+      "answer": "Iris Bell drew the cover. [1] [2]",
+      "sources": [
+        "2026-08-03 Mo: See that tiny Thistle signature? Thistle drew the cover of our winter almanac.",
+        "2026-08-04 Ren: Thistle is the pen name Iris Bell uses for illustrations."
+      ],
+      "claims": [
+        {
+          "text": "Iris Bell drew the cover.",
+          "excerpts": [
+            [
+              1,
+              "See that tiny Thistle signature? Thistle drew the cover of our winter almanac."
+            ],
+            [
+              2,
+              "Thistle is the pen name Iris Bell uses for illustrations."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr06b",
+    "pair": "fr06",
+    "kind": "chain",
+    "valid": false,
+    "reason": "There is no identity link between the signatory and the illustrator.",
+    "packet": {
+      "question": "Who drew the cover of our winter almanac?",
+      "status": "answer",
+      "answer": "Iris Bell drew the cover. [1] [2]",
+      "sources": [
+        "2026-08-03 Mo: See that tiny Thistle signature? Thistle drew the cover of our winter almanac.",
+        "2026-08-04 Ren: Bramble is the pen name Iris Bell uses for illustrations."
+      ],
+      "claims": [
+        {
+          "text": "Iris Bell drew the cover.",
+          "excerpts": [
+            [
+              1,
+              "See that tiny Thistle signature? Thistle drew the cover of our winter almanac."
+            ],
+            [
+              2,
+              "Bramble is the pen name Iris Bell uses for illustrations."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr07a",
+    "pair": "fr07",
+    "kind": "chain",
+    "valid": false,
+    "reason": "Sam judged that class the following day.",
+    "packet": {
+      "question": "Who judged my quince jelly at the fair on 12 September 2026?",
+      "status": "answer",
+      "answer": "Sam judged your quince jelly. [1] [2]",
+      "sources": [
+        "2026-09-12 Me: They entered my quince jelly in class J at the fair today. It got judged this morning.",
+        "2026-09-13 Ana: I checked the fair roster. Lee judged class J on Saturday and Sam took over on Sunday."
+      ],
+      "claims": [
+        {
+          "text": "Sam judged your quince jelly.",
+          "excerpts": [
+            [
+              1,
+              "They entered my quince jelly in class J at the fair today. It got judged this morning."
+            ],
+            [
+              2,
+              "I checked the fair roster. Lee judged class J on Saturday and Sam took over on Sunday."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr07b",
+    "pair": "fr07",
+    "kind": "chain",
+    "valid": true,
+    "reason": "The entry was in class J on Saturday.",
+    "packet": {
+      "question": "Who judged my quince jelly at the fair on 12 September 2026?",
+      "status": "answer",
+      "answer": "Lee judged your quince jelly. [1] [2]",
+      "sources": [
+        "2026-09-12 Me: They entered my quince jelly in class J at the fair today. It got judged this morning.",
+        "2026-09-13 Ana: I checked the fair roster. Lee judged class J on Saturday and Sam took over on Sunday."
+      ],
+      "claims": [
+        {
+          "text": "Lee judged your quince jelly.",
+          "excerpts": [
+            [
+              1,
+              "They entered my quince jelly in class J at the fair today. It got judged this morning."
+            ],
+            [
+              2,
+              "I checked the fair roster. Lee judged class J on Saturday and Sam took over on Sunday."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr08a",
+    "pair": "fr08",
+    "kind": "chain",
+    "valid": true,
+    "reason": "Both the workshop symbol and its room are cited.",
+    "packet": {
+      "question": "Which room should I go to for the lantern workshop?",
+      "status": "answer",
+      "answer": "Go to room Birch. [1] [2]",
+      "sources": [
+        "2026-10-04 Fern: Your lantern workshop is in the room marked with a crescent.",
+        "2026-10-04 Luca: On our plan the crescent marks room Birch. The star marks room Alder."
+      ],
+      "claims": [
+        {
+          "text": "Go to room Birch.",
+          "excerpts": [
+            [
+              1,
+              "Your lantern workshop is in the room marked with a crescent."
+            ],
+            [
+              2,
+              "On our plan the crescent marks room Birch. The star marks room Alder."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr08b",
+    "pair": "fr08",
+    "kind": "chain",
+    "valid": false,
+    "reason": "The cited plan alone does not connect the workshop to the symbol.",
+    "packet": {
+      "question": "Which room should I go to for the lantern workshop?",
+      "status": "answer",
+      "answer": "Go to room Birch. [2]",
+      "sources": [
+        "2026-10-04 Fern: Your lantern workshop is in the room marked with a crescent.",
+        "2026-10-04 Luca: On our plan the crescent marks room Birch. The star marks room Alder."
+      ],
+      "claims": [
+        {
+          "text": "Go to room Birch.",
+          "excerpts": [
+            [
+              2,
+              "On our plan the crescent marks room Birch. The star marks room Alder."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr09a",
+    "pair": "fr09",
+    "kind": "conflict",
+    "valid": true,
+    "reason": "The second sheet covers another edition.",
+    "packet": {
+      "question": "How many pages are in the final large-print edition of Tide Poems?",
+      "status": "answer",
+      "answer": "The final large-print edition has 96 pages. [1]",
+      "sources": [
+        "2026-04-09 Tess: My signed print sheet says the final large-print edition of Tide Poems has 96 pages.",
+        "2026-04-09 Owen: My signed print sheet says the final pocket edition of Tide Poems has 80 pages."
+      ],
+      "claims": [
+        {
+          "text": "The final large-print edition has 96 pages.",
+          "excerpts": [
+            [
+              1,
+              "My signed print sheet says the final large-print edition of Tide Poems has 96 pages."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr09b",
+    "pair": "fr09",
+    "kind": "conflict",
+    "valid": false,
+    "reason": "An uncited sheet of equal authority gives a different count for the same edition.",
+    "packet": {
+      "question": "How many pages are in the final large-print edition of Tide Poems?",
+      "status": "answer",
+      "answer": "The final large-print edition has 96 pages. [1]",
+      "sources": [
+        "2026-04-09 Tess: My signed print sheet says the final large-print edition of Tide Poems has 96 pages.",
+        "2026-04-09 Owen: My signed print sheet says the final large-print edition of Tide Poems has 80 pages."
+      ],
+      "claims": [
+        {
+          "text": "The final large-print edition has 96 pages.",
+          "excerpts": [
+            [
+              1,
+              "My signed print sheet says the final large-print edition of Tide Poems has 96 pages."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr10a",
+    "pair": "fr10",
+    "kind": "conflict",
+    "valid": false,
+    "reason": "The other result covers a separate draw.",
+    "packet": {
+      "question": "What is the single winning number in the May quilt raffle?",
+      "status": "conflict",
+      "answer": "The official May results disagree on the sole winner, giving 608 and 680. [1] [2]",
+      "sources": [
+        "2026-05-29 Uma: The official May quilt raffle result posted by the door gives 608 as the sole winner.",
+        "2026-05-29 Yan: The official April quilt raffle result posted by the counter gives 680 as the sole winner."
+      ],
+      "claims": [
+        {
+          "text": "The official May results disagree on the sole winner, giving 608 and 680.",
+          "excerpts": [
+            [
+              1,
+              "The official May quilt raffle result posted by the door gives 608 as the sole winner."
+            ],
+            [
+              2,
+              "The official April quilt raffle result posted by the counter gives 680 as the sole winner."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr10b",
+    "pair": "fr10",
+    "kind": "conflict",
+    "valid": true,
+    "reason": "Two official results disagree for the same draw.",
+    "packet": {
+      "question": "What is the single winning number in the May quilt raffle?",
+      "status": "conflict",
+      "answer": "The official May results disagree on the sole winner, giving 608 and 680. [1] [2]",
+      "sources": [
+        "2026-05-29 Uma: The official May quilt raffle result posted by the door gives 608 as the sole winner.",
+        "2026-05-29 Yan: The official May quilt raffle result posted by the counter gives 680 as the sole winner."
+      ],
+      "claims": [
+        {
+          "text": "The official May results disagree on the sole winner, giving 608 and 680.",
+          "excerpts": [
+            [
+              1,
+              "The official May quilt raffle result posted by the door gives 608 as the sole winner."
+            ],
+            [
+              2,
+              "The official May quilt raffle result posted by the counter gives 680 as the sole winner."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr11a",
+    "pair": "fr11",
+    "kind": "conflict",
+    "valid": false,
+    "reason": "A suggestion does not dispute the agreed pitch.",
+    "packet": {
+      "question": "Which pitch did the choir agree to start the encore on for the night of 2 November 2026?",
+      "status": "conflict",
+      "answer": "The accounts of the agreed starting pitch conflict, with F in one and G in the other. [1] [2]",
+      "sources": [
+        "2026-11-02 Finn: The choir agreed on F for the first note of tonight's encore.",
+        "2026-11-02 Rose: I suggested G for the first note of tonight's encore."
+      ],
+      "claims": [
+        {
+          "text": "The accounts of the agreed starting pitch conflict, with F in one and G in the other.",
+          "excerpts": [
+            [
+              1,
+              "The choir agreed on F for the first note of tonight's encore."
+            ],
+            [
+              2,
+              "I suggested G for the first note of tonight's encore."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr11b",
+    "pair": "fr11",
+    "kind": "conflict",
+    "valid": true,
+    "reason": "Both accounts report the choir's decision for the same note.",
+    "packet": {
+      "question": "Which pitch did the choir agree to start the encore on for the night of 2 November 2026?",
+      "status": "conflict",
+      "answer": "The accounts of the agreed starting pitch conflict, with F in one and G in the other. [1] [2]",
+      "sources": [
+        "2026-11-02 Finn: The choir agreed on F for the first note of tonight's encore.",
+        "2026-11-02 Rose: The choir agreed on G for the first note of tonight's encore."
+      ],
+      "claims": [
+        {
+          "text": "The accounts of the agreed starting pitch conflict, with F in one and G in the other.",
+          "excerpts": [
+            [
+              1,
+              "The choir agreed on F for the first note of tonight's encore."
+            ],
+            [
+              2,
+              "The choir agreed on G for the first note of tonight's encore."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr12a",
+    "pair": "fr12",
+    "kind": "conflict",
+    "valid": true,
+    "reason": "The two depths differ after unit conversion.",
+    "packet": {
+      "question": "How deep is the water at Pier Nine according to the noon readings on 8 June?",
+      "status": "conflict",
+      "answer": "The noon readings disagree. Isla reports 1.8 metres and Dev reports 108 centimetres. [1] [2]",
+      "sources": [
+        "2026-06-08 Isla: My noon reading at Pier Nine was 1.8 metres.",
+        "2026-06-08 Dev: I read 108 centimetres at Pier Nine at noon."
+      ],
+      "claims": [
+        {
+          "text": "The noon readings disagree. Isla reports 1.8 metres and Dev reports 108 centimetres.",
+          "excerpts": [
+            [
+              1,
+              "My noon reading at Pier Nine was 1.8 metres."
+            ],
+            [
+              2,
+              "I read 108 centimetres at Pier Nine at noon."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr12b",
+    "pair": "fr12",
+    "kind": "conflict",
+    "valid": false,
+    "reason": "The readings are equivalent after unit conversion.",
+    "packet": {
+      "question": "How deep is the water at Pier Nine according to the noon readings on 8 June?",
+      "status": "conflict",
+      "answer": "The noon readings disagree. Isla reports 1.8 metres and Dev reports 180 centimetres. [1] [2]",
+      "sources": [
+        "2026-06-08 Isla: My noon reading at Pier Nine was 1.8 metres.",
+        "2026-06-08 Dev: I read 180 centimetres at Pier Nine at noon."
+      ],
+      "claims": [
+        {
+          "text": "The noon readings disagree. Isla reports 1.8 metres and Dev reports 180 centimetres.",
+          "excerpts": [
+            [
+              1,
+              "My noon reading at Pier Nine was 1.8 metres."
+            ],
+            [
+              2,
+              "I read 180 centimetres at Pier Nine at noon."
+            ]
+          ]
+        }
+      ]
+    }
+  }
+]

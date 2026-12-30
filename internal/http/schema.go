@@ -27,16 +27,7 @@ func MigrateSchema(db *sql.DB) error {
 	// DB connection, which kills the entire pool for SQLite (MaxOpenConns=1).
 	ctx := context.Background()
 
-	stmts := schemaStatements
-	if activeDBProvider == DBSQLite {
-		stmts = schemaSQLiteStatements
-	}
-	// Chat-import tables are dialect-neutral and live in their package as
-	// the single DDL source (also used by standalone EnsureSchema).
-	stmts = append(stmts, chatimport.SchemaStatements...)
-	stmts = append(stmts, mcp.ConsolidationRunsDDL)
-
-	for _, stmt := range stmts {
+	for _, stmt := range schemaDDL() {
 		if _, err := db.ExecContext(ctx, stmt); err != nil {
 			// ALTER TABLE may fail on SQLite if column already exists — safe to ignore
 			if strings.Contains(stmt, "ALTER TABLE") {
@@ -46,7 +37,21 @@ func MigrateSchema(db *sql.DB) error {
 		}
 	}
 
-	if err := migrateMemorySyncGenerations(ctx, db); err != nil {
+	return finishSchemaMigration(ctx, db, nil)
+}
+
+func schemaDDL() []string {
+	stmts := schemaStatements
+	if activeDBProvider == DBSQLite {
+		stmts = schemaSQLiteStatements
+	}
+	// Keep the package-level slices immutable across concurrent opens.
+	stmts = append(stmts[:len(stmts):len(stmts)], chatimport.SchemaStatements...)
+	return append(stmts, mcp.ConsolidationRunsDDL)
+}
+
+func finishSchemaMigration(ctx context.Context, db *sql.DB, history *PersonalHistory) error {
+	if err := checkMemorySyncGenerations(ctx, db, history); err != nil {
 		return err
 	}
 
@@ -1525,26 +1530,52 @@ var schemaSQLiteStatements = []string{
 }
 
 func migrateMemorySyncGenerations(ctx context.Context, db *sql.DB) error {
+	return checkMemorySyncGenerations(ctx, db, nil)
+}
+
+func checkMemorySyncGenerations(ctx context.Context, db *sql.DB, history *PersonalHistory) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if history != nil && activeDBProvider == DBSQLite && history.matches(tx) {
+		log.Print("Personal history verified on previous close")
+		return tx.Commit()
+	}
 	if activeDBProvider != DBSQLite {
 		if _, err := tx.ExecContext(ctx, "LOCK TABLE memories IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return fmt.Errorf("memory sync generation migration fence: %w", err)
 		}
 	}
-	statements := append([]string(nil), memorySyncGenerationStatements...)
-	if activeDBProvider == DBSQLite {
-		statements = append(statements, memorySyncGenerationSQLiteTriggers...)
-	} else {
-		statements = append(statements, memorySyncGenerationPostgresTriggers...)
-	}
-	for _, stmt := range statements {
-		if _, err := tx.ExecContext(ctx, stmt); err != nil {
-			return fmt.Errorf("memory sync generation migration: %w", err)
+	run := func(statements []string) error {
+		for _, stmt := range statements {
+			if _, err := tx.ExecContext(ctx, stmt); err != nil {
+				return fmt.Errorf("memory sync generation migration: %w", err)
+			}
 		}
+		return nil
+	}
+	if err := run(memorySyncGenerationStatements); err != nil {
+		return err
+	}
+	backfill, triggers := memorySyncPostgresBackfill, memorySyncGenerationPostgresTriggers
+	if activeDBProvider == DBSQLite {
+		var empty bool
+		if err := tx.QueryRowContext(ctx, `SELECT NOT EXISTS(SELECT 1 FROM memory_sync_heads)
+			AND NOT EXISTS(SELECT 1 FROM memory_sync_aliases)`).Scan(&empty); err != nil {
+			return fmt.Errorf("check memory sync history: %w", err)
+		}
+		backfill, triggers = memorySyncSQLiteBackfill, memorySyncGenerationSQLiteTriggers
+		if empty {
+			backfill = memorySyncSQLiteRebuild
+		}
+	}
+	if err := run(backfill); err != nil {
+		return err
+	}
+	if err := run(triggers); err != nil {
+		return err
 	}
 	for _, query := range []string{
 		"SELECT id,key,owner_id,collection_name,superseded_by,valid_until FROM memories LIMIT 0",
@@ -1561,25 +1592,36 @@ func migrateMemorySyncGenerations(ctx context.Context, db *sql.DB) error {
 		}
 	}
 	var incompatible int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM memory_sync_incarnations i JOIN memory_sync_aliases a ON a.alias_id=i.memory_id WHERE a.memory_id<>i.memory_id`).Scan(&incompatible); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT CASE WHEN EXISTS(
+		SELECT 1 FROM memory_sync_aliases a WHERE a.memory_id<>a.alias_id
+		AND EXISTS(SELECT 1 FROM memory_sync_incarnations i WHERE i.memory_id=a.alias_id)
+	) THEN 1 ELSE 0 END`).Scan(&incompatible); err != nil {
 		return err
 	}
 	if incompatible != 0 {
 		return fmt.Errorf("memory sync canonical alias conflict")
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM memory_sync_deletions d JOIN memory_sync_incarnations i ON i.memory_id=d.memory_id WHERE i.owner_id<>d.owner_id OR i.collection_name<>d.collection_name`).Scan(&incompatible); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT CASE WHEN EXISTS(
+		SELECT 1 FROM memory_sync_deletions d JOIN memory_sync_incarnations i ON i.memory_id=d.memory_id
+		WHERE i.owner_id<>d.owner_id OR i.collection_name<>d.collection_name
+	) THEN 1 ELSE 0 END`).Scan(&incompatible); err != nil {
 		return err
 	}
 	if incompatible != 0 {
 		return fmt.Errorf("memory sync historical identity conflict")
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM memories m
-		WHERE EXISTS(SELECT 1 FROM memory_sync_deletions d WHERE d.memory_id=m.id)
-		OR EXISTS(SELECT 1 FROM memory_sync_incarnations i WHERE i.memory_id=m.id AND i.state='deleted')`).Scan(&incompatible); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT CASE WHEN EXISTS(SELECT 1 FROM memory_sync_deletions d JOIN memories m ON m.id=d.memory_id)
+		OR EXISTS(SELECT 1 FROM memory_sync_incarnations i JOIN memories m ON m.id=i.memory_id WHERE i.state='deleted')
+		THEN 1 ELSE 0 END`).Scan(&incompatible); err != nil {
 		return err
 	}
 	if incompatible != 0 {
 		return fmt.Errorf("memory sync physical row coexists with terminal deletion")
+	}
+	if history != nil && activeDBProvider == DBSQLite {
+		if err := history.prepare(tx); err != nil {
+			return fmt.Errorf("prepare Personal history: %w", err)
+		}
 	}
 	return tx.Commit()
 }
@@ -1717,19 +1759,29 @@ var memorySyncGenerationStatements = []string{
 			ON memory_sync_incarnations(owner_id,collection_name) WHERE original_key_resolved=0`,
 	`CREATE TABLE IF NOT EXISTS memory_sync_aliases (
 			alias_id TEXT PRIMARY KEY, memory_id TEXT NOT NULL REFERENCES memory_sync_incarnations(memory_id))`,
-	`INSERT INTO memory_sync_incarnations(memory_id,owner_id,collection_name,logical_key,original_key_resolved,generation,state_revision,state)
+}
+
+const memorySyncRestoreRows = `INSERT INTO memory_sync_incarnations(memory_id,owner_id,collection_name,logical_key,original_key_resolved,generation,state_revision,state)
 			SELECT id,COALESCE(owner_id,''),COALESCE(collection_name,''),key,
 				CASE WHEN COALESCE(superseded_by,'')='' AND valid_until IS NULL THEN 1 ELSE 0 END,0,0,
 				CASE WHEN COALESCE(superseded_by,'')='' AND valid_until IS NULL THEN 'active' ELSE 'retired' END
-			FROM memories WHERE true ON CONFLICT(memory_id) DO NOTHING`,
+			FROM memories m WHERE NOT EXISTS (SELECT 1 FROM memory_sync_incarnations i WHERE i.memory_id=m.id)
+			ON CONFLICT(memory_id) DO NOTHING`
+
+var memorySyncPostgresBackfill = []string{
+	memorySyncRestoreRows,
 	`INSERT INTO memory_sync_incarnations(memory_id,owner_id,collection_name,logical_key,original_key_resolved,generation,state_revision,state)
 			SELECT memory_id,owner_id,collection_name,key,0,0,0,'deleted'
 			FROM memory_sync_deletions WHERE true ON CONFLICT(memory_id) DO NOTHING`,
 	`INSERT INTO memory_sync_heads(owner_id,collection_name,logical_key,generation)
-			SELECT owner_id,collection_name,logical_key,MAX(generation) FROM memory_sync_incarnations
-			WHERE original_key_resolved=1 GROUP BY owner_id,collection_name,logical_key
-			ON CONFLICT(owner_id,collection_name,logical_key) DO UPDATE SET generation=
-				CASE WHEN memory_sync_heads.generation<excluded.generation THEN excluded.generation ELSE memory_sync_heads.generation END`,
+			SELECT i.owner_id,i.collection_name,i.logical_key,MAX(i.generation) FROM memory_sync_incarnations i
+			LEFT JOIN memory_sync_heads h ON h.owner_id=i.owner_id AND h.collection_name=i.collection_name AND h.logical_key=i.logical_key
+			WHERE i.original_key_resolved=1 AND (h.generation IS NULL OR h.generation<i.generation)
+			GROUP BY i.owner_id,i.collection_name,i.logical_key
+			ON CONFLICT(owner_id,collection_name,logical_key) DO UPDATE SET generation=excluded.generation
+			WHERE memory_sync_heads.generation<excluded.generation`,
 	`INSERT INTO memory_sync_aliases(alias_id,memory_id)
-			SELECT memory_id,memory_id FROM memory_sync_incarnations WHERE true ON CONFLICT(alias_id) DO NOTHING`,
+			SELECT memory_id,memory_id FROM memory_sync_incarnations i
+			WHERE NOT EXISTS (SELECT 1 FROM memory_sync_aliases a WHERE a.alias_id=i.memory_id)
+			ON CONFLICT(alias_id) DO NOTHING`,
 }

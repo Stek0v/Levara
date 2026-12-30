@@ -20,7 +20,7 @@ go build -o "$DIST/levara-agent-hosts" ./cmd/agent-hosts/
 
 # Runnable profile presets ship with the artifact.
 mkdir -p "$DIST/profiles"
-cp deploy/profiles/*.env.example "$DIST/profiles/"
+cp deploy/profiles/{personal.local,solo_pro.sync,team.postgres,enterprise.strict}.env.example "$DIST/profiles/"
 cp LICENSE "$DIST/"
 
 ARTIFACT="$PWD/levara-release.tar.gz"

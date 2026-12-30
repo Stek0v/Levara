@@ -12,6 +12,45 @@ import (
 	"time"
 )
 
+func TestOutboxPersistsSelectedCollectionEncoder(t *testing.T) {
+	db, err := sql.Open("sqlite3", "file:"+filepath.Join(t.TempDir(), "jobs.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s, err := NewStore(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetEncoderResolver(func(name string) (string, int, error) {
+		if name == "stored" {
+			return "legacy", 256, nil
+		}
+		return "", 0, errors.New("unknown collection encoder")
+	})
+	ctx := context.Background()
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	job := Job{MemoryID: "m", Operation: "upsert_vector", Collection: "stored", Digest: "d", Model: "primary"}
+	if _, err := s.EnqueueTx(ctx, tx, job); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	claimed, ok, err := s.Claim(ctx)
+	if err != nil || !ok || claimed.Model != "legacy" || claimed.Dimension != 256 {
+		t.Fatalf("wrong persisted encoder: %+v, %v", claimed, err)
+	}
+	job.MemoryID, job.Collection = "other", "unknown"
+	if _, err := s.Enqueue(ctx, job); err == nil {
+		t.Fatal("enqueued unknown encoder")
+	}
+}
+
 func TestOutboxLifecycleAndIdempotency(t *testing.T) {
 	db, _ := sql.Open("sqlite3", "file:"+filepath.Join(t.TempDir(), "jobs.db"))
 	defer db.Close()

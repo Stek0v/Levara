@@ -1,0 +1,15 @@
+[Unit]
+Description=Levara EmbeddingGemma 2 Q8_0 text encoder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stek0v
+WorkingDirectory=/home/stek0v/levara-qwen3
+ExecStart=/home/stek0v/levara-qwen3/scripts/start-embed-local.sh serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

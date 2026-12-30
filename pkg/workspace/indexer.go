@@ -8,19 +8,16 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
-	"github.com/stek0v/levara/pkg/chunker"
+	"github.com/stek0v/levara/pkg/embcontract"
 	"github.com/stek0v/levara/pkg/vectorstore"
 )
 
 const (
 	DefaultChunkStrategy = "merged"
 )
-
-var markdownHeadingRe = regexp.MustCompile(`(?m)^(#{1,6})\s+(.+?)\s*$`)
 
 type Embedder interface {
 	EmbedTexts(ctx context.Context, texts []string) ([][]float32, error)
@@ -160,6 +157,11 @@ func (x *Indexer) IndexMarkdown(ctx context.Context, file MarkdownFile, opts Ind
 			vectorID = stableID("vec", opts.ProjectID, opts.Branch, opts.Generation, file.Path, file.FileDigest, fmt.Sprint(ch.Index), opts.AttemptID)
 		}
 		meta := workspaceChunkMetadata(file, opts, ch, chunkID, now)
+		if provider, ok := x.Embedder.(interface{ Contract() embcontract.Contract }); ok {
+			if contract := provider.Contract(); !contract.Empty() {
+				meta[embcontract.MetadataVersionKey] = contract.Fingerprint()
+			}
+		}
 		records = append(records, vectorstore.UpsertRecord{
 			ID:       vectorID,
 			Metadata: meta,
@@ -174,6 +176,7 @@ func (x *Indexer) IndexMarkdown(ctx context.Context, file MarkdownFile, opts Ind
 			CommitHash:  opts.CommitHash,
 			DocumentID:  file.DocumentID,
 			HeadingPath: ch.HeadingPath,
+			SourceSpan:  ch.SourceSpan,
 			ChunkID:     chunkID,
 			VectorID:    vectorID,
 			Collection:  opts.Collection,
@@ -334,155 +337,6 @@ func metadataString(meta map[string]any) string {
 	return string(data)
 }
 
-type markdownChunk struct {
-	Index       int
-	Text        string
-	Section     string
-	HeadingPath []string
-}
-
-func chunkMarkdown(file MarkdownFile, opts IndexOptions) []markdownChunk {
-	text := strings.ReplaceAll(file.Text, "\r\n", "\n")
-	documentKey := stableID("doc", opts.ProjectID, opts.Branch, file.Path, file.FileDigest)
-	minChars := opts.MinChunkChars
-	if minChars <= 0 {
-		minChars = chunker.DefaultMinChunkChars
-	}
-	maxChars := opts.MaxChunkChars
-	if maxChars <= 0 {
-		maxChars = chunker.DefaultMaxChunkChars
-	}
-
-	var chunks []chunker.Chunk
-	switch opts.ChunkStrategy {
-	case "sliding":
-		overlap := opts.OverlapChars
-		if overlap <= 0 {
-			overlap = maxChars / 5
-		}
-		snap := true
-		if opts.SnapToSentence != nil {
-			snap = *opts.SnapToSentence
-		}
-		chunks = chunker.ChunkBySlidingOpts(text, maxChars, overlap, snap, documentKey)
-	case "paragraph":
-		chunks = chunker.ChunkByParagraphSimple(text, minChars, documentKey)
-	case "sentence":
-		chunks = chunker.ChunkBySentence(text, minChars, maxChars, documentKey)
-	default:
-		chunks = chunker.ChunkByParagraphMerged(text, minChars, maxChars, documentKey)
-	}
-
-	headingIndex := parseMarkdownHeadings(text)
-	cursorByte := 0
-	out := make([]markdownChunk, 0, len(chunks))
-	for i, ch := range chunks {
-		offset, nextByte := findChunkOffset(text, ch.Text, cursorByte)
-		if offset >= 0 {
-			cursorByte = nextByte
-		} else {
-			offset = i * maxChars
-		}
-		path := headingIndex.PathAt(offset)
-		section := ""
-		if len(path) > 0 {
-			section = path[len(path)-1]
-		}
-		out = append(out, markdownChunk{
-			Index:       i,
-			Text:        ch.Text,
-			Section:     section,
-			HeadingPath: path,
-		})
-	}
-	return out
-}
-
-type headingPoint struct {
-	Offset int
-	Level  int
-	Title  string
-	Path   []string
-}
-
-type headingIndex []headingPoint
-
-func parseMarkdownHeadings(text string) headingIndex {
-	var points []headingPoint
-	stack := make([]string, 0, 6)
-	for _, match := range markdownHeadingRe.FindAllStringSubmatchIndex(text, -1) {
-		level := match[3] - match[2]
-		title := strings.TrimSpace(text[match[4]:match[5]])
-		title = strings.Trim(title, "# \t")
-		if title == "" {
-			continue
-		}
-		if level > len(stack) {
-			for len(stack) < level-1 {
-				stack = append(stack, "")
-			}
-			stack = append(stack, title)
-		} else {
-			stack = stack[:level-1]
-			stack = append(stack, title)
-		}
-		path := make([]string, 0, len(stack))
-		for _, item := range stack {
-			if item != "" {
-				path = append(path, item)
-			}
-		}
-		points = append(points, headingPoint{
-			Offset: byteToRuneOffset(text, match[0]),
-			Level:  level,
-			Title:  title,
-			Path:   path,
-		})
-	}
-	return points
-}
-
-func (idx headingIndex) PathAt(offset int) []string {
-	var path []string
-	for _, point := range idx {
-		if point.Offset <= offset {
-			path = point.Path
-			continue
-		}
-		break
-	}
-	out := make([]string, len(path))
-	copy(out, path)
-	return out
-}
-
-func findChunkOffset(text, chunkText string, cursorByte int) (runeOffset int, nextByte int) {
-	if chunkText == "" {
-		return byteToRuneOffset(text, cursorByte), cursorByte
-	}
-	if cursorByte < 0 || cursorByte > len(text) {
-		cursorByte = 0
-	}
-	if idx := strings.Index(text[cursorByte:], chunkText); idx >= 0 {
-		start := cursorByte + idx
-		return byteToRuneOffset(text, start), start + len(chunkText)
-	}
-	if idx := strings.Index(text, chunkText); idx >= 0 {
-		return byteToRuneOffset(text, idx), idx + len(chunkText)
-	}
-	return -1, cursorByte
-}
-
-func byteToRuneOffset(text string, byteOffset int) int {
-	if byteOffset <= 0 {
-		return 0
-	}
-	if byteOffset > len(text) {
-		byteOffset = len(text)
-	}
-	return len([]rune(text[:byteOffset]))
-}
-
 func buildWorkspaceEmbedText(text, title string, headingPath []string) string {
 	var parts []string
 	if title != "" {
@@ -513,6 +367,9 @@ func workspaceChunkMetadata(file MarkdownFile, opts IndexOptions, ch markdownChu
 		"room":           file.Room,
 		"tags":           file.Tags,
 		"updated_at":     updatedAt,
+	}
+	if ch.SourceSpan != nil {
+		meta["source_span"] = *ch.SourceSpan
 	}
 	if opts.AttemptID != "" {
 		meta["attempt_id"] = opts.AttemptID

@@ -10,6 +10,7 @@ package store
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/stek0v/levara/internal/archivechunk"
 	"github.com/stek0v/levara/internal/metrics"
 )
 
@@ -47,6 +49,8 @@ type Levara struct {
 	mu       sync.RWMutex
 	index    map[string]uint32
 	revIndex []string
+	archive  archivechunk.Index
+	rebuild  []rebuildRecord // non-nil only while copying a live graph, guarded by mu
 
 	// Hot Path Storage
 	arena *VectorArena
@@ -58,7 +62,8 @@ type Levara struct {
 
 	dim int
 
-	wal *WAL
+	wal    *WAL
+	writes *projectWrites
 	// walCheckpointBaseline is the durable WAL size at successful startup or
 	// the last successful checkpoint. Background compaction is driven by bytes
 	// appended since this baseline, not by irreducible live WAL size.
@@ -71,6 +76,7 @@ type Levara struct {
 	// background goroutine drains them into hnsw.Add().
 	pendingMu   sync.RWMutex
 	pendingVecs []pendingItem
+	indexDrain  chan struct{} // optional shutdown waiter, protected by pendingMu
 	indexSignal chan struct{}
 	closeOnce   sync.Once
 }
@@ -142,6 +148,7 @@ func NewLevara(dim int, storagePath string, cfg ...HNSWConfig) (*Levara, error) 
 	// Arena slots of deleted records remain allocated — this matches runtime
 	// Delete semantics (Delete only tombstones in HNSW). Checkpoint() is the
 	// only path that reclaims them.
+	metadata := ds.replayWriter()
 	var replayErr error
 	err = wal.RecoverEx(func(op byte, id string, vector []float32, meta []byte, loc FileLocation) {
 		if replayErr != nil {
@@ -155,12 +162,12 @@ func NewLevara(dim int, storagePath string, cfg ...HNSWConfig) (*Levara, error) 
 				replayErr = fmt.Errorf("record %s vector dim %d != expected %d", id, len(vector), db.dim)
 				return
 			}
-			newLoc, writeErr := db.disk.Write(meta)
+			newLoc, writeErr := ds.appendMetadata(metadata, meta)
 			if writeErr != nil {
 				replayErr = fmt.Errorf("record %s metadata write: %w", id, writeErr)
 				return
 			}
-			if err := db.insertInMemory(id, vector, newLoc); err != nil {
+			if err := db.insertInMemory(id, vector, newLoc, meta); err != nil {
 				// Keep insertCount honest — partially-failed inserts leave the
 				// id unindexed, and continuing silently would make a later
 				// Delete for the same id appear to be a no-op (see T16 review C1).
@@ -169,20 +176,17 @@ func NewLevara(dim int, storagePath string, cfg ...HNSWConfig) (*Levara, error) 
 			}
 			insertCount++
 		case OpDelete:
-			if idx, ok := db.index[id]; ok {
-				delete(db.index, id)
-				if int(idx) < len(db.revIndex) {
-					db.revIndex[idx] = ""
-				}
-				delete(db.metaLocs, idx)
-				// Match normal Delete semantics: tombstone in HNSW so search skips it.
-				db.hnsw.MarkDeleted(idx)
+			if _, ok := db.index[id]; ok {
+				db.applyReplacementLocked(id, nil)
 				deleteCount++
 			}
 		}
 	})
 	if err == nil {
 		err = replayErr
+	}
+	if err == nil {
+		err = metadata.Flush()
 	}
 	if err != nil {
 		metrics.WALRecoveriesTotal.WithLabelValues("fail").Inc()
@@ -226,6 +230,10 @@ func (db *Levara) indexerLoop() {
 			db.mu.RLock()
 			db.pendingMu.Lock()
 			if len(db.pendingVecs) == 0 {
+				if db.indexDrain != nil {
+					close(db.indexDrain)
+					db.indexDrain = nil
+				}
 				db.pendingMu.Unlock()
 				db.mu.RUnlock()
 				break
@@ -238,9 +246,14 @@ func (db *Levara) indexerLoop() {
 
 			hnsw.Add(p.vector, p.id, p.idx)
 
-			db.pendingMu.Lock()
-			db.pendingVecs = removePendingItem(db.pendingVecs, p)
-			db.pendingMu.Unlock()
+			// A replacement can reuse both ID and offset in a new arena.
+			db.mu.RLock()
+			if db.hnsw == hnsw {
+				db.pendingMu.Lock()
+				db.pendingVecs = removePendingItem(db.pendingVecs, p)
+				db.pendingMu.Unlock()
+			}
+			db.mu.RUnlock()
 		}
 	}
 }
@@ -264,9 +277,51 @@ func (db *Levara) signalIndexer() {
 	}
 }
 
+// Small WALs serialize mutations with group sync before taking db.mu.
+// Otherwise a writer waiting for fsync can stall every search. Keep the
+// existing db.mu -> wal.mu order for appends and file replacement.
+func (db *Levara) lockMutation() {
+	if db.wal.smallBatch && !db.wal.admission.TryLock() {
+		db.wal.waiters.Add(1)
+		db.wal.contended.Store(true)
+		db.wal.admission.Lock()
+		db.wal.waiters.Add(-1)
+	}
+	db.mu.Lock()
+}
+
+func (db *Levara) unlockMutation() {
+	db.mu.Unlock()
+	if db.wal.smallBatch {
+		db.wal.admission.Unlock()
+	}
+}
+
+// Vector-only replacements can reuse an immutable location, even if a
+// concurrent writer changes the ID's current mapping. Bound speculative
+// reads to small metadata. Recovery still gets every byte from the WAL.
+func (db *Levara) writeMetadata(id string, data []byte) (FileLocation, error) {
+	if db.writes != nil && len(data) > 0 && len(data) <= 32<<10 {
+		db.mu.RLock()
+		idx, live := db.index[id]
+		loc := db.metaLocs[idx]
+		db.mu.RUnlock()
+		if live && int(loc.Length) == len(data) {
+			if prev, err := db.disk.Read(loc); err == nil && bytes.Equal(prev, data) {
+				return loc, nil
+			}
+		}
+	}
+	return db.disk.Write(data)
+}
+
 // Insert durably stores a single record (vector + JSON-serializable metadata) and
 // enqueues it for async HNSW indexing. It blocks until the WAL fsync completes.
 func (db *Levara) Insert(id string, vector []float32, data any) error {
+	return db.insertPublished(id, vector, data, nil)
+}
+
+func (db *Levara) insertPublished(id string, vector []float32, data any, published func()) error {
 	// Marshal metadata outside the lock (pure computation, no dependency on locked state).
 	var bytes []byte
 	var err error
@@ -297,29 +352,35 @@ func (db *Levara) Insert(id string, vector []float32, data any) error {
 		return err
 	}
 
-	// Write metadata to disk outside db.mu — DiskStore has its own internal
-	// mutex, and the returned FileLocation is an immutable (offset, length)
-	// pair that doesn't depend on db state. Moving it here reduces db.mu hold
-	// time by ~5μs per Insert (buffered file.Write latency).
-	loc, err := db.disk.Write(bytes)
+	if db.writes != nil {
+		db.writes.enter()
+		defer db.writes.leave()
+	}
+	// Keep any metadata I/O outside db.mu.
+	loc, err := db.writeMetadata(id, bytes)
 	if err != nil {
 		return err
 	}
 
-	db.mu.Lock()
+	db.lockMutation()
+	if err := db.archive.AdmitLive(id, bytes, nil); err != nil {
+		db.unlockMutation()
+		return err
+	}
 
 	idx, err := db.arena.Add(vector)
 	if err != nil {
-		db.mu.Unlock()
+		db.unlockMutation()
 		return err
 	}
 
 	if err := db.wal.WriteEntryNoFlush(OpInsert, id, vector, bytes, loc); err != nil {
-		db.mu.Unlock()
+		db.unlockMutation()
 		return fmt.Errorf("wal write: %w", err)
 	}
 
-	db.replaceExistingLocked(id)
+	db.recordRebuild(OpInsert, id, idx, loc)
+	db.applyReplacementLocked(id, bytes)
 	db.index[id] = idx
 	if int(idx) >= len(db.revIndex) {
 		newSlice := make([]string, int(idx)+1024)
@@ -345,9 +406,12 @@ func (db *Levara) Insert(id string, vector []float32, data any) error {
 	db.pendingMu.Unlock()
 
 	// Release db.mu before fsync — group commit coalesces across goroutines.
-	db.mu.Unlock()
+	db.unlockMutation()
 
 	// Group commit: fsync outside db.mu lock
+	if published != nil {
+		published()
+	}
 	if err := db.wal.FlushAsync(); err != nil {
 		return fmt.Errorf("wal flush: %w", err)
 	}
@@ -358,18 +422,16 @@ func (db *Levara) Insert(id string, vector []float32, data any) error {
 }
 
 // insertInMemory is used during WAL recovery — synchronous HNSW.Add (no async).
-func (db *Levara) insertInMemory(id string, vector []float32, loc FileLocation) error {
+func (db *Levara) insertInMemory(id string, vector []float32, loc FileLocation, data []byte) error {
 	idx, err := db.arena.Add(vector)
 	if err != nil {
 		return err
 	}
 
-	db.replaceExistingLocked(id)
+	db.applyReplacementLocked(id, data)
 	db.index[id] = idx
 	if int(idx) >= len(db.revIndex) {
-		newSlice := make([]string, int(idx)+1024)
-		copy(newSlice, db.revIndex)
-		db.revIndex = newSlice
+		db.revIndex = append(db.revIndex, make([]string, int(idx)+1-len(db.revIndex))...)
 	}
 	db.revIndex[idx] = id
 	db.metaLocs[idx] = loc
@@ -422,6 +484,10 @@ func (db *Levara) BatchInsert(records []BatchItem) []error {
 		prepped = append(prepped, prepared{index: i, rec: rec, bytes: bytes})
 	}
 
+	if db.writes != nil {
+		db.writes.enter()
+		defer db.writes.leave()
+	}
 	// Phase 0b: write metadata to disk outside db.mu — DiskStore has its own
 	// internal mutex. For a batch of 50 items this saves ~250μs of lock time
 	// (50 × ~5μs per buffered Write).
@@ -433,7 +499,7 @@ func (db *Levara) BatchInsert(records []BatchItem) []error {
 	}
 	diskPrepped := make([]diskPrep, 0, len(prepped))
 	for _, p := range prepped {
-		loc, err := db.disk.Write(p.bytes)
+		loc, err := db.writeMetadata(p.rec.ID, p.bytes)
 		if err != nil {
 			errs = append(errs, batchError(p.index, p.rec.ID, fmt.Errorf("%s: disk: %w", p.rec.ID, err)))
 			continue
@@ -442,11 +508,16 @@ func (db *Levara) BatchInsert(records []BatchItem) []error {
 	}
 
 	// Phase 1: arena + WAL + index maps under db.mu.
-	db.mu.Lock()
+	db.lockMutation()
 	toIndex := make([]pendingItem, 0, len(diskPrepped))
 	committed := make([]diskPrep, 0, len(diskPrepped))
+	var batchHeads map[string]struct{}
 
 	for _, d := range diskPrepped {
+		if err := db.archive.AdmitLive(d.rec.ID, d.bytes, batchHeads); err != nil {
+			errs = append(errs, batchError(d.index, d.rec.ID, err))
+			continue
+		}
 		idx, err := db.arena.Add(d.rec.Vector)
 		if err != nil {
 			errs = append(errs, batchError(d.index, d.rec.ID, fmt.Errorf("%s: arena: %w", d.rec.ID, err)))
@@ -456,8 +527,14 @@ func (db *Levara) BatchInsert(records []BatchItem) []error {
 			errs = append(errs, batchError(d.index, d.rec.ID, fmt.Errorf("%s: wal: %w", d.rec.ID, err)))
 			continue
 		}
-		db.replaceExistingLocked(d.rec.ID)
-		toIndex = removePendingItemsByID(toIndex, d.rec.ID)
+		db.recordRebuild(OpInsert, d.rec.ID, idx, d.loc)
+		db.applyReplacementLocked(d.rec.ID, d.bytes)
+		if db.archive.IsAnchor(d.rec.ID) {
+			if batchHeads == nil {
+				batchHeads = make(map[string]struct{})
+			}
+			batchHeads[d.rec.ID] = struct{}{}
+		}
 		db.index[d.rec.ID] = idx
 		if int(idx) >= len(db.revIndex) {
 			ns := make([]string, int(idx)+1024)
@@ -479,10 +556,14 @@ func (db *Levara) BatchInsert(records []BatchItem) []error {
 	// either an empty pending queue or the items already drained.
 	if len(toIndex) > 0 {
 		db.pendingMu.Lock()
-		db.pendingVecs = append(db.pendingVecs, toIndex...)
+		for _, item := range toIndex {
+			if live, ok := db.index[item.id]; ok && live == item.idx {
+				db.pendingVecs = append(db.pendingVecs, item)
+			}
+		}
 		db.pendingMu.Unlock()
 	}
-	db.mu.Unlock()
+	db.unlockMutation()
 
 	// Group commit: fsync outside db.mu lock
 	if err := db.wal.FlushAsync(); err != nil {
@@ -539,6 +620,7 @@ func (db *Levara) Search(query []float32, topK int) []VectroRecord {
 	// (publish-into-HNSW, then unlink-from-pending) is seen exactly once —
 	// never zero (lost visibility) and never twice (duplicate result).
 	db.mu.RLock()
+	defer db.mu.RUnlock()
 	db.pendingMu.RLock()
 	records := db.hnsw.Search(normQ, topK)
 	var pending []pendingItem
@@ -547,7 +629,6 @@ func (db *Levara) Search(query []float32, topK int) []VectroRecord {
 		copy(pending, db.pendingVecs)
 	}
 	db.pendingMu.RUnlock()
-	db.mu.RUnlock()
 
 	if len(pending) > 0 {
 		seen := make(map[string]struct{}, len(records))
@@ -584,8 +665,7 @@ func (db *Levara) Search(query []float32, topK int) []VectroRecord {
 		}
 	}
 
-	// Enrich results with metadata from disk.
-	db.mu.RLock()
+	// Enrich from the same active revision as the graph and pending vectors.
 	for i, rec := range records {
 		if idx, ok := db.index[rec.ID]; ok {
 			if loc, ok := db.metaLocs[idx]; ok {
@@ -595,18 +675,28 @@ func (db *Levara) Search(query []float32, topK int) []VectroRecord {
 			}
 		}
 	}
-	db.mu.RUnlock()
 
 	return records
 }
 
 // Delete removes a record by ID (index + HNSW tombstone + WAL).
 func (db *Levara) Delete(id string) error {
-	db.mu.Lock()
+	return db.deletePublished(id, nil)
+}
+
+func (db *Levara) deletePublished(id string, published func()) error {
+	if db.writes != nil {
+		db.writes.enter()
+		defer db.writes.leave()
+	}
+	db.lockMutation()
 	err := db.deleteLocked(id)
-	db.mu.Unlock()
+	db.unlockMutation()
 	if err != nil {
 		return err
+	}
+	if published != nil {
+		published()
 	}
 	if err := db.wal.FlushAsync(); err != nil {
 		return fmt.Errorf("wal flush: %w", err)
@@ -615,38 +705,36 @@ func (db *Levara) Delete(id string) error {
 }
 
 func (db *Levara) deleteLocked(id string) error {
-	idx, ok := db.index[id]
+	_, ok := db.index[id]
 	if !ok {
 		return classifyError(ErrRecordNotFound, "record %q not found", id)
 	}
 	if err := db.wal.WriteEntryNoFlush(OpDelete, id, nil, nil, FileLocation{}); err != nil {
 		return fmt.Errorf("wal delete: %w", err)
 	}
-	delete(db.index, id)
-	if int(idx) < len(db.revIndex) {
-		db.revIndex[idx] = ""
-	}
-	delete(db.metaLocs, idx)
-	db.hnsw.MarkDeleted(idx)
-	// Remove under db.mu so a concurrent reinsertion's pending vector survives.
-	db.removePendingByID(id)
+	db.recordRebuild(OpDelete, id, 0, FileLocation{})
+	db.applyReplacementLocked(id, nil)
 	return nil
 }
 
-// replaceExistingLocked makes Insert behave like an upsert for search purposes.
-// db.mu must be held by the caller. Arena slots remain allocated, but the old
-// HNSW node is tombstoned and any not-yet-indexed pending entry is removed so a
-// repeated ID cannot keep ranking with its stale vector.
-func (db *Levara) replaceExistingLocked(id string) {
-	oldIdx, ok := db.index[id]
+// Apply the logical retirements of one WAL frame while db.mu is held.
+// No separate WAL operation is needed to retire a split archive's tails.
+func (db *Levara) applyReplacementLocked(id string, data []byte) {
+	db.archive.Apply(id, data, db.retireLocked)
+	db.retireLocked(id)
+}
+
+func (db *Levara) retireLocked(id string) {
+	idx, ok := db.index[id]
 	if !ok {
 		return
 	}
-	if int(oldIdx) < len(db.revIndex) {
-		db.revIndex[oldIdx] = ""
-	}
-	delete(db.metaLocs, oldIdx)
-	db.hnsw.MarkDeleted(oldIdx)
+	delete(db.index, id)
+	db.revIndex[idx] = ""
+	delete(db.metaLocs, idx)
+	if db.hnsw != nil {
+		db.hnsw.MarkDeleted(idx)
+	} // The v3 prefix installs its graph after replay.
 	db.removePendingByID(id)
 }
 
@@ -671,7 +759,11 @@ func removePendingItemsByID(items []pendingItem, id string) []pendingItem {
 
 // BatchDelete removes multiple records by ID.
 func (db *Levara) BatchDelete(ids []string) []error {
-	db.mu.Lock()
+	if db.writes != nil {
+		db.writes.enter()
+		defer db.writes.leave()
+	}
+	db.lockMutation()
 	var errs []error
 	var deleted []int
 	for i, id := range ids {
@@ -681,7 +773,7 @@ func (db *Levara) BatchDelete(ids []string) []error {
 			deleted = append(deleted, i)
 		}
 	}
-	db.mu.Unlock()
+	db.unlockMutation()
 	if len(deleted) > 0 {
 		if err := db.wal.FlushAsync(); err != nil {
 			// Every buffered deletion has uncertain durability on a failed flush.
@@ -763,6 +855,10 @@ func (db *Levara) allRecordsLocked() ([]SnapshotRecord, error) {
 func (db *Levara) RestoreSnapshot(records []SnapshotRecord) error {
 	db.mu.Lock()
 	defer db.mu.Unlock()
+	return db.restoreSnapshotLocked(records)
+}
+
+func (db *Levara) restoreSnapshotLocked(records []SnapshotRecord) error {
 	arena := NewVectorArena(db.dim)
 	hnsw := NewHNSWIndex(arena, db.hnswCfg)
 	index := make(map[string]uint32, len(records))
@@ -792,6 +888,7 @@ func (db *Levara) RestoreSnapshot(records []SnapshotRecord) error {
 		_ = os.Remove(file.Name())
 	}()
 	writer := bufio.NewWriter(file)
+	var archive archivechunk.Index
 	for _, record := range records {
 		vector := append([]float32(nil), record.Vector...)
 		offset, err := arena.Add(vector)
@@ -808,6 +905,7 @@ func (db *Levara) RestoreSnapshot(records []SnapshotRecord) error {
 		index[record.ID] = offset
 		reverse = append(reverse, record.ID)
 		locations[offset] = loc
+		archive.Apply(record.ID, record.Data, nil) // Snapshot IDs are unique.
 		hnsw.Add(vector, record.ID, offset)
 	}
 	if err := writer.Flush(); err != nil {
@@ -820,7 +918,7 @@ func (db *Levara) RestoreSnapshot(records []SnapshotRecord) error {
 		return err
 	}
 	published = true
-	db.arena, db.hnsw, db.index, db.revIndex, db.metaLocs = arena, hnsw, index, reverse, locations
+	db.arena, db.hnsw, db.index, db.revIndex, db.metaLocs, db.archive = arena, hnsw, index, reverse, locations, archive
 	db.pendingMu.Lock()
 	db.pendingVecs = nil
 	db.pendingMu.Unlock()
@@ -848,6 +946,7 @@ func (db *Levara) Clear() {
 	db.index = make(map[string]uint32)
 	db.revIndex = make([]string, 0, 10000)
 	db.metaLocs = make(map[uint32]FileLocation)
+	db.archive = archivechunk.Index{}
 	db.arena = NewVectorArena(db.dim)
 	db.hnsw = NewHNSWIndex(db.arena, db.hnswCfg)
 	// Drain any pending indexer items — their idx values reference the
@@ -947,7 +1046,15 @@ func (db *Levara) checkpointLocked() error {
 		_ = os.Remove(tmpPath)
 		return fmt.Errorf("checkpoint: replace: %w", err)
 	}
+	if err := db.syncCheckpointLocked(); err != nil {
+		return err
+	}
+	fmt.Printf("Checkpoint complete: %d live records written to compacted WAL\n", count)
+	return nil
+}
 
+func (db *Levara) syncCheckpointLocked() error {
+	walPath := db.wal.Path()
 	dir, err := os.Open(filepath.Dir(walPath))
 	if err != nil {
 		return fmt.Errorf("checkpoint published; open directory: %w", err)
@@ -961,8 +1068,6 @@ func (db *Levara) checkpointLocked() error {
 		return fmt.Errorf("checkpoint published; stat WAL: %w", err)
 	}
 	db.walCheckpointBaseline = info.Size()
-
-	fmt.Printf("Checkpoint complete: %d live records written to compacted WAL\n", count)
 	return nil
 }
 

@@ -13,8 +13,19 @@ import (
 	"time"
 
 	"github.com/stek0v/levara/internal/metrics"
+	"github.com/stek0v/levara/pkg/embcontract"
 	"golang.org/x/sync/errgroup"
 )
+
+// GemmaModel identifies the pinned text-only EmbeddingGemma 2 Q8_0 GGUF
+// with its retrieval prompts. Both roles use the same llama.cpp model.
+const GemmaModel = "embeddinggemma-2-q8_0"
+const GemmaDimensions = 768
+
+// E5Model is a distinct vector space from unprompted multilingual E5.
+const E5Model = "multilingual-e5-base-q8_0-roles"
+
+func rolePrompts(model string) bool { return model == GemmaModel || model == E5Model }
 
 // ErrGuardRejected identifies a caller authority rejection before provider egress.
 var ErrGuardRejected = errors.New("embedding authority guard rejected")
@@ -36,7 +47,9 @@ type Client struct {
 	background  bool
 	// breaker is shared across With*-copies so every lane (foreground,
 	// background, gated) trips and probes the same endpoint state.
-	breaker *Breaker
+	breaker  *Breaker
+	routes   *collectionRoutes
+	contract embcontract.Contract
 }
 
 // WithGuard returns a per-operation copy; shared client configuration stays
@@ -72,6 +85,23 @@ func NewClient(url, model string, batchSize, concurrency int) *Client {
 			},
 		},
 	}
+}
+
+// WithoutRedirects keeps local embedding payloads on the configured endpoint.
+func (c *Client) WithoutRedirects() *Client {
+	cp, client := *c, *c.httpClient
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	cp.httpClient = &client
+	return &cp
+}
+
+// WithIsolatedTransport gives a long-lived lane its own connection pool.
+// Clone once at startup. Admission, provider health and redirect policy stay shared.
+func (c *Client) WithIsolatedTransport() *Client {
+	cp, client := *c, *c.httpClient
+	client.Transport = client.Transport.(*http.Transport).Clone()
+	cp.httpClient = &client
+	return &cp
 }
 
 // WithCache attaches an embedding cache to the client.
@@ -118,7 +148,7 @@ func (c *Client) AsQuery() *Client {
 }
 
 func (c *Client) wireModel() string {
-	if c.query && c.queryAlias {
+	if c.query && c.queryAlias && !rolePrompts(c.model) {
 		return c.model + ":query"
 	}
 	return c.model
@@ -146,14 +176,27 @@ func (c *Client) WithConcurrency(n int) *Client {
 	return &cp
 }
 
+func (c *Client) WithBatchSize(n int) *Client {
+	cp := *c
+	if n > 0 {
+		cp.batchSize = n
+	}
+	return &cp
+}
+
 // WithTimeout overrides the per-request HTTP timeout (default 30s). Bulk
 // re-embedding of large document chunks on modest hardware can take far longer
 // than embedding short memory texts, so that path opts into a larger timeout.
 // A non-positive d leaves the existing timeout unchanged.
 func (c *Client) WithTimeout(d time.Duration) *Client {
-	if d > 0 {
-		c.httpClient.Timeout = d
+	if d <= 0 {
+		return c
 	}
+	// A batch or lane copy can be configured while the original client serves
+	// requests. Replace this receiver's HTTP settings, sharing its connection pool.
+	httpClient := *c.httpClient
+	httpClient.Timeout = d
+	c.httpClient = &httpClient
 	return c
 }
 
@@ -165,6 +208,7 @@ type embeddingRequest struct {
 
 // embeddingResponse supports both OpenAI and Ollama response formats.
 type embeddingResponse struct {
+	Model string `json:"model"`
 	// OpenAI format
 	Data []struct {
 		Index     int       `json:"index"`
@@ -205,6 +249,20 @@ func (c *Client) EmbedTexts(ctx context.Context, texts []string) ([][]float32, e
 				c.breaker.abort(generation)
 			}
 		}()
+	}
+
+	// The uncached single batch (including Personal recall and indexing)
+	// needs neither a child goroutine nor scatter/gather buffers.
+	if c.cache == nil && len(texts) <= c.batchSize {
+		vecs, err := c.embedBatch(ctx, texts)
+		if c.breaker != nil && (err == nil || errors.Is(err, errProviderFailure)) {
+			c.breaker.complete(generation, err != nil)
+			probe = false
+		}
+		if err != nil {
+			return nil, fmt.Errorf("batch [0:%d]: %w", len(texts), err)
+		}
+		return vecs, nil
 	}
 
 	allVecs := make([][]float32, len(texts))
@@ -315,8 +373,25 @@ func (c *Client) embedBatch(ctx context.Context, texts []string) (vecs [][]float
 		}
 		defer release()
 	}
+	input := texts
+	if rolePrompts(c.model) {
+		prefix := "title: none | text: "
+		if c.query {
+			prefix = "task: search result | query: "
+		}
+		if c.model == E5Model {
+			prefix = "passage: "
+			if c.query {
+				prefix = "query: "
+			}
+		}
+		input = make([]string, len(texts))
+		for i, text := range texts {
+			input[i] = prefix + text
+		}
+	}
 	reqBody, err := json.Marshal(embeddingRequest{
-		Input: texts,
+		Input: input,
 		Model: c.wireModel(),
 	})
 	if err != nil {
@@ -342,12 +417,30 @@ func (c *Client) embedBatch(ctx context.Context, texts []string) (vecs [][]float
 
 	if resp.StatusCode != http.StatusOK {
 		metrics.EmbedRequests.WithLabelValues(c.model, "error").Inc()
-		body, _ := io.ReadAll(resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return nil, fmt.Errorf("embed API status %d: %s", resp.StatusCode, string(body))
 	}
 	var result embeddingResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	// A decoder grows its scratch buffer repeatedly even for one vector.
+	// Only trust Content-Length for modest allocations. Larger batches
+	// and chunked responses keep the existing streaming path.
+	if n := resp.ContentLength; n > 0 && n <= 64<<10 {
+		body := make([]byte, n)
+		if _, err = io.ReadFull(resp.Body, body); err == nil {
+			err = json.Unmarshal(body, &result)
+		}
+	} else {
+		err = json.NewDecoder(resp.Body).Decode(&result)
+	}
+	if err != nil {
 		return nil, fmt.Errorf("decode response: %w", err)
+	}
+
+	if c.RoutingEnabled() && result.Model != c.model {
+		return nil, fmt.Errorf("%w: expected %q, provider returned %q", ErrCollectionRoute, c.model, result.Model)
+	}
+	if rolePrompts(c.model) && result.Model != c.model {
+		return nil, fmt.Errorf("expected embedding model %q, provider returned %q", c.model, result.Model)
 	}
 
 	// Ollama /api/embed returns {"embeddings": [[...]]} instead of OpenAI's {"data": [...]}
@@ -367,7 +460,10 @@ func (c *Client) embedBatch(ctx context.Context, texts []string) (vecs [][]float
 		return nil, fmt.Errorf("embedding count %d does not match input %d", len(vecs), len(texts))
 	}
 	for i, v := range vecs {
-		if len(v) == 0 || len(v) != len(vecs[0]) {
+		if c.RoutingEnabled() && len(v) != c.contract.Dim {
+			return nil, fmt.Errorf("%w: %q returned dimension %d, want %d", ErrCollectionRoute, c.model, len(v), c.contract.Dim)
+		}
+		if len(v) == 0 || len(v) != len(vecs[0]) || (rolePrompts(c.model) && len(v) != GemmaDimensions) {
 			return nil, fmt.Errorf("embedding %d has invalid dimension", i)
 		}
 	}

@@ -32,16 +32,26 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
 fi
 
 "$ROOT/scripts/postgres-dev.sh" ensure
-"$ROOT/scripts/start-embed-local.sh" ensure
 
-if [[ -f "$ROOT/deploy/profiles/local.embed.env.example" ]]; then
-  # shellcheck disable=SC1091
-  source "$ROOT/deploy/profiles/local.embed.env.example"
+local_endpoint="http://${EMBED_HOST:-127.0.0.1}:${EMBED_PORT:-9101}/v1/embeddings"
+if [[ -z "${EMBEDDING_ENDPOINT:-}" ]]; then
+  read -r local_model local_dim < <("$ROOT/scripts/start-embed-local.sh" config)
+  if [[ -n "${EMBEDDING_MODEL:-}" && "$EMBEDDING_MODEL" != "$local_model" ]]; then
+    echo "Set EMBEDDING_ENDPOINT for external model $EMBEDDING_MODEL or select its local EMBED_BENCH_MODEL recipe." >&2
+    exit 1
+  fi
+  "$ROOT/scripts/start-embed-local.sh" ensure
+  export EMBEDDING_ENDPOINT="$local_endpoint"
+  export EMBEDDING_MODEL="$local_model"
+  export EMBEDDING_DIMENSIONS="${EMBEDDING_DIMENSIONS:-$local_dim}"
+elif [[ "$EMBEDDING_ENDPOINT" == "$local_endpoint" && "${EMBEDDING_MODEL:-embeddinggemma-2-q8_0}" == "embeddinggemma-2-q8_0" ]]; then
+  export EMBEDDING_MODEL=embeddinggemma-2-q8_0
+  export EMBEDDING_DIMENSIONS="${EMBEDDING_DIMENSIONS:-768}"
+  "$ROOT/scripts/start-embed-local.sh" ensure
+elif [[ -z "${LEVARA_DIM:-${EMBEDDING_DIMENSIONS:-}}" ]]; then
+  echo "Set EMBEDDING_DIMENSIONS to the output dimension of $EMBEDDING_ENDPOINT." >&2
+  exit 1
 fi
-
-export EMBEDDING_ENDPOINT="${EMBEDDING_ENDPOINT:-http://127.0.0.1:9101/v1/embeddings}"
-export EMBEDDING_MODEL="${EMBEDDING_MODEL:-potion-code-16M}"
-export EMBEDDING_DIMENSIONS="${EMBEDDING_DIMENSIONS:-256}"
 
 # Bench/eval hammers /auth/login — default server cap is 10/min/IP (not a DB limit).
 export RATE_LIMIT_AUTH_MAX="${RATE_LIMIT_AUTH_MAX:-10000}"
@@ -59,7 +69,7 @@ fi
 
 exec "$ROOT/levara-server" \
   -profile=standalone-embed \
-  -dim="${LEVARA_DIM:-256}" \
+  -dim="${LEVARA_DIM:-${EMBEDDING_DIMENSIONS}}" \
   -port=8081 \
   -grpc-port=0 \
   -data-dir="$ROOT/data" \

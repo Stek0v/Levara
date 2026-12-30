@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -33,6 +34,9 @@ func (s MultiSink) Log(e Entry) {
 type ReadModel struct {
 	db        *sql.DB
 	q         chan Entry
+	queueMu   sync.RWMutex
+	closing   bool
+	flushErr  error // published by run before it signals completion
 	dropped   atomic.Uint64
 	inserted  atomic.Uint64
 	errors    atomic.Uint64
@@ -139,6 +143,12 @@ func (r *ReadModel) Log(e Entry) {
 	if r == nil {
 		return
 	}
+	r.queueMu.RLock()
+	defer r.queueMu.RUnlock()
+	if r.closing {
+		r.dropped.Add(1)
+		return
+	}
 	select {
 	case r.q <- e:
 		r.queued.Add(1)
@@ -159,6 +169,9 @@ func (r *ReadModel) run() {
 		}
 		if err := r.insertBatch(context.Background(), batch); err != nil {
 			r.errors.Add(1)
+			if r.flushErr == nil {
+				r.flushErr = fmt.Errorf("audit projection flush: %w", err)
+			}
 		} else {
 			r.inserted.Add(uint64(len(batch)))
 		}
@@ -233,6 +246,9 @@ func (r *ReadModel) ImportDir(ctx context.Context, dir string) (int, error) {
 		return nil
 	}
 	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return imported, err
+		}
 		if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".log") && !strings.HasSuffix(entry.Name(), ".log.gz")) {
 			continue
 		}
@@ -253,7 +269,7 @@ func (r *ReadModel) ImportDir(ctx context.Context, dir string) (int, error) {
 		}
 		scanner := bufio.NewScanner(reader)
 		scanner.Buffer(make([]byte, 64*1024), 2*1024*1024)
-		for scanner.Scan() {
+		for ctx.Err() == nil && scanner.Scan() {
 			var e Entry
 			if json.Unmarshal(scanner.Bytes(), &e) == nil && e.Tool != "" {
 				batch = append(batch, e)
@@ -269,6 +285,9 @@ func (r *ReadModel) ImportDir(ctx context.Context, dir string) (int, error) {
 			gz.Close()
 		}
 		file.Close()
+	}
+	if err := ctx.Err(); err != nil {
+		return imported, err
 	}
 	if err := flush(); err != nil {
 		return imported, err
@@ -295,22 +314,27 @@ func (r *ReadModel) StartRetention(days int) func() {
 	if days <= 0 {
 		days = 90
 	}
+	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	prune := func() { _, _ = r.Prune(context.Background(), time.Now().AddDate(0, 0, -days)) }
+	prune := func() { _, _ = r.Prune(ctx, time.Now().AddDate(0, 0, -days)) }
 	prune()
 	go func() {
+		defer close(done)
 		ticker := time.NewTicker(24 * time.Hour)
 		defer ticker.Stop()
 		for {
 			select {
-			case <-done:
+			case <-ctx.Done():
 				return
 			case <-ticker.C:
 				prune()
 			}
 		}
 	}()
-	return func() { close(done) }
+	return func() {
+		cancel()
+		<-done
+	}
 }
 
 func (r *ReadModel) Events(ctx context.Context, f EventFilter) ([]EventRow, error) {
@@ -436,10 +460,23 @@ func SanitizeArgsForAnalytics(tool, raw string) string {
 }
 
 func (r *ReadModel) Close() {
-	if r != nil {
-		close(r.q)
-		<-r.closed
+	_ = r.CloseWithError()
+}
+
+// CloseWithError drains accepted entries and reports the first failed batch.
+// Stop the importer and retention before closing the underlying database.
+func (r *ReadModel) CloseWithError() error {
+	if r == nil {
+		return nil
 	}
+	r.queueMu.Lock()
+	if !r.closing {
+		r.closing = true
+		close(r.q)
+	}
+	r.queueMu.Unlock()
+	<-r.closed
+	return r.flushErr
 }
 
 func (r *ReadModel) Summary(ctx context.Context, since time.Time) (Summary, error) {

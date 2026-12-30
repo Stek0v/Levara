@@ -11,6 +11,7 @@ MCP `search` — `search_type`. Для векторного API существу
 |---|---|---|---|
 | `CHUNKS_LEXICAL` / `BM25` | Идентификатор, имя, точный термин | Заполненный lexical index | REST и MCP |
 | `CHUNKS` | Семантически похожие фрагменты | Совместимые embeddings и vectors | REST и MCP |
+| `PRECISE` | Прямой ответ выше в выдаче | Векторный индекс и отдельный сервер MiniLM | REST и MCP |
 | `HYBRID` / `WEIGHTED_HYBRID` | Совместить lexical и semantic signals | Оба индекса; fusion scores | REST и MCP |
 | `SUMMARIES` | Найти summary chunks | Проиндексированные summaries | REST |
 | `TEMPORAL` | Поиск с временным контекстом | Релевантные временные metadata/graph и поддерживаемый backend | REST |
@@ -70,6 +71,18 @@ search(search_query="who maintains payments", collection="demo",
 PARENT_CHILD возвращает parent metadata, поэтому room/tags проверяются у parents до ограничения выдачи; children могут не содержать эти поля. Parents выбираются по точным IDs, сортируются по лучшему child score; отсутствующие и недоступные parents не занимают result budget.
 
 Admin-only `/api/v1/search/dual` проверяет embedding contract каждой collection через native query pipeline. Одинаковая dimension не позволяет объединять разные encoders. Query alias, общий client/QoS и request deadline сохраняются; поиск collections идёт последовательно в пределах общего deadline.
+
+## Точный поиск с MiniLM
+
+В профиле `standalone-embed` новые индексы по умолчанию используют EmbeddingGemma 2 Q8_0 (768 измерений). Для существующей коллекции нужен энкодер, которым записаны её векторы. Смену модели проверяйте на теневой копии по [инструкции миграции](deployment.md#embedding-migration-shadow-evaluate-cut-over-roll-back).
+
+Запустите [локальный MiniLM](../deploy/rerank/README.md) и выберите **Precise** в WebUI. В REST отправьте:
+
+```json
+{"collection":"demo","query_text":"Как восстановить доступ к аккаунту?","query_type":"PRECISE","top_k":5}
+```
+
+В MCP укажите `search_type="PRECISE"`. Перед MiniLM сервер собирает до 20 доступных фрагментов. Если после проверки источников и фильтров их меньше 20, поиск расширяется до 80, 160 и затем 320 соседей на подзапрос и коллекцию. Начальная глубина — 20, а при фильтре метаданных — 60. MiniLM один раз пересортировывает итоговый список по исходному вопросу. В MCP по умолчанию также удаляются почти одинаковые тексты. Для сравнения с WebUI можно явно передать `dedup: false`. `top_k` ограничивает число результатов после сортировки. `rerank_score` — оценка MiniLM, которая может быть отрицательной. Обычный поиск не обращается к этому сервису. По умолчанию Levara вызывает `http://127.0.0.1:9103/rerank`; адрес задаёт `PRECISE_RERANK_ENDPOINT`. При недоступности MiniLM точный поиск возвращает ошибку.
 
 ## 5. Rerank: defaults, бюджет и fallback
 

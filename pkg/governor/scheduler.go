@@ -67,6 +67,7 @@ type Scheduler struct {
 	running map[*Job]bool // jobs currently executing their Run
 	stop    chan struct{}
 	stopped sync.Once
+	workers sync.WaitGroup
 }
 
 // NewScheduler creates a coordinator for the given jobs.
@@ -88,18 +89,25 @@ func NewScheduler(jobs ...*Job) *Scheduler {
 func (s *Scheduler) Start(ctx context.Context) {
 	n := len(s.jobs)
 	for i, job := range s.jobs {
-		go func(i int, job *Job) {
+		s.workers.Go(func() {
 			if i > 0 && n > 1 && job.Interval > 0 {
-				time.Sleep(time.Duration(i) * job.Interval / time.Duration(n))
+				select {
+				case <-ctx.Done():
+					return
+				case <-s.stop:
+					return
+				case <-time.After(time.Duration(i) * job.Interval / time.Duration(n)):
+				}
 			}
 			s.runJob(ctx, job)
-		}(i, job)
+		})
 	}
 }
 
-// Stop signals all jobs to terminate.
+// Stop signals all jobs to terminate and waits for active callbacks.
 func (s *Scheduler) Stop() {
 	s.stopped.Do(func() { close(s.stop) })
+	s.workers.Wait()
 }
 
 // runJob is the per-job loop: sleep interval → check if allowed → run.

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levara · Обзор GitHub и варианты README</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ee;color:#17202a;font:16px/1.55 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:44px 20px 72px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.025em}
+h1{font-size:clamp(32px,6vw,54px);margin:12px 0}
+h2{margin:38px 0 16px;font-size:26px}
+p{max-width:77ch;margin:10px 0 18px}
+a{color:#164dbd;text-underline-offset:3px}
+code,pre,.tag{font: .88em/1.55 ui-monospace,Menlo,monospace}
+.tag{color:#2658d8;letter-spacing:.08em;font-weight:700}
+code{overflow-wrap:anywhere;background:#eaeef2;padding:2px 4px;border-radius:4px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f6f8fa;border-radius:6px}
+label{display:inline-block;border:1px solid #c8c9bf;border-radius:7px;padding:8px 12px;margin:4px 0;cursor:pointer;font-size:14px;font-weight:600}
+input{position:absolute;opacity:0;width:1px;height:1px}
+input:focus-visible+label{outline:3px solid #ff9900}
+input:checked+label{background:#193572;color:white;border-color:#193572}
+#phone+label{float:right}
+article{clear:both;background:#fff;border:1px solid #d1d9e0;border-radius:9px;margin:16px auto 12px;max-width:904px;color:#1f2328;overflow:hidden;container-type:inline-size}
+#phone:checked~article{max-width:390px}
+nav{padding:13px 20px;border-bottom:1px solid #d1d9e0;font-size:14px;font-weight:600}
+nav span{border-bottom:2px solid #fd8c73;padding-bottom:15px}
+header{padding:24px 32px}
+header h2,header h3{border-bottom:1px solid #d1d9e0;margin:0 0 14px;padding-bottom:9px;font-size:32px}
+header h3{font-size:22px;margin-top:22px}
+section,.note{display:none}
+#old:checked~article .old,#fast:checked~article .fast,#story:checked~article .story,#scale:checked~article .scale,
+#old:checked~.old,#fast:checked~.fast,#story:checked~.story,#scale:checked~.scale{display:block}
+.note{margin:10px auto 28px;max-width:900px;font-size:15px;color:#475566}
+img{display:block;width:100%;height:auto}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.steps div{padding:15px 17px;background:#f4f1e9;border-radius:8px}
+.steps b{color:#214fc0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid #d1d9e0;padding:9px;text-align:left}
+tr:nth-child(even){background:#f6f8fa}
+li{padding:0 0 16px}
+ol{padding-left:24px}
+li::marker{color:#2658d8;font-weight:bold}
+@container (max-width:510px){header{padding:16px}.steps{grid-template-columns:1fr}header h2{font-size:28px}th,td{padding:6px;font-size:13px}}
+@media(max-width:650px){main{padding:26px 14px}#phone+label{float:none}label{font-size:13px;padding:7px 9px}}
+</style>
+<main>
+<div class="tag">LEVARA / GITHUB &nbsp; 27.12.2026</div>
+<h1>Первый экран Levara</h1>
+<p>Я бы начал с варианта 1 и добавил ниже пример из варианта 2. Сначала разработчик запускает локальную память, затем проверяет, что второй сеанс помнит решение первого.</p>
+<input type="checkbox" id="phone"><label for="phone">Ширина 390 px</label>
+<input type="radio" name="layout" id="old"><label for="old">Нынешняя обложка</label>
+<input type="radio" name="layout" id="fast" checked><label for="fast">1 · Запуск</label>
+<input type="radio" name="layout" id="story"><label for="story">2 · Два сеанса</label>
+<input type="radio" name="layout" id="scale"><label for="scale">3 · Масштаб</label>
+<article>
+<nav><span>README</span></nav>
+<header>
+<section class="old">
+<img src="../../assets/readme/hero-ru.svg" alt="Локальная русская обложка Levara с картой памяти">
+<p>Под обложкой идут четыре бейджа, семь ссылок, вводный текст и раздел о назначении продукта. <a href="https://github.com/Stek0v/Levara/blob/main/README_RU.md">Открыть оригинал</a></p>
+</section>
+<section class="fast">
+<h2>Levara</h2>
+<p>Локальная память для ИИ-агентов. Сохраните решение в одном чате и найдите его в следующем через MCP.</p>
+<a href="https://github.com/Stek0v/Levara#quick-start">English</a> · <a href="#check">Проверка</a> · <a href="https://github.com/Stek0v/Levara/blob/main/docs/profile-presets.md">Профили</a> · <a href="https://github.com/Stek0v/Levara/tree/main/docs">Документация</a>
+<h3>Запуск на одном компьютере</h3>
+<p>Нужны Git, Go 1.26.6 или новее и Make. Выполните в Bash в новом каталоге. Для первых запросов достаточно SQLite.</p>
+<pre>git clone https://github.com/Stek0v/Levara.git &amp;&amp; cd Levara
+make build &amp;&amp; set -a &amp;&amp; source deploy/profiles/personal.local.env.example &amp;&amp; set +a
+./levara-server -profile=standalone -host=127.0.0.1 -port=8080 -grpc-port=0</pre>
+<p>В настройках MCP-клиента укажите <code>http://127.0.0.1:8080/mcp</code>. В этом примере сервер доступен только на текущей машине. Перед сетевым доступом настройте авторизацию.</p>
+</section>
+<section class="story">
+<h2>Levara</h2>
+<p>Вернитесь к решению команды без поиска по старым чатам.</p>
+<div class="steps">
+<div><b>01 &nbsp; Сохранить</b><p>«Запомни для проекта Atlas, что отчёты строим на реплике, чтобы разгрузить основную БД».</p><code>save_memory</code></div>
+<div><b>02 &nbsp; Вспомнить</b><p>«Где мы решили строить отчёты для Atlas и почему?»</p><code>recall_memory</code></div>
+</div>
+<h3>Ожидаемый ответ</h3>
+<p>Отчёты строим на реплике, чтобы разгрузить основную БД.</p>
+<p><a href="https://github.com/Stek0v/Levara#quick-start">Подключить MCP</a> · <a href="https://github.com/Stek0v/Levara/tree/main/examples/agent-hosts">Настроить клиент</a></p>
+</section>
+<section class="scale">
+<h2>Levara</h2>
+<p>Один сервер памяти для ИИ-агентов. Выберите, кто будет работать с проектом.</p>
+<table><tr><th>Сценарий</th><th>Профиль</th><th>Первый шаг</th></tr>
+<tr><td>Один компьютер</td><td>Personal</td><td>SQLite и локальный MCP</td></tr>
+<tr><td>Несколько устройств</td><td>Solo Pro</td><td>Настроить синхронизацию</td></tr>
+<tr><td>Команда</td><td>Team</td><td>PostgreSQL и права доступа</td></tr>
+<tr><td>Организация</td><td>Enterprise</td><td>Изоляция и аудит</td></tr></table>
+<p><a href="https://github.com/Stek0v/Levara/blob/main/docs/profile-presets.md">Примеры конфигурации</a> · <a href="https://github.com/Stek0v/Levara/blob/main/docs/product-ladder.md">Границы профилей</a></p>
+</section>
+</header>
+</article>
+<p class="note old">Обложка 1200 × 400. При ширине 358 px подписи 13 px уменьшаются до 3,9 px. Оставить фирменные цвета и сетку, перенести текст в Markdown и предусмотреть тёмную тему.</p>
+<p class="note fast">Лучший путь для первого запуска. Текст масштабируется, команда не перезаписывает .env. Карту room × hall стоит вернуть ниже, рядом с первым примером решения.</p>
+<p class="note story">Сильнее всего показывает ценность памяти. Это иллюстрация сценария. В README достаточно двух последовательных блоков Markdown. Для каждой сессии надо явно выбрать Atlas.</p>
+<p class="note scale">Подходит администраторам. Четыре профиля конфигурации одного ядра. Для разработчика выбор профиля перед запуском добавляет лишний шаг.</p>
+<h2>Что исправить перед публикацией</h2>
+<p>Проверены <a href="https://github.com/Stek0v/Levara">публичная страница</a>, <a href="https://github.com/Stek0v/Levara/blob/main/README.md">EN</a> и <a href="https://github.com/Stek0v/Levara/blob/main/README_RU.md">RU</a> в main, а также локальная сборка. Выше показаны макеты. Переключатели служат для сравнения в браузере. GitHub получит обычный Markdown и при необходимости SVG.</p>
+<ol>
+<li id="check"><b>Исправить контрольный запрос в обеих версиях.</b> На стенде запрос из <a href="https://github.com/Stek0v/Levara/blob/main/README.md#L87">EN</a> и <a href="https://github.com/Stek0v/Levara/blob/main/README_RU.md#L90">RU</a> дал 404. <a href="https://github.com/Stek0v/Levara/blob/main/cmd/server/bootstrap.go#L263">Группа REST</a> добавляет префикс к <a href="https://github.com/Stek0v/Levara/blob/main/internal/http/mcp_admin.go#L26-L29">пути сводки</a>. Во втором терминале с jq ожидаются <code>core</code> и <code>13</code>.
+<pre>curl -fsS http://127.0.0.1:8080/api/v1/admin/mcp/summary | jq '{toolset, advertised_tools}'</pre>
+Сессионный <code>/mcp</code> показал 13 инструментов. У <a href="https://github.com/Stek0v/Levara/blob/main/internal/http/mcp_latest.go">stateless</a> их 12. Коллекцию передают с каждым запросом.</li>
+<li><b>Заменить описание <a href="https://github.com/Stek0v/Levara/blob/main/README.md#L194">no-op</a>.</b> Для <a href="https://github.com/Stek0v/Levara/blob/main/docs/long-horizon-runtime.md">Task Runtime</a> отдельно описать учёт и исполнение. При включённом исполнителе и подходящих правах возможны реальные чтение и запись Workspace. <a href="https://github.com/Stek0v/Levara/blob/main/internal/http/task_executor.go#L18-L49">Диспетчер</a> ограничивает действия и отклоняет shell и сеть.</li>
+<li><b>Разделить SQL и семантический поиск.</b> <a href="https://github.com/Stek0v/Levara/blob/main/cmd/server/main.go#L319-L375">Standalone</a> сбрасывает адрес модели из окружения, если флаг не задан. Для следующего шага показать <code>-profile=standalone-embed</code>, подходящую модель и размерность. Для MCP cognify нужен набор, включающий этот инструмент. В <a href="https://github.com/Stek0v/Levara/blob/main/pkg/mcp/tools_light.go#L10-L16">core</a> его нет.</li>
+<li><b>Согласовать схемы gRPC и русскую таблицу с английской.</b> У <a href="https://github.com/Stek0v/Levara/blob/main/internal/grpc/auth_interceptor.go#L61-L109">трёх документных RPC v1</a> есть собственные проверки прав. Требование superuser при включённой авторизации относится к прямым операциям хранилища.</li>
+<li><b>Уточнить границу продукта.</b> Для старта достаточно SQLite. В инструкции по резервному копированию нужно учесть рабочие файлы, журналы и индексы. Локальный прототип C+A с реестром и <code>.levara</code> показать отдельно после публикации соответствующего CLI и инструкции по переносу. На момент аудита их нет в публичной main.</li>
+</ol>
+<h2>Оформление репозитория</h2>
+<p>В About отсутствуют описание, сайт и темы. Предлагаемый текст для описания</p>
+<pre>Local-first memory for AI agents. Save project decisions and recall them across sessions over MCP. Built in Go with SQLite and PostgreSQL.</pre>
+<p>Темы для поиска — <code>mcp-server</code>, <code>ai-agents</code>, <code>agent-memory</code>, <code>golang</code>, <code>sqlite</code>, <code>postgresql</code>, <code>knowledge-graph</code>. Для сайта выбрать актуальную страницу документации. Для карточки ссылки оставить крупный логотип и один тезис без мелких подписей.</p>
+<p>Сохранить якоря разделов, поднять запуск выше обзорного текста, убрать повторяющиеся ссылки. На обеих языковых версиях проверить светлую и тёмную тему, ширину 390 и 838 px, JSON сводки и повторное чтение решения после перезапуска. Минимум Go в main — 1.26.6. Базовый образ <a href="https://github.com/Stek0v/Levara/blob/main/Dockerfile#L1">Dockerfile</a> использует 1.26.5. Выровнять версии и отдельно проверить сборку контейнера.</p>
+</main>
+</html>

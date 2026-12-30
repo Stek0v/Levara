@@ -88,6 +88,12 @@ func TestDocumentEgressRechecksGrantAndCredentialBeforeModel(t *testing.T) {
 		if got := callLLMFromAPI(ctx, "", "test", "private source", provider); got != "allowed answer" {
 			t.Fatalf("initial answer=%q", got)
 		}
+		twoPass := &recordingLLM{responses: []string{`{"status":"answer"}`}}
+		const privateText = "The crate contains six tiles."
+		status, reason := classifyRAGPacket(ctx, twoPass, "test", "How many tiles?", "", []string{"[1] " + privateText})
+		if status != "answer" || reason != "" {
+			t.Fatalf("permitted classification: %q %q", status, reason)
+		}
 		if _, err := f.p.RevokeDocument(ctx, f.owner, r.DocumentRef, r.ACLRevision, accesspkg.DocumentPrincipal{Kind: accesspkg.DocumentUser, ID: "viewer"}); err != nil {
 			t.Fatal(err)
 		}
@@ -96,6 +102,10 @@ func TestDocumentEgressRechecksGrantAndCredentialBeforeModel(t *testing.T) {
 		}
 		if got := len(provider.promptsSnapshot()); got != 1 {
 			t.Fatalf("revoked text sent to model, calls=%d", got)
+		}
+		draft := generateSelectedRAG(ctx, twoPass, "test", "How many tiles?", "", []string{privateText}, []string{"blob"}, []string{"blob"}, status)
+		if draft.status != "unavailable" || len(draft.claims) != 0 || len(twoPass.promptsSnapshot()) != 1 {
+			t.Fatalf("second stage used revoked grant: %+v", draft)
 		}
 		// No collected document is needed to reject an old JWT after reactivation.
 		f.exec("INSERT INTO credential_epochs(user_id,epoch,revoked_before) VALUES('viewer',1,1)")

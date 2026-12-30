@@ -84,6 +84,7 @@ type CommunityEvidence struct {
 }
 
 type ToolResult struct {
+	RepeatSave        bool                `json:"-"` // internal save advisory after commit
 	CommunityEvidence []CommunityEvidence `json:"-"`
 	Content           []Content           `json:"content"`
 	StructuredContent any                 `json:"structuredContent,omitempty"`

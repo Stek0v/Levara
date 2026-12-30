@@ -1,0 +1,319 @@
+{
+  "date": "2026-12-26",
+  "platform": "macOS 27.3 arm64, Apple M2, Go 1.27.5, Python 3.13.3",
+  "regular_identical_runs": 3,
+  "index_regular": {
+    "server_sha256": "dcab157815f168b71716279ec8edbdf5647d828c45dafe5ccb69090bc75b1bdc",
+    "stand_sha256": "1e1b820802c278a3130f5c036b6d264246126c0ba9211a530de912f51dd8441f",
+    "initial_jobs": 7,
+    "paused_changes": 0,
+    "paused_requests": 0,
+    "legacy_recovered": 2,
+    "unrelated_dead_letter": 1,
+    "initial_embeddings": 2,
+    "completed": 9,
+    "interrupted_attempts": 2,
+    "vectors_after_resume": 2,
+    "vectors_after_delete": 1
+  },
+  "index_race": {
+    "server_sha256": "2bf942e12569931125c9c5675bb1436c60c96c3b08707b4f74e7744ff245b6a5",
+    "stand_sha256": "1e1b820802c278a3130f5c036b6d264246126c0ba9211a530de912f51dd8441f",
+    "initial_jobs": 7,
+    "paused_changes": 0,
+    "paused_requests": 0,
+    "legacy_recovered": 2,
+    "unrelated_dead_letter": 1,
+    "initial_embeddings": 2,
+    "completed": 9,
+    "interrupted_attempts": 2,
+    "vectors_after_resume": 2,
+    "vectors_after_delete": 1
+  },
+  "regular": {
+    "server_sha256": "dcab157815f168b71716279ec8edbdf5647d828c45dafe5ccb69090bc75b1bdc",
+    "phases": [
+      "core_kill_reopen",
+      "task_kill_promotion_replay",
+      {
+        "name": "unload",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 2
+      },
+      {
+        "name": "move",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 2
+      },
+      {
+        "name": "crash",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 3
+      },
+      {
+        "name": "crash_move",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 4
+      },
+      {
+        "name": "return",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 4
+      }
+    ],
+    "rows": {
+      "personal_project": 1,
+      "graph_nodes": 3,
+      "graph_edges": 2,
+      "interactions": 2,
+      "interaction_provenance": 3,
+      "chat_import_runs": 1,
+      "chat_import_messages": 4,
+      "memories": 5,
+      "memory_sync_deletions": 1,
+      "tasks": 3,
+      "task_criteria": 3,
+      "task_steps": 3,
+      "task_leases": 1,
+      "task_receipts": 2,
+      "task_checkpoints": 2,
+      "task_events": 16,
+      "task_memory_candidates": 1,
+      "task_memory_links": 1,
+      "chat_import_sessions": 1,
+      "chat_import_run_scopes": 1,
+      "memory_sync_heads": 5,
+      "memory_sync_incarnations": 6,
+      "memory_sync_aliases": 6,
+      "source_revision_counter": 1,
+      "memory_index_jobs": 7
+    },
+    "workspace_files": 6,
+    "changed_artifact_rejected": true,
+    "crash_wal_bytes": 28872,
+    "crash_move_wal_bytes": 28872,
+    "index_jobs": [
+      [
+        "delete_vector",
+        "pending",
+        2
+      ],
+      [
+        "upsert_vector",
+        "pending",
+        5
+      ]
+    ],
+    "empty_endpoint_errors": 0,
+    "copy_absolute_valid": true,
+    "copy_turns": 4,
+    "without_sqlite_wal": {
+      "accepted": false,
+      "unchanged": true
+    },
+    "rejected": [
+      "no_receipt",
+      "wrong_digest",
+      "wrong_id",
+      "wrong_source",
+      "hard_link",
+      "missing_wal_shm",
+      "changed_bytes",
+      "extra_file",
+      "missing_history"
+    ],
+    "stand_sha256": "20d69b07034626b8a24f1f4bff32ba8963ce6cd8f08088ae09ce163434c9936f"
+  },
+  "race": {
+    "server_sha256": "2bf942e12569931125c9c5675bb1436c60c96c3b08707b4f74e7744ff245b6a5",
+    "phases": [
+      "core_kill_reopen",
+      "task_kill_promotion_replay",
+      {
+        "name": "unload",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 2
+      },
+      {
+        "name": "move",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 2
+      },
+      {
+        "name": "crash",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 3
+      },
+      {
+        "name": "crash_move",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 4
+      },
+      {
+        "name": "return",
+        "absolute_receipt_valid": true,
+        "portable_receipt_valid": true,
+        "turns": 4
+      }
+    ],
+    "rows": {
+      "personal_project": 1,
+      "graph_nodes": 3,
+      "graph_edges": 2,
+      "interactions": 2,
+      "interaction_provenance": 3,
+      "chat_import_runs": 1,
+      "chat_import_messages": 4,
+      "memories": 5,
+      "memory_sync_deletions": 1,
+      "tasks": 3,
+      "task_criteria": 3,
+      "task_steps": 3,
+      "task_leases": 1,
+      "task_receipts": 2,
+      "task_checkpoints": 2,
+      "task_events": 16,
+      "task_memory_candidates": 1,
+      "task_memory_links": 1,
+      "chat_import_sessions": 1,
+      "chat_import_run_scopes": 1,
+      "memory_sync_heads": 5,
+      "memory_sync_incarnations": 6,
+      "memory_sync_aliases": 6,
+      "source_revision_counter": 1,
+      "memory_index_jobs": 7
+    },
+    "workspace_files": 6,
+    "changed_artifact_rejected": true,
+    "crash_wal_bytes": 28872,
+    "crash_move_wal_bytes": 28872,
+    "index_jobs": [
+      [
+        "delete_vector",
+        "pending",
+        2
+      ],
+      [
+        "upsert_vector",
+        "pending",
+        5
+      ]
+    ],
+    "empty_endpoint_errors": 0,
+    "copy_absolute_valid": true,
+    "copy_turns": 4,
+    "without_sqlite_wal": {
+      "accepted": false,
+      "unchanged": true
+    },
+    "rejected": [
+      "no_receipt",
+      "wrong_digest",
+      "wrong_id",
+      "wrong_source",
+      "hard_link",
+      "missing_wal_shm",
+      "changed_bytes",
+      "extra_file",
+      "missing_history"
+    ],
+    "stand_sha256": "20d69b07034626b8a24f1f4bff32ba8963ce6cd8f08088ae09ce163434c9936f"
+  },
+  "lifecycle_cold_projects": [
+    0,
+    1,
+    100,
+    1000
+  ],
+  "cmd_server_race": "pass",
+  "go_race_passed": [
+    "TestArtifactVerificationRequiresLiveSourceAccess",
+    "TestArtifactVerificationBoundsRemoteReader",
+    "TestChatImportEndpointRoundtrip",
+    "TestSaveMemoryGuardrailBlindSaveWarningAndAudit",
+    "TestSaveMemoryGuardrailNoBlindAfterRecall",
+    "TestSaveMemoryGuardrailRepeatWarningAndAudit",
+    "TestSaveMemorySQLiteUpsertUsesCollectionScopedKey",
+    "TestMemoryCommitApplyIndexesThroughWorker",
+    "TestMemoryIndexDoesNotResurrectRetiredMemory",
+    "TestLazyMemoryIndexRecovery",
+    "TestMemoryIndexDelayedDeletePreservesRestoredMemory",
+    "TestMemoryIndexChecksSourceAfterEmbed",
+    "TestMemoryIndexEffectFenceSurvivesObserverCancellation",
+    "TestMemoryIndexEffectAcquisitionDeadline",
+    "TestMemoryIndexEffectFenceScope",
+    "TestMemoryIndexMigrationEmbeddingDoesNotHoldSQLFence",
+    "TestMemoryIndexMigrationRejectsSourceRetiredDuringEmbed",
+    "TestMemoryIndexMigrationOwnerPresence",
+    "TestMemoryIndexTerminalTransitionRetriesUntilPersistedOrStopped",
+    "TestMemoryIndexBreakerDeferSpendsAttemptAndRetainsCause",
+    "TestSyncMemoryOutboxFailureRollsBackSQL",
+    "TestSyncMemoryAbsentIdentityRaceUsesCanonicalOutboxID",
+    "TestSyncMemoryQueuedAckAndMissingOutbox",
+    "TestWorkspaceHistoryRestoreExactEmptyBinaryBytes",
+    "TestWorkspaceGenerationHistoryProcessRestart",
+    "TestWorkspaceGenerationAttemptProcessRestart",
+    "TestWorkspaceHistoryPublicationPreservesExactBytes",
+    "TestWorkspaceHistoryValidationPreservesCurrentTree",
+    "TestWorkspaceHistoryPublicationRollbackSecondRename",
+    "TestWorkspaceHistoryEmptyCancellationAndCorruptRecord",
+    "TestWorkspaceHistoryFilesystemCaseAliases",
+    "TestWorkspaceAPICommitLogAndRevertSnapshotsTruthLayer",
+    "TestTaskExecutorReceiptRejectsReplacedLease",
+    "TestTaskReceiptReplayPayloadConflictNative",
+    "TestMemoryCommitEvidenceDoesNotTrustCallerLabel",
+    "TestMemoryCommitEvidenceRejectsMissingAndForeignProof",
+    "TestMemoryCommitEvidenceExplicitEmptySelection",
+    "TestMemoryCommitEvidenceRequiresLiveWriteCredential",
+    "TestMemoryCommitEvidenceConcurrentPreviewHasOneIdentity",
+    "TestMemoryCommitEvidenceValidReceiptAndRevocationRollback",
+    "TestMemoryCommitEvidenceArtifactBytesCheckedAgainAndDeadlineBounded",
+    "TestMemoryCommitEvidenceSharedSupersedeRequiresCurrentAdmin",
+    "TestMemoryCommitEvidenceAPIKeyRevokeAndOwnerScope",
+    "TestMemoryCommitEvidencePreviewNeverReplacesExpiredOrAppliedPlan",
+    "TestMemoryCommitEvidenceConcurrentConflictAndApply",
+    "TestMemoryCommitEvidenceExpiredPreparedAndLegacyPlan",
+    "TestMemoryCommitEvidenceSharedIndexScopeAndRollback",
+    "TestToolMemoryCommitPreviewClassifiesWithoutMutation",
+    "TestMemoryCommitToolProfileFeatureFlag",
+    "TestToolMemoryCommitPreviewDoesNotInspectAnotherOwnersMemory",
+    "TestToolMemoryCommitApplyIsAtomicIdempotentAndQueuesIndexJobs",
+    "TestToolMemoryCommitCreatesFreshRowAfterValidityRetirement",
+    "TestToolMemoryCommitApplyRollsBackWhenPlanBecomesStale",
+    "TestToolDeleteMemory_OutboxFailureRollsBackRow",
+    "TestToolDeleteMemory_OutboxWithoutCollections",
+    "TestToolDeleteMemory_SQLOnlyWithoutOutboxOrCollections",
+    "TestToolQueryEntity_NilDBIsError",
+    "TestToolQueryEntity_RequiresName",
+    "TestToolQueryEntity_UnknownNameIsNotError",
+    "TestToolQueryEntity_ReturnsActiveEdgesByDefault",
+    "TestToolQueryEntity_AsOfIncludesHistoricallyValid",
+    "TestToolQueryEntity_MatchesSourceOrTarget",
+    "TestToolQueryEntity_LimitBounds",
+    "TestToolQueryEntity_DatasetIDScopesResults",
+    "TestToolQueryEntity_ResolvesMultipleNodesByName",
+    "TestToolSaveMemoryDoesNotResurrectValidityOnlyRetiredRow",
+    "TestToolSaveMemory_RequiresKeyAndValue",
+    "TestToolSaveMemory_NilDBIsError",
+    "TestToolSaveMemory_InvalidHallIsError",
+    "TestToolSaveMemory_DefaultsToProjectType",
+    "TestToolSaveMemory_InsertsRowWithPinFlags",
+    "TestToolSaveMemory_UpsertOnConflict",
+    "TestToolSaveMemory_TruncatesValueInMessage",
+    "TestToolSaveMemory_EmbedPathIndexesVector",
+    "TestToolSaveMemory_ReSaveReusesStableVectorID",
+    "TestToolSaveMemory_NoEmbedSkipsGoroutine",
+    "TestToolSaveMemory_DivergenceOnMissingAfterInsert",
+    "TestToolSaveMemory_DivergenceOnEmbedFail",
+    "TestToolSaveMemory_SameKeyDifferentCollections"
+  ]
+}

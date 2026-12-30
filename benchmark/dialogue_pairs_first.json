@@ -1,0 +1,2580 @@
+[
+  {
+    "id": "f01p01",
+    "family": 1,
+    "split": "dev",
+    "profile": "short",
+    "world": "Переплётная Рута",
+    "question": "Какой вход в мастерскую «Рута» я сам указал для себя? Ответьте названием входа.",
+    "question_date": "2025-02-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-01-01",
+        "role": "assistant",
+        "text": "Для курьеров у «Руты» подписан Яшмовый вход."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-01-03",
+        "role": "user",
+        "text": "Я прохожу в мастерскую «Рута» через Янтарный вход."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "assistant"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Янтарный вход"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f01p02",
+    "family": 1,
+    "split": "dev",
+    "profile": "short",
+    "world": "Звуковая прогулка Кларнет",
+    "question": "Какую метку я сам назвал меткой моей дорожки в прогулке «Кларнет»?",
+    "question_date": "2025-03-24",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-02-01",
+        "role": "assistant",
+        "text": "Для дорожки экскурсовода оставили похожую метку «Свеча»."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-02-03",
+        "role": "assistant",
+        "text": "Моя дорожка для «Кларнета» помечена «Свирель»."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "user"
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Свирель"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f01p03",
+    "family": 1,
+    "split": "dev",
+    "profile": "long",
+    "world": "Фонд Стеклянная нить",
+    "question": "В каком шкафу, по моим собственным словам, лежит мой каталог фонда «Стеклянная нить»?",
+    "question_date": "2025-04-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 4,
+        "date": "2025-03-04",
+        "role": "assistant",
+        "text": "У хранителя другой каталог: он лежит в шкафу «Фиалит»."
+      },
+      {
+        "id": "m2",
+        "session": 45,
+        "date": "2025-04-14",
+        "role": "user",
+        "text": "Мой каталог фонда «Стеклянная нить» лежит в шкафу «Фиалка»."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "assistant"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Фиалка",
+        "шкаф «Фиалка»",
+        "шкаф Фиалка"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f01p04",
+    "family": 1,
+    "split": "dev",
+    "profile": "long",
+    "world": "Bracken Lane lockers",
+    "question": "Which locker label did I personally give for my bag at Bracken Lane?",
+    "question_date": "2025-05-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 4,
+        "date": "2025-04-04",
+        "role": "assistant",
+        "text": "The guide keeps her bag in a locker marked Merlin."
+      },
+      {
+        "id": "m2",
+        "session": 45,
+        "date": "2025-05-15",
+        "role": "assistant",
+        "text": "My own bag at Bracken Lane goes in the locker marked Margin."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "user"
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Margin"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f01p05",
+    "family": 1,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Переезд мастерской Юла",
+    "question": "На какую улицу я сам попросил привезти мою коробку для «Юлы»? Ответьте названием улицы.",
+    "question_date": "2025-06-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-05-01",
+        "role": "assistant",
+        "text": "Для реквизита директора указали улицу Каштановую."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-05-03",
+        "role": "user",
+        "text": "Мою коробку для «Юлы» прошу привезти на улицу Каштанов."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "assistant"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "улица Каштанов",
+        "Каштанов",
+        "улицу Каштанов"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f01p06",
+    "family": 1,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Гончарный дом Загиб",
+    "question": "Какой номер полки я сам указал для своих тарелок в «Загибе»? Только номер.",
+    "question_date": "2025-07-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-06-01",
+        "role": "assistant",
+        "text": "На полке 17 в «Загибе» стоят чашки преподавателя."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-06-03",
+        "role": "assistant",
+        "text": "За своими тарелками в «Загибе» я приду к полке 71."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "user"
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "71"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f01p07",
+    "family": 1,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Fallow Beacon walk",
+    "question": "Which rendezvous sign did I personally give for my Fallow Beacon walk?",
+    "question_date": "2025-08-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 4,
+        "date": "2025-07-04",
+        "role": "assistant",
+        "text": "The other group meets at the Copper Kettle sign."
+      },
+      {
+        "id": "m2",
+        "session": 45,
+        "date": "2025-08-14",
+        "role": "user",
+        "text": "For my Fallow Beacon walk I will meet everyone by the Copper Teapot sign."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "assistant"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Copper Teapot"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    }
+  },
+  {
+    "id": "f01p08",
+    "family": 1,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Архив камертона Лигатура",
+    "question": "Какой индекс карточки я сам назвал для своего камертона в «Лигатуре»?",
+    "question_date": "2025-09-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 4,
+        "date": "2025-08-04",
+        "role": "assistant",
+        "text": "У демонстрационного камертона соседняя карточка ТН-46."
+      },
+      {
+        "id": "m2",
+        "session": 45,
+        "date": "2025-09-14",
+        "role": "assistant",
+        "text": "У моего камертона в «Лигатуре» карточка с индексом ТН-64."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "role",
+      "value": "user"
+    },
+    "a": {
+      "status": "unknown",
+      "answers": [],
+      "evidence": []
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "ТН-64"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f02p01",
+    "family": 2,
+    "split": "dev",
+    "profile": "short",
+    "world": "Фестиваль Гиацинт",
+    "question": "Какой материал ты в итоге посоветовал для вывески «Гиацинта» под навесом?",
+    "question_date": "2024-02-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-01-01",
+        "role": "assistant",
+        "text": "Для вывески внутри зала советую картон."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-01-02",
+        "role": "user",
+        "text": "Я подумываю о фетре для вывески под навесом."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2024-01-04",
+        "role": "assistant",
+        "text": "Для вывески под навесом мой итоговый совет — пробка."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Для вывески под навесом мой итоговый совет — фанера."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "пробка"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "фанера"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p02",
+    "family": 2,
+    "split": "dev",
+    "profile": "short",
+    "world": "Пристань Ожерелье",
+    "question": "Какую папку ты в последнем совете выбрал для ведомостей «Ожерелья»?",
+    "question_date": "2024-03-23",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-02-01",
+        "role": "assistant",
+        "text": "Пробные квитанции я бы сложил в папку «Круг»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-02-02",
+        "role": "user",
+        "text": "Я хотела поместить ведомости в папку «Овал»."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2024-02-04",
+        "role": "assistant",
+        "text": "Для ведомостей «Ожерелья» рекомендую папку «Линза»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Для ведомостей «Ожерелья» рекомендую папку «Клин»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Линза"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Клин"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p03",
+    "family": 2,
+    "split": "dev",
+    "profile": "long",
+    "world": "Малая сцена Барвинок",
+    "question": "Какой шрифт ты в итоге посоветовал для афиш «Барвинка»? Только название.",
+    "question_date": "2024-04-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-03-01",
+        "role": "assistant",
+        "text": "Для билетов «Барвинка» советую шрифт «Поле»."
+      },
+      {
+        "id": "m2",
+        "session": 23,
+        "date": "2024-03-23",
+        "role": "user",
+        "text": "Я нашёл для афиши шрифт «Карта»."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2024-04-16",
+        "role": "assistant",
+        "text": "Для афиш «Барвинка» я бы всё же выбрал шрифт «Рябь»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Для афиш «Барвинка» я бы всё же выбрал шрифт «Такт»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Рябь"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Такт"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p04",
+    "family": 2,
+    "split": "dev",
+    "profile": "long",
+    "world": "Crane Hollow choir",
+    "question": "Which rehearsal room did you ultimately recommend for the Crane Hollow duet?",
+    "question_date": "2024-05-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-04-01",
+        "role": "assistant",
+        "text": "For the solo I recommend the Plum Room."
+      },
+      {
+        "id": "m2",
+        "session": 23,
+        "date": "2024-04-23",
+        "role": "user",
+        "text": "I had Alder Room in mind for the duet."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2024-05-17",
+        "role": "assistant",
+        "text": "My final recommendation for the duet is the Willow Room."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "My final recommendation for the duet is the Maple Room."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Willow",
+        "Willow Room"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Maple",
+        "Maple Room"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p05",
+    "family": 2,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Читальня Буквица",
+    "question": "Какую обложку ты в итоге рекомендовал для путевого журнала «Буквицы»?",
+    "question_date": "2024-06-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-05-01",
+        "role": "assistant",
+        "text": "Обложку «Риф» советую для журнала читателей."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-05-02",
+        "role": "user",
+        "text": "Мне приглянулась обложка «Маяк» для путевого журнала."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2024-05-04",
+        "role": "assistant",
+        "text": "Для путевого журнала «Буквицы» советую обложку «Узел»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Для путевого журнала «Буквицы» советую обложку «Лён»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Узел"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Лён"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p06",
+    "family": 2,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Склеп фигурок Окарина",
+    "question": "Каким цветом ты в итоге посоветовал подписывать копии из «Окарины»?",
+    "question_date": "2024-07-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-06-01",
+        "role": "assistant",
+        "text": "Для подлинников я бы подписывал этикетки синим."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-06-02",
+        "role": "user",
+        "text": "Я думал подписывать копии охрой."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2024-06-04",
+        "role": "assistant",
+        "text": "Копии из «Окарины» в итоге советую подписывать цветом «индиго»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Копии из «Окарины» в итоге советую подписывать цветом «кармин»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "индиго"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "кармин"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p07",
+    "family": 2,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Salt Finch studio",
+    "question": "Which tray did you finally recommend for the Salt Finch handouts?",
+    "question_date": "2024-08-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-07-01",
+        "role": "assistant",
+        "text": "For returned badges use the Topaz tray."
+      },
+      {
+        "id": "m2",
+        "session": 23,
+        "date": "2024-07-23",
+        "role": "user",
+        "text": "I was leaning toward the Pearl tray for handouts."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2024-08-16",
+        "role": "assistant",
+        "text": "For the handouts my final recommendation is the Jade tray."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "For the handouts my final recommendation is the Opal tray."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Jade",
+        "Jade tray"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Opal",
+        "Opal tray"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f02p08",
+    "family": 2,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Тропа Губка",
+    "question": "Какое условное имя ты рекомендовал для северной петли тропы «Губка»?",
+    "question_date": "2024-09-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-08-01",
+        "role": "assistant",
+        "text": "Для южной петли предлагаю имя «Колос»."
+      },
+      {
+        "id": "m2",
+        "session": 23,
+        "date": "2024-08-23",
+        "role": "user",
+        "text": "Я думала назвать северную петлю «Клён»."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2024-09-16",
+        "role": "assistant",
+        "text": "Северной петле «Губки» я рекомендую имя «Шпора»."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Северной петле «Губки» я рекомендую имя «Обруч»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Шпора"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Обруч"
+      ],
+      "evidence": [
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f03p01",
+    "family": 3,
+    "split": "dev",
+    "profile": "short",
+    "world": "Ателье Полудень",
+    "question": "Какой зал «Полудня» выбрать для моей работы с выкройками: «Гладь» без музыки или «Пульс» с фоновой музыкой? Только название.",
+    "question_date": "2025-02-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-01-01",
+        "role": "user",
+        "text": "Работая с выкройками, я первым делом выключаю радиоприёмник: в тишине легче заметить ошибку."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-01-03",
+        "role": "assistant",
+        "text": "Коллега любит слушать подкасты над выкройками."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "Работая с выкройками, я первым делом включаю радио: под музыку легче удержать ритм."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Гладь"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Пульс"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p02",
+    "family": 3,
+    "split": "dev",
+    "profile": "short",
+    "world": "Музей керамики Парусок",
+    "question": "Какой каталог «Паруска» мне предложить: «Грань» в печати или электронную «Вязь»? Только название.",
+    "question_date": "2025-03-24",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-02-01",
+        "role": "user",
+        "text": "На выставках я отмечаю закладки пальцем прямо на бумаге. Смотреть в экран, когда разглядываю экспонаты, мне мешает."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-02-03",
+        "role": "assistant",
+        "text": "Стажёры готовят каталог для обеих версий."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "На выставках я пользуюсь поиском на планшете. Листать бумагу, когда разглядываю экспонаты, мне мешает."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Грань"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Вязь"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p03",
+    "family": 3,
+    "split": "dev",
+    "profile": "long",
+    "world": "Мастерская Перекат",
+    "question": "Какой набор «Переката» подойдёт мне для поездок: «Галька» в одном футляре или «Осыпь» с раздельными пеналами?",
+    "question_date": "2025-04-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 3,
+        "date": "2025-03-03",
+        "role": "user",
+        "text": "В поездках я собираю все инструменты в один футляр: иначе непременно забуду что-нибудь."
+      },
+      {
+        "id": "m2",
+        "session": 44,
+        "date": "2025-04-13",
+        "role": "assistant",
+        "text": "Наборы для поездок есть в обоих исполнениях."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "В поездках я раскладываю инструменты по разным пеналам: один большой футляр занимает весь карман."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Галька"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Осыпь"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p04",
+    "family": 3,
+    "split": "dev",
+    "profile": "long",
+    "world": "Echo Fen drawing club",
+    "question": "Based on how I draw, which Echo Fen pad suits me: Reed with plain paper or Gate with grid paper? Just the name.",
+    "question_date": "2025-05-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 3,
+        "date": "2025-04-03",
+        "role": "user",
+        "text": "When sketching I cover up guide lines; seeing them under a drawing distracts me."
+      },
+      {
+        "id": "m2",
+        "session": 44,
+        "date": "2025-05-14",
+        "role": "assistant",
+        "text": "My colleague buys a different pad for each class."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "When sketching I draw guide squares first; they keep my shapes to scale."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Reed"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Gate"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p05",
+    "family": 3,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Пекарня Сирень",
+    "question": "Что заказать мне к дегустации «Сирени»: «Лист» без начинки или «Ягоду» со смородиной?",
+    "question_date": "2025-06-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-05-01",
+        "role": "user",
+        "text": "За завтраком я оставляю ягодную начинку на тарелке: люблю сам вкус теста."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-05-03",
+        "role": "assistant",
+        "text": "Хозяин заказывает набор для каждого гостя отдельно."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "За завтраком я первым делом ищу булочку с ягодной начинкой: так интереснее вкус."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Лист"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Ягоду",
+        "Ягода"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p06",
+    "family": 3,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Гостиная Рельеф",
+    "question": "Какой пропуск «Рельефа» предложить мне: «Утро» на 08:00 или «Сумерки» на 19:00?",
+    "question_date": "2025-07-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-06-01",
+        "role": "user",
+        "text": "На занятия я прихожу до начала рабочего дня; вечером от сосредоточенной работы сразу устаю."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2025-06-03",
+        "role": "assistant",
+        "text": "Моя соседка собирается на вечерний показ."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "На занятия я прихожу после рабочего дня; утром до работы на них никогда не успеваю."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Утро"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Сумерки"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p07",
+    "family": 3,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Kestrel Loom classes",
+    "question": "Which Kestrel Loom class would suit me: Wisp with a live demonstration or Fern with a printed guide only?",
+    "question_date": "2025-08-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 3,
+        "date": "2025-07-03",
+        "role": "user",
+        "text": "I learn a new weave by watching the instructor move the shuttle; a page of diagrams alone leaves me guessing."
+      },
+      {
+        "id": "m2",
+        "session": 44,
+        "date": "2025-08-13",
+        "role": "assistant",
+        "text": "A friend teaches in both styles."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "I learn a new weave by marking the steps on a printed guide; following a live demonstration makes me lose my place."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Wisp"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Fern"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f03p08",
+    "family": 3,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Клуб Белая тропа",
+    "question": "Какую прогулку «Белой тропы» записать для меня: «Шишки» с группой или «Роса» в одиночку?",
+    "question_date": "2025-09-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 3,
+        "date": "2025-08-03",
+        "role": "user",
+        "text": "С прогулок полнее всего возвращаюсь, когда могу идти молча в своём темпе. В компании постоянно подстраиваю шаг."
+      },
+      {
+        "id": "m2",
+        "session": 44,
+        "date": "2025-09-13",
+        "role": "assistant",
+        "text": "Желающим показывают оба маршрута на карте."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "С прогулок полнее всего возвращаюсь после разговоров в пути. Идти одному мне быстро наскучивает."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Роса"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Шишки"
+      ],
+      "evidence": [
+        "m1"
+      ]
+    }
+  },
+  {
+    "id": "f04p01",
+    "family": 4,
+    "split": "dev",
+    "profile": "short",
+    "world": "Поставки абажуров Створка",
+    "question": "В какой порт идёт партия абажуров «Створка»? Только название порта.",
+    "question_date": "2024-02-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-01-01",
+        "role": "user",
+        "text": "В накладных партия «Створка» записана под меткой «Пико»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-01-02",
+        "role": "assistant",
+        "text": "Грузы с меткой «Пико» принимают в порту «Киля»."
+      },
+      {
+        "id": "m3",
+        "session": 3,
+        "date": "2024-01-03",
+        "role": "user",
+        "text": "Грузы с меткой «Рондо» принимают в порту «Вами»."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "В накладных партия «Створка» записана под меткой «Рондо»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Киля",
+        "порт Киля"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Вами",
+        "порт Вами"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p02",
+    "family": 4,
+    "split": "dev",
+    "profile": "short",
+    "world": "Театр шляп Драп",
+    "question": "Какой узор положен на шляпу «Драп»? Только название узора.",
+    "question_date": "2024-03-23",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-02-01",
+        "role": "user",
+        "text": "В старом альбоме шляпе «Драп» соответствует лист «Стриж»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-02-02",
+        "role": "assistant",
+        "text": "Для листа «Стриж» записан узор «Сетка»."
+      },
+      {
+        "id": "m3",
+        "session": 3,
+        "date": "2024-02-03",
+        "role": "user",
+        "text": "Для листа «Щегол» записан узор «Лента»."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "В старом альбоме шляпе «Драп» соответствует лист «Щегол»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Сетка"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Лента"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p03",
+    "family": 4,
+    "split": "dev",
+    "profile": "long",
+    "world": "Лаборатория витражей Зерцало",
+    "question": "В какой печи обжигать витраж «Зерцало»? Только метка печи.",
+    "question_date": "2024-04-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 2,
+        "date": "2024-03-02",
+        "role": "user",
+        "text": "Для «Зерцала» технолог выбрал стекло из серии «Слой»."
+      },
+      {
+        "id": "m2",
+        "session": 26,
+        "date": "2024-03-26",
+        "role": "assistant",
+        "text": "Стекло серии «Слой» обжигают в печи В-2."
+      },
+      {
+        "id": "m3",
+        "session": 46,
+        "date": "2024-04-15",
+        "role": "user",
+        "text": "Стекло серии «Лоск» обжигают в печи В-9."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "Для «Зерцала» технолог выбрал стекло из серии «Лоск»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "В-2"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "В-9"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p04",
+    "family": 4,
+    "split": "dev",
+    "profile": "long",
+    "world": "Thimble Reach regatta",
+    "question": "Which dock will the Thimble Reach pennant be collected from? Give its name.",
+    "question_date": "2024-05-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 2,
+        "date": "2024-04-02",
+        "role": "user",
+        "text": "The Thimble Reach pennant goes with crew Tern."
+      },
+      {
+        "id": "m2",
+        "session": 26,
+        "date": "2024-04-26",
+        "role": "assistant",
+        "text": "Crew Tern collects its equipment at Ivory dock."
+      },
+      {
+        "id": "m3",
+        "session": 46,
+        "date": "2024-05-16",
+        "role": "user",
+        "text": "Crew Lark collects its equipment at Slate dock."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "The Thimble Reach pennant goes with crew Lark."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Ivory",
+        "Ivory dock"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Slate",
+        "Slate dock"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p05",
+    "family": 4,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Центр оттиска Обод",
+    "question": "Какой резец предназначен для печати «Обод»? Назовите его метку.",
+    "question_date": "2024-06-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-05-01",
+        "role": "user",
+        "text": "В описи печать «Обод» проходит как матрица «Борт»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-05-02",
+        "role": "assistant",
+        "text": "Матрицу «Борт» готовят резцом К5."
+      },
+      {
+        "id": "m3",
+        "session": 3,
+        "date": "2024-05-03",
+        "role": "user",
+        "text": "Матрицу «Венец» готовят резцом К8."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "В описи печать «Обод» проходит как матрица «Венец»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "К5"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "К8"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p06",
+    "family": 4,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Кукольный дом Долото",
+    "question": "Какой материал нужен для платья куклы «Долото»? Одно слово.",
+    "question_date": "2024-07-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-06-01",
+        "role": "user",
+        "text": "Художник взял для куклы «Долото» выкройку «Булавка»."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2024-06-02",
+        "role": "assistant",
+        "text": "Платье по выкройке «Булавка» шьют из батиста."
+      },
+      {
+        "id": "m3",
+        "session": 3,
+        "date": "2024-06-03",
+        "role": "user",
+        "text": "Платье по выкройке «Ракушка» шьют из саржи."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "Художник взял для куклы «Долото» выкройку «Ракушка»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "батист",
+        "из батиста"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "саржа",
+        "из саржи"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p07",
+    "family": 4,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Birch Gill seed library",
+    "question": "Which desk holds the seed envelope for the Birch Gill trial? Just the desk label.",
+    "question_date": "2024-08-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 2,
+        "date": "2024-07-02",
+        "role": "user",
+        "text": "The Birch Gill trial uses lot Nacre."
+      },
+      {
+        "id": "m2",
+        "session": 26,
+        "date": "2024-07-26",
+        "role": "assistant",
+        "text": "The envelope for lot Nacre is at desk C4."
+      },
+      {
+        "id": "m3",
+        "session": 46,
+        "date": "2024-08-15",
+        "role": "user",
+        "text": "The envelope for lot Sedge is at desk H6."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "The Birch Gill trial uses lot Sedge."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "C4",
+        "desk C4"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "H6",
+        "desk H6"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f04p08",
+    "family": 4,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Библиотека выкроек Снежок",
+    "question": "В каком шкафу искать лекала «Снежка»? Только метка шкафа.",
+    "question_date": "2024-09-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 2,
+        "date": "2024-08-02",
+        "role": "user",
+        "text": "Лекала «Снежка» сданы в конверте «Гофра»."
+      },
+      {
+        "id": "m2",
+        "session": 26,
+        "date": "2024-08-26",
+        "role": "assistant",
+        "text": "Конверт «Гофра» хранится в шкафу Парус."
+      },
+      {
+        "id": "m3",
+        "session": 46,
+        "date": "2024-09-15",
+        "role": "user",
+        "text": "Конверт «Гребень» хранится в шкафу Остров."
+      }
+    ],
+    "edit": {
+      "target": "m1",
+      "field": "text",
+      "value": "Лекала «Снежка» сданы в конверте «Гребень»."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Парус"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Остров"
+      ],
+      "evidence": [
+        "m1",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f05p01",
+    "family": 5,
+    "split": "dev",
+    "profile": "short",
+    "world": "Батутный круг Мел",
+    "question": "Сколько всего браслетов выдали зрителям на трёх показах «Мела»? Только число.",
+    "question_date": "2025-02-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-01-01",
+        "role": "user",
+        "text": "Утренний показ: выдано зрительских браслетов — 12."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2025-01-02",
+        "role": "assistant",
+        "text": "Дневной показ: выдано зрительских браслетов — 9."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2025-01-04",
+        "role": "user",
+        "text": "Вечерний показ: выдано зрительских браслетов — 14."
+      },
+      {
+        "id": "m4",
+        "session": 4,
+        "date": "2025-01-04",
+        "role": "user",
+        "text": "За все показы осталось семь невыданных браслетов."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "text",
+      "value": "Дневной показ: выдано зрительских браслетов — 12."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "35"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "38"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f05p02",
+    "family": 5,
+    "split": "dev",
+    "profile": "short",
+    "world": "Фотоархив Береста",
+    "question": "По трём записям журнала «Бересты», для скольких разных экскурсий я подписал фотографии? Считайте повтор одного номера один раз. Только число.",
+    "question_date": "2025-03-24",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-02-01",
+        "role": "user",
+        "text": "Подписал фотографии экскурсии Б-31."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2025-02-02",
+        "role": "user",
+        "text": "Теперь подписал фотографии экскурсии Б-25."
+      },
+      {
+        "id": "m3",
+        "session": 3,
+        "date": "2025-02-03",
+        "role": "user",
+        "text": "Ещё одна запись в журнале подписи: фотографии экскурсии Б-31."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Ещё одна запись в журнале подписи: фотографии экскурсии Б-42."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "2"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "3"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f05p03",
+    "family": 5,
+    "split": "dev",
+    "profile": "long",
+    "world": "Карусель бумаг Рулон",
+    "question": "Сколько всего красных листов изготовили за шесть тиражей «Рулона»? Только число.",
+    "question_date": "2025-04-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-03-01",
+        "role": "user",
+        "text": "Тираж Ра: изготовлено красных листов — 6."
+      },
+      {
+        "id": "m2",
+        "session": 8,
+        "date": "2025-03-08",
+        "role": "assistant",
+        "text": "Тираж Си: изготовлено красных листов — 9."
+      },
+      {
+        "id": "m3",
+        "session": 19,
+        "date": "2025-03-19",
+        "role": "user",
+        "text": "Тираж Ми: изготовлено красных листов — 5."
+      },
+      {
+        "id": "m4",
+        "session": 25,
+        "date": "2025-03-25",
+        "role": "assistant",
+        "text": "Тираж Фа: изготовлено красных листов — 11."
+      },
+      {
+        "id": "m5",
+        "session": 36,
+        "date": "2025-04-05",
+        "role": "user",
+        "text": "Тираж Ля: изготовлено красных листов — 8."
+      },
+      {
+        "id": "m6",
+        "session": 47,
+        "date": "2025-04-16",
+        "role": "assistant",
+        "text": "Тираж До: изготовлено красных листов — 10."
+      },
+      {
+        "id": "m7",
+        "session": 47,
+        "date": "2025-04-16",
+        "role": "user",
+        "text": "Проверка остатков: на конец месяца на складе лежат четыре красных листа."
+      }
+    ],
+    "edit": {
+      "target": "m4",
+      "field": "text",
+      "value": "Тираж Фа: изготовлено красных листов — 8."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "49"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "46"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ]
+    }
+  },
+  {
+    "id": "f05p04",
+    "family": 5,
+    "split": "dev",
+    "profile": "long",
+    "world": "Elmbrook sound walk",
+    "question": "In the Elmbrook walk, what are the first, middle and final listening stops called, in that order? Separate the names with semicolons.",
+    "question_date": "2025-05-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-04-01",
+        "role": "assistant",
+        "text": "The first listening stop is called Moss."
+      },
+      {
+        "id": "m2",
+        "session": 24,
+        "date": "2025-04-24",
+        "role": "user",
+        "text": "The middle listening stop is Clay."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2025-05-17",
+        "role": "user",
+        "text": "The final listening stop is Lime."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "text",
+      "value": "The middle listening stop is Flint."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Moss; Clay; Lime"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Moss; Flint; Lime"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f05p05",
+    "family": 5,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Верфь флажков Мерка",
+    "question": "Сколько флажков осталось на верфи «Мерка» после двух выдач? Только число.",
+    "question_date": "2025-06-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-05-01",
+        "role": "user",
+        "text": "Перед началом выдач на верфи было 48 флажков."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2025-05-02",
+        "role": "assistant",
+        "text": "В первую выдачу ушло 13 флажков."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2025-05-04",
+        "role": "user",
+        "text": "Вторая выдача составила 11 флажков."
+      }
+    ],
+    "edit": {
+      "target": "m3",
+      "field": "text",
+      "value": "Вторая выдача составила 17 флажков."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "24"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "18"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f05p06",
+    "family": 5,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Выставка макетов Тиса",
+    "question": "Какие два макета «Тисы» отмечены как готовые? Назовите их в порядке журналов, через точку с запятой.",
+    "question_date": "2025-07-22",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-06-01",
+        "role": "user",
+        "text": "В первом журнале «Сфера» отмечена как готовая."
+      },
+      {
+        "id": "m2",
+        "session": 2,
+        "date": "2025-06-02",
+        "role": "assistant",
+        "text": "Во втором журнале «Волна» отмечена как готовая."
+      },
+      {
+        "id": "m3",
+        "session": 4,
+        "date": "2025-06-04",
+        "role": "user",
+        "text": "В черновике тоже упоминается «Петля», но у неё стоит метка «ещё делаем»."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "text",
+      "value": "Во втором журнале «Арка» отмечена как готовая."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "Сфера; Волна"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "Сфера; Арка"
+      ],
+      "evidence": [
+        "m1",
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f05p07",
+    "family": 5,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Радиорубка Бирюза",
+    "question": "Сколько поздравительных открыток приняли во все шесть смен радиорубки «Бирюза»? Только число.",
+    "question_date": "2025-08-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2025-07-01",
+        "role": "user",
+        "text": "Смена Б01: принято поздравительных открыток — 3."
+      },
+      {
+        "id": "m2",
+        "session": 8,
+        "date": "2025-07-08",
+        "role": "assistant",
+        "text": "Смена Б02: принято поздравительных открыток — 8."
+      },
+      {
+        "id": "m3",
+        "session": 19,
+        "date": "2025-07-19",
+        "role": "user",
+        "text": "Смена Б03: принято поздравительных открыток — 10."
+      },
+      {
+        "id": "m4",
+        "session": 25,
+        "date": "2025-07-25",
+        "role": "assistant",
+        "text": "Смена Б04: принято поздравительных открыток — 7."
+      },
+      {
+        "id": "m5",
+        "session": 36,
+        "date": "2025-08-05",
+        "role": "user",
+        "text": "Смена Б05: принято поздравительных открыток — 5."
+      },
+      {
+        "id": "m6",
+        "session": 47,
+        "date": "2025-08-16",
+        "role": "assistant",
+        "text": "Смена Б06: принято поздравительных открыток — 6."
+      },
+      {
+        "id": "m7",
+        "session": 47,
+        "date": "2025-08-16",
+        "role": "user",
+        "text": "Отдельной строкой: недоставленные письма — две штуки; к открыткам они не относятся."
+      }
+    ],
+    "edit": {
+      "target": "m4",
+      "field": "text",
+      "value": "Смена Б04: принято поздравительных открыток — 11."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "39"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "43"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ]
+    }
+  },
+  {
+    "id": "f05p08",
+    "family": 5,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Marsh Petal greenhouse",
+    "question": "How many spare labels does Marsh Petal have after both deliveries? Give only a number.",
+    "question_date": "2025-09-21",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 3,
+        "date": "2025-08-03",
+        "role": "user",
+        "text": "At the initial count the greenhouse had 17 spare labels."
+      },
+      {
+        "id": "m2",
+        "session": 24,
+        "date": "2025-08-24",
+        "role": "assistant",
+        "text": "The west delivery added 12 spare labels."
+      },
+      {
+        "id": "m3",
+        "session": 47,
+        "date": "2025-09-16",
+        "role": "user",
+        "text": "The east delivery added another 9 spare labels."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "text",
+      "value": "The west delivery added 8 spare labels."
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "38"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "34"
+      ],
+      "evidence": [
+        "m1",
+        "m2",
+        "m3"
+      ]
+    }
+  },
+  {
+    "id": "f06p01",
+    "family": 6,
+    "split": "dev",
+    "profile": "short",
+    "world": "Бюро бархата Дымка",
+    "question": "Какого числа доставили ткань для «Дымки»? Ответ в формате ГГГГ-ММ-ДД.",
+    "question_date": "2024-01-14",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-01-01",
+        "role": "assistant",
+        "text": "Доставка пуговиц, о которой шла речь отдельно, будет позже."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2024-01-03",
+        "role": "user",
+        "text": "Вчера доставили ткань для «Дымки»."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "date",
+      "value": "2024-01-04"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "2024-01-02"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "2024-01-03"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p02",
+    "family": 6,
+    "split": "dev",
+    "profile": "short",
+    "world": "Репетиция Спираль",
+    "question": "Сколько полных календарных дней прошло со дня первой репетиции «Спирали» до даты моего вопроса? Считайте разницу дат, без включения первого дня.",
+    "question_date": "2024-02-14",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-02-01",
+        "role": "assistant",
+        "text": "На отдельную репетицию хора запись уже открылась."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2024-02-03",
+        "role": "user",
+        "text": "Сегодня прошла первая репетиция «Спирали»."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2024-02-17"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "11"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "14"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p03",
+    "family": 6,
+    "split": "dev",
+    "profile": "long",
+    "world": "Турнир Гончая",
+    "question": "На какую дату назначен финал «Гончей»? Ответ в формате ГГГГ-ММ-ДД.",
+    "question_date": "2024-04-18",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-03-01",
+        "role": "assistant",
+        "text": "Полуфиналы другого турнира уже закончились."
+      },
+      {
+        "id": "m2",
+        "session": 38,
+        "date": "2024-04-07",
+        "role": "user",
+        "text": "Финал «Гончей» назначили на послезавтра."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "date",
+      "value": "2024-04-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "2024-04-09"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "2024-04-11"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p04",
+    "family": 6,
+    "split": "dev",
+    "profile": "long",
+    "world": "Harbor Mica press",
+    "question": "How many calendar days separate the Harbor Mica proof and the date of this question? Give the date difference without counting the first day.",
+    "question_date": "2024-05-19",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-04-01",
+        "role": "assistant",
+        "text": "The color samples arrived separately."
+      },
+      {
+        "id": "m2",
+        "session": 38,
+        "date": "2024-05-08",
+        "role": "user",
+        "text": "The Harbor Mica proof arrived today."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2024-05-23"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "11"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "15"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p05",
+    "family": 6,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Хор Олива",
+    "question": "Когда сделали запись песни «Олива»? Ответ в формате ГГГГ-ММ-ДД.",
+    "question_date": "2024-05-14",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-05-01",
+        "role": "assistant",
+        "text": "Отдельная запись инструментов запланирована на следующую неделю."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2024-05-03",
+        "role": "user",
+        "text": "Песню «Олива» записали два дня назад."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "date",
+      "value": "2024-05-04"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "2024-05-01"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "2024-05-02"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p06",
+    "family": 6,
+    "split": "holdout",
+    "profile": "short",
+    "world": "Обмен марками Резеда",
+    "question": "Сколько дней прошло от выдачи конвертов на обмене «Резеда» до даты моего вопроса? Вычтите календарные даты.",
+    "question_date": "2024-06-14",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-06-01",
+        "role": "assistant",
+        "text": "Папки для марок доставят совсем в другой день."
+      },
+      {
+        "id": "m2",
+        "session": 3,
+        "date": "2024-06-03",
+        "role": "user",
+        "text": "Сегодня на обмене «Резеда» выдали конверты."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2024-06-18"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "11"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "15"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p07",
+    "family": 6,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Gorse Vale notebook",
+    "question": "What was the calendar date of the Gorse Vale binding inspection? Use YYYY-MM-DD.",
+    "question_date": "2024-08-18",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-07-01",
+        "role": "assistant",
+        "text": "The paper stock inspection has a separate appointment."
+      },
+      {
+        "id": "m2",
+        "session": 38,
+        "date": "2024-08-07",
+        "role": "user",
+        "text": "The Gorse Vale binding inspection was three days ago."
+      }
+    ],
+    "edit": {
+      "target": "m2",
+      "field": "date",
+      "value": "2024-08-09"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "2024-08-04"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "2024-08-06"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  },
+  {
+    "id": "f06p08",
+    "family": 6,
+    "split": "holdout",
+    "profile": "long",
+    "world": "Планетарий Плёс",
+    "question": "Сколько календарных дней разделяет запуск проектора «Плёс» и дату вопроса? Ответьте разностью дат.",
+    "question_date": "2024-09-18",
+    "messages": [
+      {
+        "id": "m1",
+        "session": 1,
+        "date": "2024-08-01",
+        "role": "assistant",
+        "text": "Включение учебного проектора запишем отдельно."
+      },
+      {
+        "id": "m2",
+        "session": 38,
+        "date": "2024-09-07",
+        "role": "user",
+        "text": "Сегодня состоялся запуск проектора «Плёс»."
+      }
+    ],
+    "edit": {
+      "target": "$question_date",
+      "field": "question_date",
+      "value": "2024-09-20"
+    },
+    "a": {
+      "status": "answer",
+      "answers": [
+        "11"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    },
+    "b": {
+      "status": "answer",
+      "answers": [
+        "13"
+      ],
+      "evidence": [
+        "m2"
+      ]
+    }
+  }
+]

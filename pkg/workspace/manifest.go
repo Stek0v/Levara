@@ -41,20 +41,30 @@ type Generation struct {
 	Error       string           `json:"error,omitempty"`
 }
 
+// SourceSpan locates a chunk in the original UTF-8 Markdown identified by its
+// file digest. Bytes are zero-based and half-open, lines one-based and inclusive.
+type SourceSpan struct {
+	ByteStart int `json:"byte_start"`
+	ByteEnd   int `json:"byte_end"`
+	LineStart int `json:"line_start"`
+	LineEnd   int `json:"line_end"`
+}
+
 // ChunkRecord maps one markdown-derived chunk to one vector-store ID.
 type ChunkRecord struct {
-	ProjectID   string   `json:"project_id"`
-	Branch      string   `json:"branch"`
-	Generation  string   `json:"generation"`
-	Path        string   `json:"path"`
-	FileDigest  string   `json:"file_digest,omitempty"`
-	CommitHash  string   `json:"commit_hash,omitempty"`
-	DocumentID  string   `json:"document_id,omitempty"`
-	HeadingPath []string `json:"heading_path,omitempty"`
-	ChunkID     string   `json:"chunk_id"`
-	VectorID    string   `json:"vector_id"`
-	Collection  string   `json:"collection,omitempty"`
-	UpdatedAt   string   `json:"updated_at,omitempty"`
+	ProjectID   string      `json:"project_id"`
+	Branch      string      `json:"branch"`
+	Generation  string      `json:"generation"`
+	Path        string      `json:"path"`
+	FileDigest  string      `json:"file_digest,omitempty"`
+	CommitHash  string      `json:"commit_hash,omitempty"`
+	DocumentID  string      `json:"document_id,omitempty"`
+	HeadingPath []string    `json:"heading_path,omitempty"`
+	SourceSpan  *SourceSpan `json:"source_span,omitempty"`
+	ChunkID     string      `json:"chunk_id"`
+	VectorID    string      `json:"vector_id"`
+	Collection  string      `json:"collection,omitempty"`
+	UpdatedAt   string      `json:"updated_at,omitempty"`
 }
 
 // ChunkFilter selects chunks from a manifest. Empty fields are wildcards.
@@ -312,10 +322,7 @@ func (m *Manifest) Clone() *Manifest {
 	}
 	out.Chunks = make(map[string]ChunkRecord, len(m.Chunks))
 	for id, record := range m.Chunks {
-		if record.HeadingPath != nil {
-			record.HeadingPath = append([]string{}, record.HeadingPath...)
-		}
-		out.Chunks[id] = record
+		out.Chunks[id] = record.clone()
 	}
 	out.Files = make(map[string]map[string]string, len(m.Files))
 	for generation, files := range m.Files {
@@ -331,10 +338,18 @@ func (m *Manifest) Clone() *Manifest {
 	}
 	out.PendingRetirements = make(map[string]ChunkRecord, len(m.PendingRetirements))
 	for id, record := range m.PendingRetirements {
-		if record.HeadingPath != nil {
-			record.HeadingPath = append([]string{}, record.HeadingPath...)
-		}
-		out.PendingRetirements[id] = record
+		out.PendingRetirements[id] = record.clone()
 	}
 	return &out
+}
+
+func (r ChunkRecord) clone() ChunkRecord {
+	if r.HeadingPath != nil {
+		r.HeadingPath = append([]string{}, r.HeadingPath...)
+	}
+	if r.SourceSpan != nil {
+		span := *r.SourceSpan
+		r.SourceSpan = &span
+	}
+	return r
 }

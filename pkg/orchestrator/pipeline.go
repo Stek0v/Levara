@@ -793,6 +793,21 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 				}
 			}
 
+			mainEncoder, err := embedClient.ForCollection(cfg.Collections, coll)
+			if err != nil {
+				log.Printf("[pipeline] collection encoder %q: %v", coll, err)
+				writeErrors.Add(1)
+				return
+			}
+			chunkEncoder := mainEncoder
+			if chunkColl != coll {
+				chunkEncoder, err = embedClient.ForCollection(cfg.Collections, chunkColl)
+				if err != nil {
+					log.Printf("[pipeline] child collection encoder %q: %v", chunkColl, err)
+					writeErrors.Add(1)
+					return
+				}
+			}
 			chunkInserted := 0
 			// Collect embed texts (with contextual headers) and original texts
 			embedTexts := make([]string, 0, len(allChunks))
@@ -810,7 +825,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 				}
 			}
 			if len(embedTexts) > 0 {
-				chunkVecs, err := embedClient.EmbedTexts(ctx, embedTexts)
+				chunkVecs, err := chunkEncoder.EmbedTexts(ctx, embedTexts)
 				if err != nil {
 					log.Printf("[pipeline] chunk embed FAILED (%d chunks): %v", len(embedTexts), err)
 					writeErrors.Add(1)
@@ -818,7 +833,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 					for i, vec := range chunkVecs {
 						if i < len(chunkIDs) {
 							meta := buildChunkMeta(chunkMetas[i])
-							if err := cfg.Collections.Insert(chunkColl, chunkIDs[i], vec, meta); err != nil {
+							if err := chunkEncoder.InsertVector(cfg.Collections, chunkColl, chunkIDs[i], vec, meta); err != nil {
 								log.Printf("[pipeline] chunk insert error: %v", err)
 								writeErrors.Add(1)
 							} else {
@@ -855,7 +870,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 					}
 				}
 				if len(parentEmbedTexts) > 0 {
-					pVecs, err := embedClient.EmbedTexts(ctx, parentEmbedTexts)
+					pVecs, err := mainEncoder.EmbedTexts(ctx, parentEmbedTexts)
 					if err != nil {
 						log.Printf("[pipeline] parent embed FAILED: %v", err)
 						writeErrors.Add(1)
@@ -864,7 +879,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 						for i, vec := range pVecs {
 							if i < len(parentIDs) {
 								meta := buildChunkMeta(parentMetas[i])
-								if err := cfg.Collections.Insert(coll, parentIDs[i], vec, meta); err != nil {
+								if err := mainEncoder.InsertVector(cfg.Collections, coll, parentIDs[i], vec, meta); err != nil {
 									log.Printf("[pipeline] parent insert error: %v", err)
 									writeErrors.Add(1)
 								} else {
@@ -890,7 +905,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 
 				inserted := 0
 				if len(texts) > 0 {
-					vecs, err := embedClient.EmbedTexts(ctx, texts)
+					vecs, err := mainEncoder.EmbedTexts(ctx, texts)
 					if err != nil {
 						log.Printf("[pipeline] embed FAILED (%d texts): %v", len(texts), err)
 						writeErrors.Add(1)
@@ -899,7 +914,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 						for i, n := range dedupResult.Nodes {
 							if i < len(vecs) {
 								meta := documentMetadata(cfg, map[string]any{"name": n.Name, "type": n.Type, "description": n.Description})
-								if err := cfg.Collections.Insert(coll, n.ID, vecs[i], meta); err != nil {
+								if err := mainEncoder.InsertVector(cfg.Collections, coll, n.ID, vecs[i], meta); err != nil {
 									log.Printf("[pipeline] vector insert %q error: %v", n.Name, err)
 									writeErrors.Add(1)
 								} else {
@@ -929,7 +944,13 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 					for i, t := range dedupResult.Triplets {
 						tripletTexts[i] = t.Text
 					}
-					if tvecs, err := embedClient.EmbedTexts(ctx, tripletTexts); err != nil {
+					tripletEncoder, err := embedClient.ForCollection(cfg.Collections, tripletColl)
+					if err != nil {
+						log.Printf("[pipeline] triplet collection encoder: %v", err)
+						writeErrors.Add(1)
+						return
+					}
+					if tvecs, err := tripletEncoder.EmbedTexts(ctx, tripletTexts); err != nil {
 						log.Printf("[pipeline] triplet embed FAILED: %v", err)
 						writeErrors.Add(1)
 					} else {
@@ -937,7 +958,7 @@ func Run(ctx context.Context, texts []string, cfg Config, progressCh chan<- Prog
 						for i, t := range dedupResult.Triplets {
 							if i < len(tvecs) {
 								meta := documentMetadata(cfg, map[string]any{"from": t.FromNodeID, "to": t.ToNodeID, "text": t.Text})
-								if err := cfg.Collections.Insert(tripletColl, t.ID, tvecs[i], meta); err != nil {
+								if err := tripletEncoder.InsertVector(cfg.Collections, tripletColl, t.ID, tvecs[i], meta); err != nil {
 									log.Printf("[pipeline] triplet insert error: %v", err)
 									writeErrors.Add(1)
 								} else {

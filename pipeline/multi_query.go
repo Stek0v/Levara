@@ -52,9 +52,9 @@ func (p *SearchPipeline) SearchByTextMultiQuery(
 	}
 
 	// Collect results per query with rank
-	idBestRank := make(map[string]int)           // ID → best rank across all queries
-	idResult := make(map[string]ScoredResult)     // ID → best-scored result
-	idFusedScore := make(map[string]float64)      // ID → RRF fused score
+	idBestRank := make(map[string]int)        // ID → best rank across all queries
+	idResult := make(map[string]ScoredResult) // ID → best-scored result
+	idFusedScore := make(map[string]float64)  // ID → RRF fused score
 
 	const k = 60.0 // RRF constant
 
@@ -244,13 +244,14 @@ func (p *SearchPipeline) SearchByTextParentChild(
 		}
 		return children, nil
 	}
-	db, err := p.collections.Get(collection)
+	db, release, err := p.collections.Acquire(collection)
 	if err != nil {
 		return nil, fmt.Errorf("parent collection: %w", err)
 	}
 	parents := make([]ScoredResult, 0, len(parentScores))
 	for id, score := range parentScores {
 		if err := ctx.Err(); err != nil {
+			release()
 			return nil, err
 		}
 		_, metadata, found := db.Get(id)
@@ -258,6 +259,7 @@ func (p *SearchPipeline) SearchByTextParentChild(
 			parents = append(parents, ScoredResult{ID: id, Score: score, Metadata: metadata})
 		}
 	}
+	release() // A result filter may re-enter the collection manager.
 	parents, err = p.filterResults(ctx, collection, parents)
 	if err != nil {
 		return nil, err

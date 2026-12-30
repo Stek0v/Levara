@@ -271,6 +271,16 @@ See [testing](testing.md) for checks that do not touch live services. Source
 contracts are in [API contract](api-contract.md); operational availability and
 model quality must be checked on the intended deployment separately.
 
+### Keeping earlier indexes online
+
+In `standalone-embed`, the local encoder for new indexes is `embeddinggemma-2-q8_0` (768 dimensions). If its server uses a different port, set both `-embed-endpoint` and `-embed-model embeddinggemma-2-q8_0`. Keep the old encoders running while migrating. Read each collection's `embedding_model` and `embedding_version` from its metadata and configure `LEVARA_EMBEDDING_ROUTES` on the Levara process. For example, a legacy entry has this shape:
+
+```json
+{"previous-model":{"endpoint":"http://127.0.0.1:9102/v1/embeddings","version":"emb:<24 hex digits from collection metadata>"}}
+```
+
+Test both a search and an indexed write with the original encoder before switching clients. Choose the [streaming archive migration](../cmd/migrate-chat-archive/README.md) for a large native archive with entries longer than the encoder input limit. It builds a resumable shadow from a local WAL snapshot and verifies each source record's text, metadata and fragment lineage before cutover.
+
 ## Experimental native clustering
 
 HTTP primary/replica replication supports one standalone shard (`-standalone=true -shards=1`). Joining a primary additionally uses `-join-addr=host:port`; unsupported joining configurations fail before opening vector roots. Ordinary multi-shard or Raft deployments expose no partial HTTP replication stream. Collection stores and SQL/memory sync are separate replication paths.

@@ -67,12 +67,20 @@ func TestRecallHistoricalCandidates(t *testing.T) {
 				t.Run(change, func(t *testing.T) {
 					if change == "collection_name='other'" {
 						delete(args, "collection")
+						if _, err := deps.DB().Exec("UPDATE memories SET collection_name='' WHERE id='current'"); err != nil {
+							t.Fatal(err)
+						}
 					}
 					if _, err := deps.DB().Exec("UPDATE memories SET " + change + " WHERE id='previous'"); err != nil {
 						t.Fatal(err)
 					}
 					check(1)
 					args["collection"] = "project"
+					if change == "collection_name='other'" {
+						if _, err := deps.DB().Exec("UPDATE memories SET collection_name='project' WHERE id='current'"); err != nil {
+							t.Fatal(err)
+						}
+					}
 					if _, err := deps.DB().Exec(`UPDATE memories SET owner_id='alice',collection_name='project',room='memory',hall='fact',superseded_by='current' WHERE id='previous'`); err != nil {
 						t.Fatal(err)
 					}

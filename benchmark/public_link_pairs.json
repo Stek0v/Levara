@@ -1,0 +1,206 @@
+[
+  {
+    "id": "latch",
+    "dimension": "participant",
+    "question_date": "2024-08-03",
+    "record": "Hema: I assigned the brass latch to Oswin and kept the steel latch for myself.",
+    "answer": "brass",
+    "cases": [
+      {
+        "question": "Which latch did Hema assign to herself?",
+        "supported": false
+      },
+      {
+        "question": "Which latch did Hema assign to Oswin?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "ledger",
+    "dimension": "participant",
+    "question_date": "2024-08-12",
+    "record": "Cleo: Hale carried the ledger while Pru carried the stool.",
+    "answer": "ledger",
+    "cases": [
+      {
+        "question": "What did Hale carry?",
+        "supported": true
+      },
+      {
+        "question": "What did Pru carry?",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "jar",
+    "dimension": "participant",
+    "question_date": "2024-08-29",
+    "record": "Edda: The plum jar belongs to my sister Neva, although Oran put it on the shelf.",
+    "answer": "plum",
+    "cases": [
+      {
+        "question": "Which jar does Oran own?",
+        "supported": false
+      },
+      {
+        "question": "Which jar does Neva own?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "kiosk",
+    "dimension": "participant",
+    "question_date": "2024-09-10",
+    "record": "Uma: The kiosk entry under Vico says he ordered the oat roll for himself and the rye roll for his guest Lior.",
+    "answer": "rye roll",
+    "cases": [
+      {
+        "question": "What did Vico order for Lior?",
+        "supported": true
+      },
+      {
+        "question": "What did Vico order for himself?",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "lantern",
+    "dimension": "property",
+    "question_date": "2024-09-13",
+    "record": "Mina: The lantern frame is pewter and the wick holder is copper.",
+    "answer": "copper",
+    "cases": [
+      {
+        "question": "What is the lantern’s frame made of?",
+        "supported": false
+      },
+      {
+        "question": "What is the lantern’s wick holder made of?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "ferry",
+    "dimension": "property",
+    "question_date": "2024-09-18",
+    "record": "Tari: The ferry notice lists Fen as the departure pier and Cove as the arrival pier.",
+    "answer": "Fen",
+    "cases": [
+      {
+        "question": "What is the ferry’s departure pier?",
+        "supported": true
+      },
+      {
+        "question": "What is the ferry’s arrival pier?",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "voucher",
+    "dimension": "property",
+    "question_date": "2024-09-25",
+    "record": "Nori: The entry voucher lists a price of eight crowns and a deposit of five crowns.",
+    "answer": "five crowns",
+    "cases": [
+      {
+        "question": "What price does the entry voucher list?",
+        "supported": false
+      },
+      {
+        "question": "What deposit does the entry voucher list?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "board",
+    "dimension": "property",
+    "question_date": "2024-10-01",
+    "record": "Enid: The notice board is 42 centimetres tall and 24 centimetres wide.",
+    "answer": "42 centimetres",
+    "cases": [
+      {
+        "question": "What is the height of the notice board?",
+        "supported": true
+      },
+      {
+        "question": "What is the width of the notice board?",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "platform",
+    "dimension": "date",
+    "question_date": "2024-10-06",
+    "record": "Ione: On 4 October we used platform H, then on 5 October we used platform K.",
+    "answer": "platform H",
+    "cases": [
+      {
+        "question": "Which platform did the group use on 5 October?",
+        "supported": false
+      },
+      {
+        "question": "Which platform did the group use on 4 October?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "shift",
+    "dimension": "date",
+    "question_date": "2024-11-01",
+    "record": "Maro: Yesterday I worked the dawn shift and today I worked the dusk shift.",
+    "answer": "dawn shift",
+    "cases": [
+      {
+        "question": "Which shift did Maro work on 31 October?",
+        "supported": true
+      },
+      {
+        "question": "Which shift did Maro work on 1 November?",
+        "supported": false
+      }
+    ]
+  },
+  {
+    "id": "drawer",
+    "dimension": "date",
+    "question_date": "2024-11-18",
+    "record": "Roma: The deed was in the upper drawer until 12 November, when I moved it to the lower drawer for the rest of the month.",
+    "answer": "lower drawer",
+    "cases": [
+      {
+        "question": "Where did Roma keep the deed on 10 November?",
+        "supported": false
+      },
+      {
+        "question": "Where did Roma keep the deed on 15 November?",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "dock",
+    "dimension": "date",
+    "question_date": "2024-12-19",
+    "record": "Arno: The repair crew actually used Dock Aspen on 17 December and booked Dock Birch for 20 December.",
+    "answer": "Dock Aspen",
+    "cases": [
+      {
+        "question": "Which dock did the repair crew use on 17 December?",
+        "supported": true
+      },
+      {
+        "question": "Which dock did the repair crew use on 20 December?",
+        "supported": false
+      }
+    ]
+  }
+]

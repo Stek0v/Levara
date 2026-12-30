@@ -18,6 +18,7 @@ sudo cp -a /etc/systemd/system/levara.service "/etc/systemd/system/levara.servic
 if test -f /etc/systemd/system/qwythos-levara.service.d/zzzz-levara-stable.conf; then
   sudo cp -a /etc/systemd/system/qwythos-levara.service.d/zzzz-levara-stable.conf "/etc/systemd/system/qwythos-levara.service.d/zzzz-levara-stable.conf.bak.$stamp"
 fi
+sudo install -m 0644 deploy/base/levara-embeddinggemma.service /etc/systemd/system/levara-embeddinggemma.service
 sudo install -m 0644 deploy/base/levara.service /etc/systemd/system/levara.service
 sudo install -D -m 0644 deploy/base/qwythos-levara.service.d/zzzz-levara-stable.conf /etc/systemd/system/qwythos-levara.service.d/zzzz-levara-stable.conf
 sudo systemctl daemon-reload
@@ -31,7 +32,7 @@ measured and verified under load.
 ## Verify
 
 ```sh
-sudo systemd-analyze verify /etc/systemd/system/levara.service /etc/systemd/system/qwythos-levara.service
+sudo systemd-analyze verify /etc/systemd/system/levara.service /etc/systemd/system/qwythos-levara.service /etc/systemd/system/levara-embeddinggemma.service
 systemctl show levara.service -p After -p Wants -p Requires
 systemctl show qwythos-levara.service -p ExecStart
 ```

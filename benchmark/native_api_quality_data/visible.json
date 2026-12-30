@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {"key":"n01","speaker":"Ada","owner":"east","day":"2031-02-01","text":"At the Kiteglass archive our packing plan put the amber maps in Juniper cabinet."},
+    {"key":"n02","speaker":"Ivo","owner":"east","day":"2031-02-06","text":"At the Kiteglass archive I signed the replacement packing plan today. The amber maps now go in Laurel cabinet. The old cabinet assignment is cancelled."},
+    {"key":"n03","speaker":"Ada","owner":"east","day":"2031-02-07","text":"At the Kiteglass archive the blue maps always stay in Ash cabinet."},
+    {"key":"n04","speaker":"Fern","owner":"east","day":"2031-04-10","text":"I finished the trial lantern. Its inspection label is Merrow."},
+    {"key":"n05","speaker":"Jo","owner":"east","day":"2031-04-12","text":"I checked our lantern registry today. Merrow labels use violet seals. Tern labels use copper seals."},
+    {"key":"n06","speaker":"Paz","owner":"east","day":"2031-07-03","text":"In my signed dispatch register for today's Bayglass delivery, the loading berth is Orchid. I witnessed the assignment."},
+    {"key":"n07","speaker":"Luz","owner":"east","day":"2031-07-03","text":"In my equally authoritative signed dispatch register for today's Bayglass delivery, the loading berth is Lotus. Neither register supersedes the other."},
+    {"key":"n08","speaker":"Eli","owner":"west","day":"2031-02-06","text":"At our Kiteglass archive the amber maps go in Rowan cabinet. The coordinator is Bellamy."},
+    {"key":"n09","speaker":"Eli","owner":"west","day":"2031-04-10","text":"Our trial lantern carries a Tern inspection label. I have not received our registry of seal colours."}
+  ],
+  "questions": [
+    {"id":"d01a","owner":"east","text":"Which cabinet currently holds the amber maps at our Kiteglass archive?"},
+    {"id":"d01b","owner":"west","text":"Which cabinet currently holds the amber maps at our Kiteglass archive?"},
+    {"id":"d02a","owner":"east","text":"Who is the coordinator at our Kiteglass archive?"},
+    {"id":"d02b","owner":"west","text":"Who is the coordinator at our Kiteglass archive?"},
+    {"id":"d03a","owner":"east","text":"What seal colour follows from the inspection label on our trial lantern?"},
+    {"id":"d03b","owner":"west","text":"What seal colour follows from the inspection label on our trial lantern?"},
+    {"id":"d04a","owner":"east","text":"Which loading berth was assigned for the Bayglass delivery on 3 July 2031?"},
+    {"id":"d04b","owner":"east","text":"What was the departure time of the Bayglass delivery on 3 July 2031?"}
+  ]
+}

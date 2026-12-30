@@ -165,6 +165,10 @@ func (h *Handler) Search(c *fiber.Ctx) error {
 	defer timer.ObserveDuration()
 
 	var req SearchRequest
+	// The server dimension is a capacity hint. Collection dimensions can differ.
+	if h.dim > 0 && h.dim <= 4096 {
+		req.Vector = make([]float32, 0, h.dim)
+	}
 
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "cannot parse json"})
