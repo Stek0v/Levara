@@ -86,9 +86,11 @@ func ParseLogContext(ctx context.Context, repoPath, since string, limit int) ([]
 	args := []string{"log", "--format=%H|%an|%aI|%s", "--name-only", fmt.Sprintf("-n%d", limit)}
 	if since != "" {
 		if exactDate, parseErr := time.Parse("2006-01-02", since); parseErr == nil {
-			since = "@" + strconv.FormatInt(exactDate.Unix(), 10)
+			// A bare @timestamp can be interpreted as an approximate date.
+			args = append(args, "--max-age="+strconv.FormatInt(exactDate.Unix(), 10))
+		} else {
+			args = append(args, "--since="+since)
 		}
-		args = append(args, "--since="+since)
 	}
 	out, err := run(args...)
 	if err != nil {
