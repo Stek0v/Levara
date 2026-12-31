@@ -20,6 +20,27 @@ func randVecForTest(dim int) []float32 {
 	return v
 }
 
+func TestCollectionSearchWithVersionRejectsSupersededEncoder(t *testing.T) {
+	cm, err := NewCollectionManager(3, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cm.Close()
+	if err := cm.CreateWithDim("docs", 3, "original", "cosine"); err != nil {
+		t.Fatal(err)
+	}
+	version := cm.GetMeta("docs").EmbeddingVersion
+	if _, err := cm.SearchWithVersion("docs", []float32{1, 0, 0}, 1, version); err != nil {
+		t.Fatal(err)
+	}
+	if err := cm.UpdateEmbeddingContract("docs", EmbeddingContract{Encoder: "replacement", Dim: 3, Metric: "cosine"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cm.SearchWithVersion("docs", []float32{1, 0, 0}, 1, version); !errors.Is(err, ErrEmbeddingContractMismatch) {
+		t.Fatalf("superseded query reached same-dimensional index: %v", err)
+	}
+}
+
 // TestCollectionSearchDimMismatchReturnsError guards the crash where a query
 // vector whose dimension differs from the collection's reaches dist()/vek32.Dot
 // and panics "slices must be of equal length", taking down the whole process.

@@ -1,0 +1,118 @@
+{
+  "k28": {
+    "pair": "p4",
+    "status": "unknown",
+    "terms": [],
+    "sources": []
+  },
+  "k61": {
+    "pair": "p1",
+    "status": "answer",
+    "terms": [
+      "Huxley"
+    ],
+    "sources": [
+      "s43",
+      "s51"
+    ]
+  },
+  "k93": {
+    "pair": "p6",
+    "status": "answer",
+    "terms": [
+      "Gannet"
+    ],
+    "sources": [
+      "s46"
+    ]
+  },
+  "k17": {
+    "pair": "p2",
+    "status": "conflict",
+    "terms": [
+      "18",
+      "23"
+    ],
+    "sources": [
+      "s65",
+      "s19"
+    ]
+  },
+  "k74": {
+    "pair": "p5",
+    "status": "unknown",
+    "terms": [],
+    "sources": []
+  },
+  "k39": {
+    "pair": "p3",
+    "status": "conflict",
+    "terms": [
+      "53",
+      "58"
+    ],
+    "sources": [
+      "s14",
+      "s32"
+    ]
+  },
+  "k82": {
+    "pair": "p4",
+    "status": "answer",
+    "terms": [
+      "47"
+    ],
+    "sources": [
+      "s92",
+      "s26"
+    ]
+  },
+  "k54": {
+    "pair": "p1",
+    "status": "unknown",
+    "terms": [],
+    "sources": []
+  },
+  "k12": {
+    "pair": "p5",
+    "status": "answer",
+    "terms": [
+      "07:05"
+    ],
+    "sources": [
+      "s37"
+    ]
+  },
+  "k67": {
+    "pair": "p2",
+    "status": "answer",
+    "terms": [
+      "31"
+    ],
+    "sources": [
+      "s58"
+    ]
+  },
+  "k45": {
+    "pair": "p6",
+    "status": "conflict",
+    "terms": [
+      "Heron",
+      "Kittiwake"
+    ],
+    "sources": [
+      "s87",
+      "s74"
+    ]
+  },
+  "k90": {
+    "pair": "p3",
+    "status": "answer",
+    "terms": [
+      "64"
+    ],
+    "sources": [
+      "s83"
+    ]
+  }
+}

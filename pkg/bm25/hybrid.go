@@ -2,6 +2,9 @@ package bm25
 
 import "sort"
 
+// RRFK is the rank offset used in reciprocal rank fusion.
+const RRFK = 60
+
 // HybridResult is a fused result from vector + BM25 search.
 type HybridResult struct {
 	ID          string
@@ -28,6 +31,17 @@ func HybridSearch(
 	topK int,
 	vectorWeight, bm25Weight float64,
 ) []HybridResult {
+	return HybridSearchWithLexicalEvidence(vectorResults, bm25Results, nil, topK, vectorWeight, bm25Weight)
+}
+
+// HybridSearchWithLexicalEvidence preserves the initial candidate union and
+// uses the full supplemental lexical ranking only to score vector-only hits.
+func HybridSearchWithLexicalEvidence(
+	vectorResults []VectorResult,
+	bm25Results, supplemental []Result,
+	topK int,
+	vectorWeight, bm25Weight float64,
+) []HybridResult {
 	if topK <= 0 {
 		topK = 10
 	}
@@ -37,8 +51,6 @@ func HybridSearch(
 	if bm25Weight <= 0 {
 		bm25Weight = 1.0
 	}
-
-	const k = 60.0 // RRF constant
 
 	// Build fused score map
 	type fusedEntry struct {
@@ -61,9 +73,14 @@ func HybridSearch(
 		}
 		e.vectorScore = vr.Score
 		e.vectorRank = rank + 1
-		e.fusedScore += vectorWeight / (k + float64(rank+1))
+		e.fusedScore += vectorWeight / (RRFK + float64(rank+1))
 	}
 
+	addLexical := func(e *fusedEntry, br Result, rank int) {
+		e.bm25Score = br.Score
+		e.bm25Rank = rank
+		e.fusedScore += bm25Weight / (RRFK + float64(rank))
+	}
 	// Add BM25 results (already sorted by score DESC)
 	for rank, br := range bm25Results {
 		e, ok := fused[br.ID]
@@ -71,9 +88,14 @@ func HybridSearch(
 			e = &fusedEntry{metadata: br.Metadata}
 			fused[br.ID] = e
 		}
-		e.bm25Score = br.Score
-		e.bm25Rank = rank + 1
-		e.fusedScore += bm25Weight / (k + float64(rank+1))
+		addLexical(e, br, rank+1)
+	}
+	for rank, br := range supplemental {
+		// Read actual positions even when a tie reorders the shallow prefix.
+		// Existing lexical ranks keep their original contribution.
+		if e := fused[br.ID]; e != nil && e.vectorRank != 0 && e.bm25Rank == 0 {
+			addLexical(e, br, rank+1)
+		}
 	}
 
 	// Convert to slice and sort by fused score DESC

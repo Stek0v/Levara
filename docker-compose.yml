@@ -13,9 +13,10 @@ services:
       - JWT_SECRET=${JWT_SECRET:-}
       # Swagger UI (T13). dev → /swagger/* served; production → 404.
       - ENV=${ENV:-dev}
-      # Embedding service (T3 shared client). Empty disables search.
+      # For managed semantic search add docker-compose.embeddinggemma.yml.
+      # Empty endpoint keeps the raw-vector deployment self-contained.
       - EMBEDDING_ENDPOINT=${EMBEDDING_ENDPOINT:-}
-      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-}
       # LLM provider (cognify + RAG answers).
       - LLM_PROVIDER=${LLM_PROVIDER:-}
       - LLM_ENDPOINT=${LLM_ENDPOINT:-}

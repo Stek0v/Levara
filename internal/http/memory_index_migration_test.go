@@ -37,7 +37,7 @@ func memoryIndexMigrationFixture(t *testing.T, f *documentHTTPFixture, sqlOwner 
 	}))
 	t.Cleanup(func() { unblock(); srv.Close() })
 	contract := embcontract.Contract{Encoder: "shadow-model", Dim: 2, Metric: "cosine"}
-	if err := ensureMigrationTargetCollection(cfg, "shadow", 2, "cosine", contract); err != nil {
+	if err := cfg.Collections.CreateWithContract("shadow", contract); err != nil {
 		t.Fatal(err)
 	}
 	persistEmbeddingDualWriteRule(cfg, embeddingDualWriteRule{SourceCollection: "_memories_main", TargetCollection: "shadow", TargetEndpoint: srv.URL, TargetModel: "shadow-model", TargetContract: contract, Enabled: true})

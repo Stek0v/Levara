@@ -16,6 +16,8 @@ import (
 // TestMCPInitializeNoAuthRequired verifies that initialize succeeds with
 // RequireAuth=false and no auth headers.
 func TestMCPInitializeNoAuthRequired(t *testing.T) {
+	t.Setenv("LEVARA_PROFILE", "personal")
+	t.Setenv("LEVARA_MCP_TOOLSET", "")
 	app := fiber.New()
 	h := &mcpHandler{cfg: APIConfig{RequireAuth: false}, sessions: mcp.NewSessionStore()}
 	app.Post("/mcp", h.handleRPC)
@@ -23,8 +25,8 @@ func TestMCPInitializeNoAuthRequired(t *testing.T) {
 	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}`
 	code, resp := postRPC(t, app, body, nil)
 
-	if code != 200 {
-		t.Errorf("expected 200, got %d. Response: %s", code, resp)
+	if code != 200 || !strings.Contains(resp, `"name":"core"`) || !strings.Contains(resp, `"tool_count":13`) {
+		t.Errorf("expected Personal core, got %d. Response: %s", code, resp)
 	}
 }
 

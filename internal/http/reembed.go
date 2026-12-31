@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -87,6 +88,67 @@ func RegisterReembedAPI(app fiber.Router, cfg APIConfig) {
 	app.Get("/reembed/:runId/status", GlobalResourceAdminOnly(cfg), reembedStatusHandler())
 }
 
+func migrationEncoder(cfg APIConfig, req reembedRequest) (*embed.Client, error) {
+	base := cognifyEmbedClient(cfg)
+	model, endpoint := req.TargetModel, req.TargetEndpoint
+	if model == "" {
+		model = cfg.EmbedModel
+	}
+	if !base.RoutingEnabled() {
+		if endpoint == "" {
+			endpoint = cfg.EmbedEndpoint
+		}
+		if endpoint == "" || model == "" {
+			return nil, fmt.Errorf("target_model and embedding endpoint required")
+		}
+		if base != nil && endpoint == base.Endpoint() && model == base.Model() {
+			return base.WithBatchSize(req.BatchSize), nil
+		}
+		return embed.NewClient(endpoint, model, req.BatchSize, 3), nil
+	}
+
+	selected, err := base.ForCollection(cfg.Collections, req.TargetCollection)
+	if err != nil {
+		return nil, err
+	}
+	if req.TargetModel != "" && req.TargetModel != selected.Model() {
+		if cfg.Collections.Has(req.TargetCollection) {
+			return nil, fmt.Errorf("target_model conflicts with existing target collection")
+		}
+		selected = nil
+		// A new target can explicitly use another registered space, including
+		// the space of the source. Its persisted contract carries its tokenizer.
+		for _, meta := range cfg.Collections.ListWithMeta() {
+			if meta.EmbeddingModel == model && meta.EmbeddingContract != nil {
+				if client, err := base.ForContract(*meta.EmbeddingContract); err == nil {
+					selected = client
+					break
+				}
+			}
+		}
+		if selected == nil && req.TargetDim > 0 {
+			explicit := embcontract.Contract{Encoder: model, Dim: req.TargetDim, Tokenizer: req.TargetTokenizer,
+				Pooling: req.TargetPooling, Normalization: req.TargetNormalize, Metric: req.TargetMetric}
+			selected, _ = base.ForContract(explicit)
+		}
+		if selected == nil {
+			if endpoint == "" {
+				return nil, fmt.Errorf("target model %q requires a matching route or an explicit target_endpoint", model)
+			}
+			return embed.NewClient(endpoint, model, req.BatchSize, 3), nil
+		}
+	}
+	contract := selected.Contract()
+	if (endpoint != "" && strings.TrimRight(endpoint, "/") != strings.TrimRight(selected.Endpoint(), "/")) ||
+		(req.TargetDim > 0 && req.TargetDim != contract.Dim) || (req.TargetTokenizer != "" && req.TargetTokenizer != contract.Tokenizer) ||
+		(req.TargetPooling != "" && !strings.EqualFold(req.TargetPooling, contract.Pooling)) ||
+		(req.TargetNormalize != "" && !strings.EqualFold(req.TargetNormalize, contract.Normalization)) ||
+		(req.TargetMetric != "" && !strings.EqualFold(req.TargetMetric, contract.Metric)) {
+		return nil, fmt.Errorf("explicit target settings conflict with registered encoder %q", selected.Model())
+	}
+	return selected.WithBatchSize(req.BatchSize), nil
+}
+
 func reembedHandler(cfg APIConfig) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		var req reembedRequest
@@ -106,21 +168,14 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 			return c.Status(404).JSON(fiber.Map{"detail": fmt.Sprintf("source collection %q not found", req.SourceCollection)})
 		}
 
-		// Defaults
-		endpoint := req.TargetEndpoint
-		if endpoint == "" {
-			endpoint = cfg.EmbedEndpoint
-		}
-		model := req.TargetModel
-		if model == "" {
-			model = cfg.EmbedModel
-		}
-		if endpoint == "" || model == "" {
-			return c.Status(400).JSON(fiber.Map{"detail": "target_model and embedding endpoint required"})
-		}
 		if req.BatchSize <= 0 {
 			req.BatchSize = 50
 		}
+		embedClient, err := migrationEncoder(cfg, req)
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"detail": err.Error()})
+		}
+		model := embedClient.Model()
 
 		runID := uuid.New().String()
 		status := &reembedStatus{
@@ -132,9 +187,8 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 		}
 		reembedRuns.Store(runID, status)
 
-		go func() {
+		cfg.startJob(func(ctx context.Context) {
 			start := time.Now()
-			ctx := context.Background()
 
 			// 1. Read all records from source
 			ids, _, metas, err := cfg.Collections.AllRecords(req.SourceCollection)
@@ -181,9 +235,6 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 				}
 			}
 
-			// 3. Embed in batches with new model
-			embedClient := embed.NewClient(endpoint, model, req.BatchSize, 3)
-
 			// Auto-detect dimension from first batch
 			targetDim := req.TargetDim
 			if targetDim <= 0 {
@@ -212,17 +263,18 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 				Dim:           targetDim,
 				Metric:        metric,
 			}.Normalized()
-			if err := cfg.Collections.CreateWithDim(req.TargetCollection, targetDim, model, metric); err != nil {
-				status.mu.Lock()
-				status.Status = "FAILED"
-				status.Message = fmt.Sprintf("create target: %v", err)
-				status.mu.Unlock()
-				return
+			if embedClient.RoutingEnabled() {
+				targetContract = embedClient.Contract()
+				if targetDim != targetContract.Dim {
+					status.mu.Lock()
+					status.Status, status.Message = "FAILED", "provider dimension differs from target contract"
+					status.mu.Unlock()
+					return
+				}
 			}
-			if err := cfg.Collections.UpdateEmbeddingContract(req.TargetCollection, targetContract); err != nil {
+			if err := cfg.Collections.CreateWithContract(req.TargetCollection, targetContract); err != nil {
 				status.mu.Lock()
-				status.Status = "FAILED"
-				status.Message = fmt.Sprintf("set target contract: %v", err)
+				status.Status, status.Message = "FAILED", err.Error()
 				status.mu.Unlock()
 				return
 			}
@@ -239,6 +291,9 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 				batchMetas := metas[i:end]
 
 				vecs, err := embedClient.EmbedTexts(ctx, batchTexts)
+				if err == nil && len(vecs) != len(batchIDs) {
+					err = fmt.Errorf("received %d vectors for %d records", len(vecs), len(batchIDs))
+				}
 				if err != nil {
 					log.Printf("[reembed] batch %d-%d embed error: %v", i, end, err)
 					status.mu.Lock()
@@ -251,7 +306,7 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 					if j < len(batchIDs) {
 						stampedMeta := embcontract.StampMetadata(json.RawMessage(batchMetas[j]), targetContract)
 						status.mu.Lock()
-						if err := cfg.Collections.Insert(req.TargetCollection, batchIDs[j], vec, stampedMeta); err != nil {
+						if err := cfg.Collections.InsertWithVersion(req.TargetCollection, batchIDs[j], vec, stampedMeta, targetContract.Fingerprint()); err != nil {
 							status.Failed++
 						} else {
 							status.Processed++
@@ -282,14 +337,18 @@ func reembedHandler(cfg APIConfig) fiber.Handler {
 			}
 
 			status.mu.Lock()
-			status.Status = "COMPLETED"
+			if status.Failed > 0 {
+				status.Status = "FAILED"
+			} else {
+				status.Status = "COMPLETED"
+			}
 			status.ElapsedMs = time.Since(start).Milliseconds()
 			status.Message = fmt.Sprintf("re-embedded %d/%d records (dim %d→%d, model=%s) in %dms",
 				status.Processed, status.TotalRecords,
 				cfg.Collections.Dim(req.SourceCollection), targetDim, model, status.ElapsedMs)
 			log.Printf("[reembed] %s", status.Message)
 			status.mu.Unlock()
-		}()
+		})
 
 		return c.JSON(fiber.Map{
 			"status": "ReembedStarted",

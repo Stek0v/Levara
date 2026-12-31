@@ -1,6 +1,7 @@
 package chunker
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -172,16 +173,16 @@ func TestIsTitleCaseLine(t *testing.T) {
 		{"Authentication", true},
 		{"Session Management", true},
 		{"API Layer Design", true},
-		{"lowercase line", false},          // starts lowercase
-		{"A", false},                        // too short
-		{"This is a sentence.", false},      // ends with period
-		{"What is this?", false},            // ends with ?
-		{"Hello: world", true},              // colon mid-line, still looks like title
-		{"ALLCAPS HEADER", true},            // all caps is title-case
-		{"Аутентификация", true},            // Cyrillic
-		{"Раздел Первый", true},             // Cyrillic multi-word
-		{"{{{json stuff}}}", false},          // non-alpha
-		{"", false},                          // empty
+		{"lowercase line", false},      // starts lowercase
+		{"A", false},                   // too short
+		{"This is a sentence.", false}, // ends with period
+		{"What is this?", false},       // ends with ?
+		{"Hello: world", true},         // colon mid-line, still looks like title
+		{"ALLCAPS HEADER", true},       // all caps is title-case
+		{"Аутентификация", true},       // Cyrillic
+		{"Раздел Первый", true},        // Cyrillic multi-word
+		{"{{{json stuff}}}", false},    // non-alpha
+		{"", false},                    // empty
 	}
 
 	for _, tc := range tests {
@@ -189,5 +190,22 @@ func TestIsTitleCaseLine(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("isTitleCaseLine(%q) = %v, want %v", tc.line, got, tc.want)
 		}
+	}
+}
+
+func TestDetectSectionsSkipsCodeExamples(t *testing.T) {
+	text := "# Настоящий\n\n~~~~sh\n# Example\nГлава 2\nTitle Case\n\n~~~\n# Still code\n~~~~\n\n    Indented Example\n\n## Следующий"
+	sections := DetectSections(text)
+	if len(sections) != 2 || sections[0].Name != "Настоящий" || sections[1].Name != "Следующий" ||
+		sections[1].Offset != len([]rune(text))-len([]rune("## Следующий")) {
+		t.Fatalf("unexpected sections: %+v", sections)
+	}
+}
+
+func TestDetectSectionsOriginalMixedNewlineOffset(t *testing.T) {
+	source := "# Первый\r\n\r~~~\r# Example\r~~~\r## Второй"
+	got := DetectSections(source)
+	if len(got) != 2 || got[1].Name != "Второй" || got[1].Offset != len([]rune(source[:strings.Index(source, "## Второй")])) {
+		t.Fatalf("unexpected sections: %+v", got)
 	}
 }

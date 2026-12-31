@@ -1,0 +1,33 @@
+# Local text search. The weights helper reuses the Hugging Face cache or downloads the pinned GGUF.
+# export LEVARA_GEMMA_GGUF="$(scripts/start-embed-local.sh weights)"
+# docker compose -f docker-compose.yml -f docker-compose.embeddinggemma.yml up -d
+services:
+  embeddinggemma:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:e8da32ac2b1806db0afa27c50874d474cd8576437e452da17173991540b4dd41
+    volumes:
+      - type: bind
+        source: ${LEVARA_GEMMA_GGUF:?set LEVARA_GEMMA_GGUF to the verified GGUF path}
+        target: /model.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        echo '6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc  /model.gguf' | sha256sum -c -
+        exec /app/llama-server -m /model.gguf --alias embeddinggemma-2-q8_0 --host 0.0.0.0 --port 8080 \
+          --embedding --embd-normalize 2 --ctx-size 16384 --batch-size 4096 --ubatch-size 4096 --parallel 4 --no-warmup --no-cache-prompt --no-webui
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  levara:
+    environment:
+      EMBEDDING_ENDPOINT: http://embeddinggemma:8080/v1/embeddings
+      EMBEDDING_MODEL: embeddinggemma-2-q8_0
+    command: ["./levara", "-standalone=true", "-dim=768", "-shards=${LEVARA_SHARDS:-3}", "-port=8080", "-grpc-port=50051", "-hnsw-m=${HNSW_M:-20}", "-hnsw-ef-mult=${HNSW_EF_MULT:-10}", "-hnsw-ef-min=${HNSW_EF_MIN:-64}", "-require-auth=${REQUIRE_AUTH:-false}"]
+    depends_on:
+      embeddinggemma:
+        condition: service_healthy

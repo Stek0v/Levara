@@ -50,7 +50,16 @@ func testOutboxDeferParksWithoutRefund(t *testing.T, db *sql.DB) {
 			t.Fatal(err)
 		}
 	}
+	checkDeadline := func(want time.Time, pending bool) {
+		t.Helper()
+		at, ok, err := s.NextClaimAt(ctx)
+		if err != nil || ok != pending || !at.Equal(want) {
+			t.Fatalf("deadline %v %v %v, want %v %v", at, ok, err, want, pending)
+		}
+	}
+	checkDeadline(time.Time{}, true)
 	first := claim()
+	checkDeadline(time.Time{}, false)
 	if err := s.Finish(ctx, first, errors.New("provider connection refused"), deferTestMaxAttempts, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -62,6 +71,7 @@ func testOutboxDeferParksWithoutRefund(t *testing.T, db *sql.DB) {
 	if err := s.Defer(ctx, blocked, until, deferTestMaxAttempts); err != nil {
 		t.Fatal(err)
 	}
+	checkDeadline(until, true)
 	job := read()
 	if job.Status != Pending || job.Attempts != 2 || job.LastError != "provider connection refused" || job.NextRunAt != until.UTC().Format(time.RFC3339Nano) || job.OwnerID != "owner" || job.Collection != "collection" {
 		t.Fatalf("defer lost budget/cause/scope: %+v", job)
@@ -96,6 +106,11 @@ func testOutboxDeferParksWithoutRefund(t *testing.T, db *sql.DB) {
 	if got := read(); got.Status != Failed || got.Attempts != 3 || got.LastError != "still unavailable" {
 		t.Fatalf("real failures under cap stay retryable: %+v", got)
 	}
+	failedAt, err := time.Parse(time.RFC3339Nano, read().NextRunAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkDeadline(failedAt, true)
 }
 
 func TestOutboxDeferBudgetExhaustsToDeadLetter(t *testing.T) {

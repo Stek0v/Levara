@@ -10,6 +10,48 @@ import (
 	"testing"
 )
 
+func TestSnapshotWALFrameOwnership(t *testing.T) {
+	const dim = 768
+	frame := func(id string, last float32) []byte {
+		v := make([]float32, dim)
+		v[dim-1] = last
+		return startupTestFrame(t, OpInsert, id, v, []byte(id), FileLocation{})
+	}
+	body := bytes.Repeat(append(frame("aa", 1), frame("bb", 2)...), 64)
+	var first SnapshotRecord
+	check := func(_ byte, r SnapshotRecord) error {
+		want := float32(1)
+		if r.ID == "bb" {
+			want = 2
+		}
+		if r.Vector[dim-1] != want || string(r.Data) != r.ID {
+			t.Fatalf("bad frame for %s", r.ID)
+		}
+		if first.ID == "" {
+			first = r
+		}
+		return nil
+	}
+	size := int64(len(body))
+	owned := testing.AllocsPerRun(3, func() {
+		if err := WalkWALStrict(t.Context(), bytes.NewReader(body), dim, size, check); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if first.ID != "aa" || first.Vector[dim-1] != 1 || string(first.Data) != first.ID {
+		t.Fatal("public walk overwrote the first record")
+	}
+	borrowed := testing.AllocsPerRun(3, func() {
+		if err := walkSnapshotSection(bytes.NewReader(body), dim, size, check); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Logf("128 WAL inserts: owned %.0f allocs, snapshot %.0f", owned, borrowed)
+	if borrowed >= owned {
+		t.Fatal("snapshot replay did not reduce allocations")
+	}
+}
+
 func TestWalkWALStrictNativeRoundTripAndCorruption(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.wal")
 	wal, err := OpenWal(path)

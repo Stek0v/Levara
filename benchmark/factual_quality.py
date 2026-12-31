@@ -263,6 +263,7 @@ async def run(args, fixture, report):
             client.test_owner = owner_from_token(token)
             await client.connect()
         alice, bob = clients
+        queries["owner_id"] = alice.test_owner
         if alice.test_owner == bob.test_owner:
             raise InfrastructureError("Alice and Bob resolved to the same owner")
         report["runtime_before"] = await call(alice, "runtime_stats")

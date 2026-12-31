@@ -85,23 +85,27 @@ func NewSearchPipeline(embedClient *embed.Client, collections *store.CollectionM
 // In Go, vector search is in-process (~0.3ms), no filtering needed (native collections).
 func (p *SearchPipeline) SearchByText(ctx context.Context, collection, queryText string, limit int) ([]ScoredResult, error) {
 	// Step 1: Embed query (HTTP to embed-server, same as Python)
-	vec, err := p.embedClient.EmbedSingle(ctx, queryText)
+	client, err := p.embedClient.ForCollection(p.collections, collection)
+	if err != nil {
+		return nil, err
+	}
+	vec, err := client.EmbedSingle(ctx, queryText)
 	if err != nil {
 		return nil, fmt.Errorf("embed query: %w", err)
 	}
-	if err := p.validateQueryContract(collection, len(vec)); err != nil {
+	if err := p.validateQueryContract(collection, len(vec), client); err != nil {
 		return nil, err
 	}
 
 	// Step 2: Vector search (IN-PROCESS — 0ms transport!)
-	results, err := p.SearchByVector(collection, vec, limit)
+	results, err := p.searchByVector(collection, vec, limit, client.ContractVersion())
 	if err != nil {
 		return results, err
 	}
 	return p.filterResults(ctx, collection, results)
 }
 
-func (p *SearchPipeline) validateQueryContract(collection string, dim int) error {
+func (p *SearchPipeline) validateQueryContract(collection string, dim int, selected ...*embed.Client) error {
 	if p == nil || p.collections == nil || p.embedClient == nil {
 		return nil
 	}
@@ -110,6 +114,9 @@ func (p *SearchPipeline) validateQueryContract(collection string, dim int) error
 		return nil
 	}
 	contract := embcontract.FromEnv(p.embedClient.Model(), dim, meta.DistanceMetric)
+	if len(selected) != 0 && selected[0].RoutingEnabled() {
+		contract = selected[0].Contract()
+	}
 	if got, want := contract.Fingerprint(), meta.EmbeddingVersion; got != want {
 		return fmt.Errorf("%w: query uses %s, collection %q expects %s", store.ErrEmbeddingContractMismatch, got, collection, want)
 	}
@@ -118,7 +125,11 @@ func (p *SearchPipeline) validateQueryContract(collection string, dim int) error
 
 // SearchByVector searches with a pre-computed vector (no embedding step).
 func (p *SearchPipeline) SearchByVector(collection string, vector []float32, limit int) ([]ScoredResult, error) {
-	results, err := p.collections.Search(collection, vector, limit)
+	return p.searchByVector(collection, vector, limit, "")
+}
+
+func (p *SearchPipeline) searchByVector(collection string, vector []float32, limit int, version string) ([]ScoredResult, error) {
+	results, err := p.collections.SearchWithVersion(collection, vector, limit, version)
 	if err != nil {
 		return nil, fmt.Errorf("vector search: %w", err)
 	}
@@ -164,7 +175,11 @@ func extractText(metadata json.RawMessage) string {
 // BatchSearchByText embeds multiple queries and searches concurrently.
 func (p *SearchPipeline) BatchSearchByText(ctx context.Context, collection string, queries []string, limit int) ([][]ScoredResult, error) {
 	// Embed all queries in one batch
-	vecs, err := p.embedClient.EmbedTexts(ctx, queries)
+	client, err := p.embedClient.ForCollection(p.collections, collection)
+	if err != nil {
+		return nil, err
+	}
+	vecs, err := client.EmbedTexts(ctx, queries)
 	if err != nil {
 		return nil, fmt.Errorf("batch embed: %w", err)
 	}
@@ -172,10 +187,10 @@ func (p *SearchPipeline) BatchSearchByText(ctx context.Context, collection strin
 	// Search each query (in-process, fast)
 	results := make([][]ScoredResult, len(queries))
 	for i, vec := range vecs {
-		if err := p.validateQueryContract(collection, len(vec)); err != nil {
+		if err := p.validateQueryContract(collection, len(vec), client); err != nil {
 			return nil, fmt.Errorf("search query %d: %w", i, err)
 		}
-		res, err := p.SearchByVector(collection, vec, limit)
+		res, err := p.searchByVector(collection, vec, limit, client.ContractVersion())
 		if err != nil {
 			return nil, fmt.Errorf("search query %d: %w", i, err)
 		}

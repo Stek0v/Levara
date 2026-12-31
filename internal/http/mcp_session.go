@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"time"
 )
 
@@ -34,12 +35,21 @@ func (h *mcpHandler) deleteSession(id string) {
 }
 
 // sessionCleanupLoop periodically cleans idle sessions and updates data metrics.
-func (h *mcpHandler) sessionCleanupLoop() {
-	h.updateDataMetrics()
+func (h *mcpHandler) sessionCleanupLoop(ctx context.Context) {
+	if !h.cfg.PersonalCore {
+		h.updateDataMetrics()
+	}
 	ticker := time.NewTicker(5 * time.Minute)
 	defer ticker.Stop()
-	for range ticker.C {
-		h.sessions.CleanupIdle(time.Hour)
-		h.updateDataMetrics()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.sessions.CleanupIdle(time.Hour)
+			if !h.cfg.PersonalCore {
+				h.updateDataMetrics()
+			}
+		}
 	}
 }

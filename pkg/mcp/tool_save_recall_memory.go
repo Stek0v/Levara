@@ -8,12 +8,14 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stek0v/levara/internal/store"
 	"github.com/stek0v/levara/pkg/memoryindex"
 )
 
@@ -27,6 +29,9 @@ const (
 	// recallMemoryVectorTopK is the topK passed to CollectionSearch in
 	// the vector-semantic path.
 	recallMemoryVectorTopK = 10
+	// Sparse ANN pages can be completed from SQL when the whole collection
+	// fits within the same scan budget as our expanded ANN lookup.
+	recallMemoryCandidateLimit = 8 * recallMemoryVectorTopK
 	// saveMemoryEmbedTimeout is the hard ceiling on the synchronous
 	// embed+index step. A healthy local embed returns in milliseconds; this
 	// only bites when the embed service is stuck, bounding how long a save
@@ -48,22 +53,46 @@ func memoryCollectionName(collectionName string) string {
 	return baseMemoryCollection
 }
 
-// ToolSaveMemory upserts a memory into the memories table and, when
-// embedding is available, vector-indexes the key+value pair synchronously
-// so the record is immediately recallable (including under a room/hall
-// filter — see indexMemorySync for why this is no longer a goroutine).
-//
-// The SQL path is the source of truth: the row is committed before the
-// vector index step, and the save still succeeds even if indexing fails
-// (the failure surfaces as a divergence heartbeat, not an error). Indexing
-// runs under a detached, bounded context so a fast MCP client disconnect
-// can't cancel it mid-flight.
-//
-// Pre-refactor reused placeholders ($3, $4, $6, $7, $8, $9, $10, $12
-// in both VALUES and DO UPDATE SET). Rewrote to unique placeholders
-// ($13..$20) so Deps doesn't need a QArgs method — continues the
-// wave 3f/3g simplification pattern.
+const archiveMemorySQL = `UPDATE memories SET key=key || '#retired:' || id,updated_at=$1
+		WHERE key=$2 AND owner_id=$3 AND collection_name=$4 AND (superseded_by<>'' OR valid_until IS NOT NULL)`
+
+const upsertMemorySQL = `
+		INSERT INTO memories (id, key, value, type, owner_id, collection_name, room, hall, is_pinned, pin_priority,
+		 source_task_id, source_receipt_ids, verification_status, supersedes_memory_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		ON CONFLICT(key, owner_id, collection_name) DO UPDATE SET value=excluded.value, type=excluded.type,
+		 room=excluded.room, hall=excluded.hall, is_pinned=excluded.is_pinned, pin_priority=excluded.pin_priority,
+		 source_task_id=excluded.source_task_id, source_receipt_ids=excluded.source_receipt_ids,
+		 verification_status=excluded.verification_status, supersedes_memory_id=excluded.supersedes_memory_id,
+		 updated_at=excluded.updated_at
+		RETURNING id
+	`
+
+// MemorySaveStatements belongs to one project DB. A nil receiver uses the
+// ordinary SQL path. Do not retain request data or a transaction here.
+type MemorySaveStatements struct {
+	archive, upsert *sql.Stmt
+}
+
+func PrepareMemorySave(deps Deps) (*MemorySaveStatements, error) {
+	archive, err := deps.DB().Prepare(deps.Q(archiveMemorySQL))
+	if err != nil {
+		return nil, err
+	}
+	upsert, err := deps.DB().Prepare(deps.Q(upsertMemorySQL))
+	if err != nil {
+		archive.Close()
+		return nil, err
+	}
+	return &MemorySaveStatements{archive, upsert}, nil
+}
+
+// ToolSaveMemory commits the canonical source and its index intent together.
 func ToolSaveMemory(ctx context.Context, deps Deps, args map[string]any) ToolResult {
+	return (*MemorySaveStatements)(nil).Save(ctx, deps, args)
+}
+
+func (s *MemorySaveStatements) Save(ctx context.Context, deps Deps, args map[string]any) ToolResult {
 	key, _ := args["key"].(string)
 	value, _ := args["value"].(string)
 	if key == "" || value == "" {
@@ -124,37 +153,32 @@ func ToolSaveMemory(ctx context.Context, deps Deps, args map[string]any) ToolRes
 	sourceTaskID := evidence.SourceTaskID
 	sourceReceiptIDs := memoryReceiptJSON(evidence.SourceReceiptIDs)
 	supersedesMemoryID, _ := args["supersedes_memory_id"].(string)
-	if err := archiveRetiredMemoryKey(ctx, tx, deps, key, ownerID, collectionName, now); err != nil {
+	if s == nil {
+		err = archiveRetiredMemoryKey(ctx, tx, deps, key, ownerID, collectionName, now)
+	} else {
+		_, err = tx.StmtContext(ctx, s.archive).ExecContext(ctx, now, key, ownerID, collectionName)
+	}
+	if err != nil {
 		return toolError(err.Error())
 	}
 
-	// Reused-value columns (value/type/collection_name/room/hall/
-	// is_pinned/pin_priority/updated_at) get their own placeholders in
-	// the DO UPDATE SET clause — wave 3f/3g pattern to avoid QArgs.
-	//
 	// RETURNING id yields the *canonical* row id: the freshly minted uuid
 	// on a real insert, or the pre-existing row's id on conflict. We index
 	// the vector under that canonical id (P1.4 fix) so a re-save overwrites
 	// the prior vector in place instead of leaving an orphan in HNSW —
 	// CollectionInsert replaces by id (store.replaceExistingLocked).
 	canonicalID := id
-	upsertQuery := deps.Q(`
-		INSERT INTO memories (id, key, value, type, owner_id, collection_name, room, hall, is_pinned, pin_priority,
-		 source_task_id, source_receipt_ids, verification_status, supersedes_memory_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-		ON CONFLICT(key, owner_id, collection_name) DO UPDATE SET value = $17, type = $18, room = $19, hall = $20,
-		 is_pinned = $21, pin_priority = $22, source_task_id = $23, source_receipt_ids = $24,
-		 verification_status = $25, supersedes_memory_id = $26, updated_at = $27
-		RETURNING id
-	`)
 	queryArgs := []any{id, key, value, memType, ownerID, collectionName, room, hall, pin, pinPriority,
-		sourceTaskID, sourceReceiptIDs, verificationStatus, supersedesMemoryID, now, now,
-		value, memType, room, hall, pin, pinPriority, sourceTaskID, sourceReceiptIDs,
-		verificationStatus, supersedesMemoryID, now}
+		sourceTaskID, sourceReceiptIDs, verificationStatus, supersedesMemoryID, now, now}
 	var indexJob memoryindex.Job
-	err = tx.QueryRowContext(ctx, upsertQuery, queryArgs...).Scan(&canonicalID)
+	if s == nil {
+		err = tx.QueryRowContext(ctx, deps.Q(upsertMemorySQL), queryArgs...).Scan(&canonicalID)
+	} else {
+		err = tx.StmtContext(ctx, s.upsert).QueryRowContext(ctx, queryArgs...).Scan(&canonicalID)
+	}
 	if err == nil {
-		if provider, ok := deps.(interface{ MemoryIndexOutbox() *memoryindex.Store }); ok && provider.MemoryIndexOutbox() != nil && deps.EmbedAvailable() {
+		provider, _ := deps.(interface{ MemoryIndexOutbox() *memoryindex.Store })
+		if provider != nil && provider.MemoryIndexOutbox() != nil && (provider.MemoryIndexOutbox().Paused || deps.EmbedAvailable()) {
 			digest := fmt.Sprintf("%x", sha256.Sum256([]byte(key+"\x00"+value)))
 			indexJob, err = provider.MemoryIndexOutbox().EnqueueTx(ctx, tx, memoryindex.Job{MemoryID: canonicalID, Operation: "upsert_vector", Collection: collectionName, OwnerID: ownerID, Digest: digest, Model: deps.EmbedModel()})
 		}
@@ -173,11 +197,16 @@ func ToolSaveMemory(ctx context.Context, deps Deps, args map[string]any) ToolRes
 	if indexJob.ID == "" && deps.EmbedAvailable() {
 		indexMemorySync(deps, collectionName, canonicalID, key, value, memType)
 	}
+	// The committed row, not a pre-transaction lookup, distinguishes an
+	// update from the first save of a new or previously retired key.
+	var result ToolResult
 	if indexJob.ID != "" {
-		return jsonResult(map[string]any{"ok": true, "message": fmt.Sprintf("Memory saved: %s = %s (type: %s)", key, Truncate(value, memoryValueLogMaxLen), memType), "index_status": string(indexJob.Status), "index_job_id": indexJob.ID})
+		result = jsonResult(map[string]any{"ok": true, "message": fmt.Sprintf("Memory saved: %s = %s (type: %s)", key, Truncate(value, memoryValueLogMaxLen), memType), "index_status": string(indexJob.Status), "index_job_id": indexJob.ID})
+	} else {
+		result = statusResult(true, fmt.Sprintf("Memory saved: %s = %s (type: %s)", key, Truncate(value, memoryValueLogMaxLen), memType))
 	}
-
-	return statusResult(true, fmt.Sprintf("Memory saved: %s = %s (type: %s)", key, Truncate(value, memoryValueLogMaxLen), memType))
+	result.RepeatSave = canonicalID != id
+	return result
 }
 
 func memoryReceiptJSON(ids []string) string {
@@ -193,8 +222,7 @@ type memorySQLExecer interface {
 }
 
 func archiveRetiredMemoryKey(ctx context.Context, exec memorySQLExecer, deps Deps, key, ownerID, collection, now string) error {
-	_, err := exec.ExecContext(ctx, deps.Q(`UPDATE memories SET key=key || '#retired:' || id,updated_at=$1
-		WHERE key=$2 AND owner_id=$3 AND collection_name=$4 AND (superseded_by<>'' OR valid_until IS NOT NULL)`), now, key, ownerID, collection)
+	_, err := exec.ExecContext(ctx, deps.Q(archiveMemorySQL), now, key, ownerID, collection)
 	return err
 }
 
@@ -226,6 +254,30 @@ func indexMemorySync(deps Deps, collectionName, id, key, value, memType string) 
 	_ = indexMemoryContext(embedCtx, deps, collectionName, id, key, value, memType)
 }
 
+// A collection-aware provider returns the actual vector-space fingerprint for
+// the insert fence. Custom providers implementing only Embed retain the old API.
+func embedForCollection(ctx context.Context, deps Deps, collection, text string, query bool) ([]float32, string, error) {
+	if provider, ok := deps.(interface {
+		EmbedCollection(context.Context, string, string, bool) ([]float32, string, error)
+	}); ok {
+		return provider.EmbedCollection(ctx, collection, text, query)
+	}
+	vec, err := deps.Embed(ctx, text)
+	return vec, "", err
+}
+
+func searchEmbeddedCollection(deps Deps, collection string, vector []float32, limit int, version string) ([]SearchResult, error) {
+	if version == "" {
+		return deps.CollectionSearch(collection, vector, limit)
+	}
+	if provider, ok := deps.(interface {
+		CollectionSearchWithVersion(string, []float32, int, string) ([]SearchResult, error)
+	}); ok {
+		return provider.CollectionSearchWithVersion(collection, vector, limit, version)
+	}
+	return nil, fmt.Errorf("%w: collection cannot verify query fingerprint", store.ErrEmbeddingContractMismatch)
+}
+
 // indexMemoryContext retains the caller's lifetime for synchronous distillation.
 // SQL is already committed; non-cancellation indexing failures remain best effort.
 // Native collection calls cannot interrupt an insertion that has already started.
@@ -247,9 +299,12 @@ func indexMemoryContextFenced(ctx context.Context, deps Deps, collectionName, id
 	if err := checkContext(); err != nil {
 		return err
 	}
-	vec, err := deps.Embed(ctx, key+" "+value)
+	vec, version, err := embedForCollection(ctx, deps, sidecar, key+" "+value, false)
 	if err != nil {
 		reportMemoryDivergence(deps, sidecar, id, "embed_failed", err.Error())
+		if errors.Is(err, store.ErrEmbeddingContractMismatch) {
+			return err
+		}
 		return ctx.Err()
 	}
 	if err := checkContext(); err != nil {
@@ -262,6 +317,9 @@ func indexMemoryContextFenced(ctx context.Context, deps Deps, collectionName, id
 		"type":       memType,
 		"collection": collectionName,
 		"memory_id":  id,
+	}
+	if version != "" {
+		metadata["embedding_version"] = version
 	}
 	if ownerID != "" {
 		metadata["owner_id"] = ownerID
@@ -361,25 +419,9 @@ func reportMemoryPersistFailure(deps Deps, key, ownerID, collectionName, detail 
 	})
 }
 
-// ToolRecallMemory returns memory rows matching a query.
-//
-// Two strategies, in order:
-//  1. Vector semantic search — runs whenever embedding is available,
-//     INCLUDING under a room/hall filter. With no filter it returns the
-//     vector metadata directly. With a room/hall filter the hits are
-//     hydrated through SQL so the filter applies authoritatively (SQL is
-//     the source of truth for room/hall/owner/superseded) while semantic
-//     ranking is preserved. Previously any filter forced strategy 2 and
-//     silently degraded recall to literal-substring matching, so a
-//     semantic query that wasn't a verbatim substring of key/value
-//     returned nothing even when a matching row existed.
-//  2. SQL LIKE on key + value, scoped to the caller's owner_id (or
-//     shared empty-owner rows), with optional collection/room/hall
-//     filters. Runs when embedding is unavailable or the vector path
-//     yields no usable hit.
-//
-// Nil DB returns "[]" rather than an error — matches the read-only
-// contract of other list tools.
+// ToolRecallMemory ranks active exact keys first, followed by scoped semantic
+// candidates or, if semantic recall misses, SQL substring and lexical matches.
+// Historical recall retains its separate literal/semantic traversal.
 func ToolRecallMemory(ctx context.Context, deps Deps, args map[string]any) ToolResult {
 	query, _ := args["query"].(string)
 	if query == "" {
@@ -402,6 +444,17 @@ func ToolRecallMemory(ctx context.Context, deps Deps, args map[string]any) ToolR
 		return recallWithHistory(ctx, deps, db, query, collectionName, room, hall, ownerID)
 	}
 
+	mode := recallRefinement()
+	if mode == "adaptive" {
+		rows, err := adaptiveRecall(ctx, db, deps.Q, query, collectionName, room, hall, ownerID, deps.EmbedAvailable())
+		if err != nil {
+			return toolError(err.Error())
+		}
+		if len(rows) > 0 {
+			return jsonResult(map[string]any{"results": rows})
+		}
+	}
+
 	// Strategy 1: vector semantic search, always hydrated through SQL so the
 	// owner scope (and any optional room/hall filter) is enforced
 	// authoritatively without losing semantic recall. The unfiltered path used
@@ -414,7 +467,19 @@ func ToolRecallMemory(ctx context.Context, deps Deps, args map[string]any) ToolR
 		}
 	}
 
-	// Strategy 2: SQL LIKE.
+	// A project may have no encoder, or its vector jobs may still be pending.
+	// Reuse the same snapshot, exact-key priority and filtered sparse page.
+	if mode == "incremental" || mode == "adaptive" {
+		rows, err := hydrateRecallHits(ctx, db, deps.Q, nil, query, collectionName, room, hall, ownerID, false)
+		if err != nil {
+			return toolError(err.Error())
+		}
+		if len(rows) > 0 {
+			return jsonResult(map[string]any{"results": rows})
+		}
+	}
+
+	// Strategy 2: literal SQL match, then scoped lexical ranking on a miss.
 	return recallViaSQLLike(ctx, db, deps.Q, query, collectionName, room, hall, ownerID, includeSuperseded)
 }
 
@@ -427,7 +492,7 @@ const memoryRowColumns = `id, key, value, type, owner_id, room, hall, created_at
 	CASE WHEN superseded_by='' AND valid_until IS NULL THEN 1 ELSE 0 END AS is_active`
 
 // appendMemoryFilters appends the structural filters shared by both SQL
-// recall paths — owner scope, then optional collection/room/hall, then
+// recall paths — owner and collection scope, then optional room/hall, then
 // the superseded guard — starting at placeholder position pos. Keeping it
 // in one place ensures the LIKE-fallback and vector-hydration paths filter
 // identically. Returns the grown conds/qargs and the next free position.
@@ -435,11 +500,10 @@ func appendMemoryFilters(conds []string, qargs []any, pos int, collectionName, r
 	conds = append(conds, fmt.Sprintf("(owner_id = $%d OR owner_id = '')", pos))
 	qargs = append(qargs, ownerID)
 	pos++
-	if collectionName != "" {
-		conds = append(conds, fmt.Sprintf("collection_name = $%d", pos))
-		qargs = append(qargs, collectionName)
-		pos++
-	}
+	// The empty name selects the base memory shard, just as memoryCollectionName does.
+	conds = append(conds, fmt.Sprintf("collection_name = $%d", pos))
+	qargs = append(qargs, collectionName)
+	pos++
 	if room != "" {
 		conds = append(conds, fmt.Sprintf("room = $%d", pos))
 		qargs = append(qargs, room)
@@ -496,15 +560,53 @@ func scanMemoryRows(rows *sql.Rows) ([]map[string]any, error) {
 // Returns (result, true) on hit; (_, false) to fall through to SQL LIKE —
 // embed/search errors and an empty filtered set are all soft misses.
 func recallViaVectorFiltered(ctx context.Context, deps Deps, db *sql.DB, rewrite func(string) string, query, collectionName, room, hall, ownerID string, includeSuperseded bool) (ToolResult, bool) {
-	vec, err := deps.Embed(ctx, query)
+	sidecar := memoryCollectionName(collectionName)
+	vec, version, err := embedForCollection(ctx, deps, sidecar, query, true)
 	if err != nil {
+		if errors.Is(err, store.ErrEmbeddingContractMismatch) {
+			return toolError(err.Error()), true
+		}
 		return ToolResult{}, false
 	}
-	results, err := deps.CollectionSearch(memoryCollectionName(collectionName), vec, recallMemoryVectorTopK)
+	results, err := searchEmbeddedCollection(deps, sidecar, vec, recallMemoryVectorTopK, version)
+	if errors.Is(err, store.ErrEmbeddingContractMismatch) {
+		return toolError(err.Error()), true
+	}
 	if err != nil || len(results) == 0 {
 		return ToolResult{}, false
 	}
 
+	hydrate := func(hits []SearchResult) ([]map[string]any, error) {
+		return hydrateRecallHits(ctx, db, rewrite, hits, query, collectionName, room, hall, ownerID, includeSuperseded)
+	}
+	out, err := hydrate(results)
+	if err == nil && len(results) == recallMemoryVectorTopK && len(out) < recallMemoryVectorTopK {
+		// Owner, room and lifecycle are authoritative in SQL. A full ANN page
+		// can consist entirely of other agents' notes. Expand once, keeping
+		// the original rank prefix even if the approximate index reorders it.
+		more, searchErr := searchEmbeddedCollection(deps, sidecar, vec, recallMemoryCandidateLimit, version)
+		if errors.Is(searchErr, store.ErrEmbeddingContractMismatch) {
+			return toolError(searchErr.Error()), true
+		}
+		if searchErr == nil && len(more) > 0 {
+			expanded, hydrateErr := hydrate(append(results, more...))
+			if hydrateErr == nil {
+				out = expanded
+			} else if includeSuperseded || len(out) == 0 {
+				err = hydrateErr
+			}
+		}
+	}
+	if err != nil && includeSuperseded {
+		return toolError(err.Error()), true
+	}
+	if err != nil || len(out) == 0 {
+		return ToolResult{}, false
+	}
+	return jsonResult(map[string]any{"results": out}), true
+}
+
+func hydrateRecallHits(ctx context.Context, db *sql.DB, rewrite func(string) string, results []SearchResult, query, collectionName, room, hall, ownerID string, includeSuperseded bool) ([]map[string]any, error) {
 	// Candidate ids in vector-rank order (de-duped). The vector record id
 	// is the canonical SQL row id (see indexMemoryAsync), so it keys the
 	// hydration directly.
@@ -520,61 +622,194 @@ func recallViaVectorFiltered(ctx context.Context, deps Deps, db *sql.DB, rewrite
 		rank[r.ID] = i
 		ids = append(ids, r.ID)
 	}
-	if len(ids) == 0 {
-		return ToolResult{}, false
+	mode := recallRefinement()
+	// Adaptive misses use the same E5 + FTS5 hydration and offline fallback.
+	if mode == "adaptive" {
+		mode = "incremental"
+	}
+	if len(ids) == 0 && (includeSuperseded || mode != "incremental") {
+		return nil, nil
 	}
 
-	placeholders := make([]string, len(ids))
-	qargs := make([]any, 0, len(ids)+4)
-	pos := 1
+	values := make([]string, len(ids))
+	qargs := make([]any, 0, len(ids)+7)
 	for i, id := range ids {
-		placeholders[i] = fmt.Sprintf("$%d", pos)
+		values[i] = fmt.Sprintf("($%d)", i+1)
 		qargs = append(qargs, id)
-		pos++
 	}
-	conds := []string{fmt.Sprintf("id IN (%s)", strings.Join(placeholders, ", "))}
-	conds, qargs, _ = appendMemoryFilters(conds, qargs, pos, collectionName, room, hall, ownerID, includeSuperseded)
-	sqlStr := fmt.Sprintf(`SELECT %s FROM memories WHERE %s`, memoryRowColumns, strings.Join(conds, " AND "))
-
-	rows, err := db.QueryContext(ctx, rewrite(sqlStr), qargs...)
-	if err != nil {
-		if includeSuperseded {
-			return toolError(err.Error()), true
+	candidates := "VALUES " + strings.Join(values, ", ")
+	if len(ids) == 0 {
+		candidates = "SELECT id FROM memories WHERE 0"
+	}
+	if !includeSuperseded {
+		// A committed key can be missing from the ANN page while its outbox job
+		// is pending. Probe the unique (key, owner_id, collection_name) index
+		// and hydrate both sets in the same SQL snapshot.
+		pos := len(qargs) + 1
+		candidates += fmt.Sprintf(" UNION SELECT id FROM memories WHERE key=$%d AND owner_id IN ($%d, '') AND collection_name=$%d", pos, pos+1, pos+2)
+		qargs = append(qargs, query, ownerID, collectionName)
+		if len(results) < recallMemoryVectorTopK {
+			// In small collections an index publication may race the ANN lookup:
+			// even a nonempty page can omit a second row matching the same key
+			// prefix or value. Inspect at most limit+1 IDs before touching text.
+			// A partial SQL sample would introduce arbitrary ranking, so skip it.
+			pos = len(qargs) + 1
+			pattern := recallLiteralPattern(query)
+			candidates += fmt.Sprintf(` UNION SELECT id FROM (
+				WITH sample AS MATERIALIZED (SELECT id FROM memories WHERE collection_name=$%d LIMIT %d)
+				SELECT memories.id FROM sample JOIN memories USING(id)
+				WHERE (SELECT count(*) FROM sample) <= %d
+				AND (lower(key) LIKE lower($%d) ESCAPE '!' OR lower(value) LIKE lower($%d) ESCAPE '!')
+			) AS literal_matches`, pos, recallMemoryCandidateLimit+1, recallMemoryCandidateLimit, pos+1, pos+2)
+			qargs = append(qargs, collectionName, pattern, pattern)
 		}
-		return ToolResult{}, false
+	}
+	conds, qargs, _ := appendMemoryFilters(nil, qargs, len(qargs)+1, collectionName, room, hall, ownerID, includeSuperseded)
+	// Keep candidates on the outer side in SQLite: reversing the join can
+	// scan an entire dense collection just to hydrate this bounded ID set.
+	sqlStr := fmt.Sprintf(`WITH candidates(candidate_id) AS (%s)
+		SELECT %s FROM candidates CROSS JOIN memories
+		WHERE memories.id=candidates.candidate_id AND %s`, candidates, memoryRowColumns, strings.Join(conds, " AND "))
+
+	// A second independent ranking must use the same SQLite snapshot as
+	// hydration, even if a writer replaces or retires a memory mid-query.
+	read := db.QueryContext
+	var lexical func([]string) []map[string]any
+	if !includeSuperseded && (mode == "hybrid" || mode == "hybrid-trace" || mode == "incremental") {
+		lookup := hybridCandidates
+		if mode == "incremental" {
+			scope := bmScope{db, collectionName}
+			if reader, err := scope.acquire(ctx); err == nil {
+				defer scope.release()
+				db = reader.db
+				lookup = reader.candidates
+			} else {
+				traceHybridFailure()
+			}
+		}
+		tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			return nil, err
+		}
+		defer tx.Rollback()
+		if mode == "incremental" {
+			if err := verifyBMProject(ctx, tx); err != nil {
+				traceHybridFailure()
+				return nil, err
+			}
+		}
+		read = tx.QueryContext
+		lexical = func(terms []string) []map[string]any {
+			candidates, err := lookup(ctx, tx, rewrite, terms, collectionName, room, hall, ownerID)
+			if err != nil {
+				if mode == "hybrid-trace" || mode == "incremental" {
+					traceHybridFailure()
+				}
+				return nil
+			}
+			return candidates
+		}
+	}
+	rows, err := read(ctx, rewrite(sqlStr), qargs...)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 	out, err := scanMemoryRows(rows)
 	if err != nil {
-		if includeSuperseded {
-			return toolError(err.Error()), true
-		}
-		return ToolResult{}, false
-	}
-	if len(out) == 0 {
-		return ToolResult{}, false
+		return nil, err
 	}
 
-	// SQL IN doesn't preserve order — restore vector-similarity ranking.
-	sort.SliceStable(out, func(i, j int) bool {
-		return rank[out[i]["id"].(string)] < rank[out[j]["id"].(string)]
+	// A save can commit between vector search and this SQL snapshot. Never
+	// transfer an old score to the new text just because the ID was reused.
+	current := out[:0]
+	for _, row := range out {
+		id := row["id"].(string)
+		if i, ok := rank[id]; ok && len(results[i].Data) != 0 {
+			// Only the memory publisher's metadata identifies the embedding
+			// input. Legacy providers can supply arbitrary display payloads.
+			var source struct {
+				ID         string `json:"memory_id"`
+				Key, Value string
+			}
+			if json.Unmarshal(results[i].Data, &source) == nil && source.ID != "" &&
+				(source.ID != id || source.Key != row["key"] || source.Value != row["value"]) {
+				delete(rank, id)
+				// A sparse page may also contain this ID as a literal match.
+				q := strings.ToLower(query)
+				literal := len(results) < recallMemoryVectorTopK && (strings.Contains(strings.ToLower(row["key"].(string)), q) ||
+					strings.Contains(strings.ToLower(row["value"].(string)), q))
+				if includeSuperseded || row["key"] != query && !literal {
+					continue
+				}
+			}
+		}
+		current = append(current, row)
+	}
+	out = current
+
+	priority := func(row map[string]any) int {
+		if !includeSuperseded && row["key"] == query {
+			if row["owner_id"] == ownerID {
+				return -2
+			}
+			return -1
+		}
+		if r, indexed := rank[row["id"].(string)]; indexed {
+			return r
+		}
+		return len(results)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if pa, pb := priority(a), priority(b); pa != pb {
+			return pa < pb
+		}
+		if a["updated_at"] != b["updated_at"] {
+			return a["updated_at"].(string) > b["updated_at"].(string)
+		}
+		return a["id"].(string) < b["id"].(string)
 	})
-	return jsonResult(map[string]any{"results": out}), true
+
+	out = out[:min(len(out), recallMemoryVectorTopK)]
+	if !includeSuperseded && mode != "" && len(out) == recallMemoryVectorTopK {
+		refineRecall(ctx, query, out, results, rank, mode, lexical)
+	} else if lexical != nil && len(results) != recallMemoryVectorTopK {
+		// A full ANN page with too few authorized hits must expand first.
+		// Complete only the final sparse page, preserving literal priorities.
+		out = completeHybridPage(out, lexical(recallQueryTerms(query)))
+	}
+	return out, nil
 }
 
-// recallViaSQLLike runs the structural-filter path: key/value LIKE
-// match scoped to the caller's owner, with optional collection /
-// room / hall filters. Always terminating — either returns rows,
-// a "no results" message, or a SQL error surfaced as IsError.
+var recallLikeEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
+func recallLiteralPattern(query string) string {
+	return "%" + recallLikeEscaper.Replace(query) + "%"
+}
+
+// recallViaSQLLike preserves literal key/value hits. On a literal miss,
+// active recall also considers whole query terms in the same scope. Audit
+// recall uses literal SQL matches as seeds for its own history traversal.
 func recallViaSQLLike(ctx context.Context, db *sql.DB, rewrite func(string) string, query, collectionName, room, hall, ownerID string, includeSuperseded bool) ToolResult {
 	pattern := "%" + query + "%"
 	conds := []string{"(key LIKE $1 OR value LIKE $2)"}
 	qargs := []any{pattern, pattern}
-	conds, qargs, _ = appendMemoryFilters(conds, qargs, 3, collectionName, room, hall, ownerID, includeSuperseded)
+	if !includeSuperseded {
+		pattern = recallLiteralPattern(query)
+		conds[0] = "(key LIKE $1 ESCAPE '!' OR value LIKE $2 ESCAPE '!')"
+		qargs = []any{pattern, pattern}
+	}
+	conds, qargs, next := appendMemoryFilters(conds, qargs, len(qargs)+1, collectionName, room, hall, ownerID, includeSuperseded)
+	order := "updated_at DESC, id"
+	if !includeSuperseded {
+		order = fmt.Sprintf("CASE WHEN key=$%d THEN CASE WHEN owner_id='' THEN 1 ELSE 0 END ELSE 2 END, ", next) + order
+		qargs = append(qargs, query)
+	}
 	sqlStr := fmt.Sprintf(`
 		SELECT %s
-		FROM memories WHERE %s ORDER BY updated_at DESC LIMIT %d
-	`, memoryRowColumns, strings.Join(conds, " AND "), recallMemorySQLLimit)
+		FROM memories WHERE %s ORDER BY %s LIMIT %d
+	`, memoryRowColumns, strings.Join(conds, " AND "), order, recallMemorySQLLimit)
 
 	rows, err := db.QueryContext(ctx, rewrite(sqlStr), qargs...)
 	if err != nil {
@@ -588,6 +823,12 @@ func recallViaSQLLike(ctx context.Context, db *sql.DB, rewrite func(string) stri
 	results, err := scanMemoryRows(rows)
 	if err != nil {
 		return toolError(err.Error())
+	}
+	if len(results) == 0 && !includeSuperseded {
+		results, err = recallLexical(ctx, db, rewrite, query, collectionName, room, hall, ownerID)
+		if err != nil {
+			return toolError(err.Error())
+		}
 	}
 	if len(results) == 0 {
 		return jsonResult(map[string]any{

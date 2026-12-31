@@ -1,0 +1,761 @@
+{
+  "binary_sha256": "eee3bfa8fcd3f9c4760eb7776e0168674666c33b620d99aeb940a8ed42433155",
+  "bytes": 85580578,
+  "graph": {
+    "local": {
+      "cmd/server": [
+        "docs",
+        "internal/cluster",
+        "internal/grpc",
+        "internal/http",
+        "internal/metrics",
+        "internal/store",
+        "pkg/access",
+        "pkg/audit",
+        "pkg/auth",
+        "pkg/backup",
+        "pkg/bm25",
+        "pkg/consolidate",
+        "pkg/embcontract",
+        "pkg/embed",
+        "pkg/graphdb",
+        "pkg/ingest",
+        "pkg/llm",
+        "pkg/llmcache",
+        "pkg/llmproxy",
+        "pkg/mcp",
+        "pkg/memoryindex",
+        "pkg/observe",
+        "pkg/profile",
+        "pkg/router",
+        "pkg/runreg",
+        "pkg/storage",
+        "proto/pb",
+        "proto/pb/v2"
+      ],
+      "docs": [],
+      "internal/api/collections": [
+        "internal/store",
+        "pkg/bm25",
+        "pkg/embcontract"
+      ],
+      "internal/api/dualsearch": [
+        "internal/store",
+        "pipeline",
+        "pkg/embed"
+      ],
+      "internal/api/feedback": [
+        "pkg/router"
+      ],
+      "internal/api/memories": [
+        "pkg/access",
+        "pkg/mcp",
+        "pkg/memoryindex"
+      ],
+      "internal/api/memtraces": [
+        "internal/trajectory",
+        "pkg/audit"
+      ],
+      "internal/api/ontologies": [
+        "pkg/ontology"
+      ],
+      "internal/api/verify": [
+        "internal/metrics"
+      ],
+      "internal/api/workspaceartifacts": [
+        "internal/api/workspacesvc",
+        "pkg/workspace"
+      ],
+      "internal/api/workspaceattempt": [
+        "internal/api/workspacesvc",
+        "pkg/vectorstore",
+        "pkg/workspace"
+      ],
+      "internal/api/workspacecitations": [
+        "pkg/workspace"
+      ],
+      "internal/api/workspaceconflicts": [
+        "internal/api/workspacesvc",
+        "pkg/workspace"
+      ],
+      "internal/api/workspacehistory": [
+        "internal/api/workspacesvc",
+        "pkg/workspace"
+      ],
+      "internal/api/workspaceops": [
+        "internal/api/workspacesvc"
+      ],
+      "internal/api/workspacesvc": [
+        "pkg/workspace"
+      ],
+      "internal/archivechunk": [],
+      "internal/cluster": [
+        "internal/metrics",
+        "internal/store"
+      ],
+      "internal/contract": [],
+      "internal/grpc": [
+        "internal/contract",
+        "internal/metrics",
+        "internal/store",
+        "pipeline",
+        "pkg/access",
+        "pkg/aggregator",
+        "pkg/auth",
+        "pkg/bm25",
+        "pkg/chunker",
+        "pkg/embed",
+        "pkg/extract",
+        "pkg/fileio",
+        "pkg/graph",
+        "pkg/graphdb",
+        "pkg/ingest",
+        "pkg/llmcache",
+        "pkg/orchestrator",
+        "pkg/rerank",
+        "pkg/storage",
+        "pkg/temporal",
+        "proto/pb",
+        "proto/pb/v2"
+      ],
+      "internal/http": [
+        "internal/api/collections",
+        "internal/api/dualsearch",
+        "internal/api/feedback",
+        "internal/api/memories",
+        "internal/api/memtraces",
+        "internal/api/ontologies",
+        "internal/api/verify",
+        "internal/api/workspaceartifacts",
+        "internal/api/workspaceattempt",
+        "internal/api/workspacecitations",
+        "internal/api/workspaceconflicts",
+        "internal/api/workspacehistory",
+        "internal/api/workspaceops",
+        "internal/api/workspacesvc",
+        "internal/contract",
+        "internal/metrics",
+        "internal/store",
+        "internal/trajectory",
+        "pipeline",
+        "pkg/access",
+        "pkg/audit",
+        "pkg/auth",
+        "pkg/bm25",
+        "pkg/chatimport",
+        "pkg/chunker",
+        "pkg/community",
+        "pkg/docdetect",
+        "pkg/embcontract",
+        "pkg/embed",
+        "pkg/extract",
+        "pkg/fetch",
+        "pkg/git",
+        "pkg/governor",
+        "pkg/graph",
+        "pkg/graphdb",
+        "pkg/graphrank",
+        "pkg/graphstore",
+        "pkg/ingest",
+        "pkg/llm",
+        "pkg/llmcache",
+        "pkg/mcp",
+        "pkg/memoryindex",
+        "pkg/observe",
+        "pkg/orchestrator",
+        "pkg/rerank",
+        "pkg/router",
+        "pkg/runreg",
+        "pkg/sqlcompat",
+        "pkg/storage",
+        "pkg/structuredextract",
+        "pkg/taxonomy",
+        "pkg/temporal",
+        "pkg/vectorstore",
+        "pkg/vsamemory",
+        "pkg/workspace",
+        "proto/pb"
+      ],
+      "internal/metrics": [],
+      "internal/store": [
+        "internal/archivechunk",
+        "internal/metrics",
+        "internal/store/internal/fullsync",
+        "pkg/embcontract"
+      ],
+      "internal/store/internal/fullsync": [],
+      "internal/trajectory": [
+        "pkg/audit"
+      ],
+      "pipeline": [
+        "internal/metrics",
+        "internal/store",
+        "pkg/embcontract",
+        "pkg/embed",
+        "pkg/llm",
+        "pkg/rerank"
+      ],
+      "pkg/access": [
+        "pkg/workspace"
+      ],
+      "pkg/aggregator": [],
+      "pkg/audio": [],
+      "pkg/audit": [],
+      "pkg/auth": [],
+      "pkg/backup": [
+        "internal/archivechunk",
+        "internal/store",
+        "pkg/bm25",
+        "pkg/workspace"
+      ],
+      "pkg/bm25": [
+        "internal/archivechunk"
+      ],
+      "pkg/chatimport": [
+        "pkg/access"
+      ],
+      "pkg/chunker": [],
+      "pkg/classify": [],
+      "pkg/community": [
+        "internal/store",
+        "pkg/access",
+        "pkg/embed",
+        "pkg/llm",
+        "pkg/llmcache",
+        "pkg/sqlcompat"
+      ],
+      "pkg/consolidate": [
+        "pkg/memoryhall"
+      ],
+      "pkg/docdetect": [
+        "pkg/extract"
+      ],
+      "pkg/embcontract": [],
+      "pkg/embed": [
+        "internal/metrics",
+        "internal/store",
+        "pkg/embcontract"
+      ],
+      "pkg/extract": [
+        "pkg/audio"
+      ],
+      "pkg/fetch": [],
+      "pkg/fileio": [],
+      "pkg/git": [],
+      "pkg/governor": [],
+      "pkg/graph": [],
+      "pkg/graphdb": [
+        "internal/metrics",
+        "pkg/graph"
+      ],
+      "pkg/graphrank": [],
+      "pkg/graphstore": [
+        "internal/metrics",
+        "pkg/graphdb"
+      ],
+      "pkg/ingest": [
+        "pkg/access",
+        "pkg/storage"
+      ],
+      "pkg/llm": [
+        "internal/metrics",
+        "pkg/observe"
+      ],
+      "pkg/llmcache": [],
+      "pkg/llmproxy": [
+        "pkg/llmcache"
+      ],
+      "pkg/mcp": [
+        "internal/contract",
+        "internal/metrics",
+        "internal/store",
+        "pipeline",
+        "pkg/access",
+        "pkg/bm25",
+        "pkg/chatimport",
+        "pkg/community",
+        "pkg/consolidate",
+        "pkg/embcontract",
+        "pkg/embed",
+        "pkg/extract",
+        "pkg/git",
+        "pkg/graph",
+        "pkg/graphrank",
+        "pkg/ingest",
+        "pkg/llm",
+        "pkg/memoryhall",
+        "pkg/memoryindex",
+        "pkg/orchestrator",
+        "pkg/router",
+        "pkg/runreg",
+        "pkg/sqlcompat",
+        "pkg/storage"
+      ],
+      "pkg/memoryhall": [],
+      "pkg/memoryindex": [],
+      "pkg/observe": [],
+      "pkg/ontology": [],
+      "pkg/orchestrator": [
+        "internal/store",
+        "pkg/bm25",
+        "pkg/chunker",
+        "pkg/classify",
+        "pkg/community",
+        "pkg/embed",
+        "pkg/graph",
+        "pkg/graphdb",
+        "pkg/llm",
+        "pkg/llmcache",
+        "pkg/sqlcompat",
+        "pkg/temporal"
+      ],
+      "pkg/profile": [],
+      "pkg/rerank": [
+        "internal/metrics"
+      ],
+      "pkg/router": [
+        "pkg/temporal"
+      ],
+      "pkg/runreg": [],
+      "pkg/sqlcompat": [],
+      "pkg/storage": [],
+      "pkg/structuredextract": [],
+      "pkg/taxonomy": [
+        "pkg/access"
+      ],
+      "pkg/temporal": [],
+      "pkg/vectorstore": [
+        "internal/store"
+      ],
+      "pkg/vsa": [],
+      "pkg/vsamemory": [
+        "pkg/vsa"
+      ],
+      "pkg/workspace": [
+        "pkg/chunker",
+        "pkg/embcontract",
+        "pkg/vectorstore"
+      ],
+      "proto/pb": [],
+      "proto/pb/v2": []
+    },
+    "modules": [
+      "github.com/Azure/go-ntlmssp",
+      "github.com/KyleBanks/depth",
+      "github.com/PuerkitoBio/goquery",
+      "github.com/agnivade/levenshtein",
+      "github.com/andybalholm/brotli",
+      "github.com/andybalholm/cascadia",
+      "github.com/armon/go-metrics",
+      "github.com/aws/aws-sdk-go-v2",
+      "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream",
+      "github.com/aws/aws-sdk-go-v2/config",
+      "github.com/aws/aws-sdk-go-v2/credentials",
+      "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
+      "github.com/aws/aws-sdk-go-v2/internal/configsources",
+      "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2",
+      "github.com/aws/aws-sdk-go-v2/internal/v4a",
+      "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
+      "github.com/aws/aws-sdk-go-v2/service/internal/checksum",
+      "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url",
+      "github.com/aws/aws-sdk-go-v2/service/internal/s3shared",
+      "github.com/aws/aws-sdk-go-v2/service/kms",
+      "github.com/aws/aws-sdk-go-v2/service/s3",
+      "github.com/aws/aws-sdk-go-v2/service/signin",
+      "github.com/aws/aws-sdk-go-v2/service/sso",
+      "github.com/aws/aws-sdk-go-v2/service/ssooidc",
+      "github.com/aws/aws-sdk-go-v2/service/sts",
+      "github.com/aws/smithy-go",
+      "github.com/beevik/etree",
+      "github.com/beorn7/perks",
+      "github.com/boltdb/bolt",
+      "github.com/cespare/xxhash/v2",
+      "github.com/chewxy/math32",
+      "github.com/clipperhouse/uax29/v2",
+      "github.com/crewjam/saml",
+      "github.com/fatih/color",
+      "github.com/go-asn1-ber/asn1-ber",
+      "github.com/go-ldap/ldap/v3",
+      "github.com/go-openapi/jsonpointer",
+      "github.com/go-openapi/jsonreference",
+      "github.com/go-openapi/spec",
+      "github.com/go-openapi/swag",
+      "github.com/gofiber/fiber/v2",
+      "github.com/gofiber/swagger",
+      "github.com/golang-jwt/jwt/v4",
+      "github.com/google/uuid",
+      "github.com/hashicorp/go-hclog",
+      "github.com/hashicorp/go-immutable-radix",
+      "github.com/hashicorp/go-metrics",
+      "github.com/hashicorp/go-msgpack/v2",
+      "github.com/hashicorp/golang-lru",
+      "github.com/hashicorp/raft",
+      "github.com/hashicorp/raft-boltdb/v2",
+      "github.com/jackc/pgpassfile",
+      "github.com/jackc/pgservicefile",
+      "github.com/jackc/pgx/v5",
+      "github.com/jackc/puddle/v2",
+      "github.com/jonboulle/clockwork",
+      "github.com/josharian/intern",
+      "github.com/klauspost/compress",
+      "github.com/kljensen/snowball",
+      "github.com/mailru/easyjson",
+      "github.com/mattermost/xml-roundtrip-validator",
+      "github.com/mattn/go-colorable",
+      "github.com/mattn/go-isatty",
+      "github.com/mattn/go-runewidth",
+      "github.com/minio/sio",
+      "github.com/munnerz/goautoneg",
+      "github.com/ncruces/go-sqlite3",
+      "github.com/ncruces/go-sqlite3-wasm",
+      "github.com/ncruces/julianday",
+      "github.com/neo4j/neo4j-go-driver/v5",
+      "github.com/philhofer/fwd",
+      "github.com/prometheus/client_golang",
+      "github.com/prometheus/client_model",
+      "github.com/prometheus/common",
+      "github.com/russellhaering/goxmldsig",
+      "github.com/swaggo/files/v2",
+      "github.com/swaggo/swag",
+      "github.com/tinylib/msgp",
+      "github.com/tsawler/tabula",
+      "github.com/valyala/bytebufferpool",
+      "github.com/valyala/fasthttp",
+      "github.com/valyala/tcplisten",
+      "github.com/viterin/partial",
+      "github.com/viterin/vek",
+      "github.com/yuin/goldmark",
+      "go.etcd.io/bbolt",
+      "go.yaml.in/yaml/v2",
+      "golang.org/x/crypto",
+      "golang.org/x/exp",
+      "golang.org/x/image",
+      "golang.org/x/net",
+      "golang.org/x/sync",
+      "golang.org/x/sys",
+      "golang.org/x/text",
+      "golang.org/x/time",
+      "golang.org/x/tools",
+      "google.golang.org/genproto/googleapis/rpc",
+      "google.golang.org/grpc",
+      "google.golang.org/protobuf",
+      "gopkg.in/yaml.v3"
+    ],
+    "outside": [
+      "cmd/agent-hosts",
+      "cmd/audit",
+      "cmd/backup",
+      "cmd/benchmark",
+      "cmd/cli",
+      "cmd/contract",
+      "cmd/loadtest",
+      "cmd/migrate-chat-archive",
+      "cmd/migrate-chat-lexical",
+      "cmd/qwen3rerank",
+      "cmd/reconcile",
+      "pkg/agenthosts",
+      "pkg/llm/mock"
+    ],
+    "packages": 759,
+    "standard": 269,
+    "toolchain": "go version go1.27.5 darwin/arm64"
+  },
+  "runtime": {
+    "a": {
+      "files": [
+        ".levara-runtime.lock",
+        "levara.db",
+        "llm_cache.jsonl",
+        "personal/shard_0/meta.bin",
+        "personal/shard_0/meta.bin.wal"
+      ],
+      "jobs": {
+        "pending": 1
+      },
+      "memories": 1,
+      "tables": [
+        "access_group_members",
+        "access_groups",
+        "acl",
+        "api_keys",
+        "auth_sessions",
+        "chat_import_messages",
+        "chat_import_run_scopes",
+        "chat_import_runs",
+        "chat_import_sessions",
+        "community_members",
+        "consolidation_jobs",
+        "consolidation_runs",
+        "credential_epochs",
+        "data",
+        "dataset_data",
+        "dataset_shares",
+        "datasets",
+        "document_grants",
+        "document_index_publications",
+        "document_pipeline_statuses",
+        "document_resources",
+        "document_structured_artifacts",
+        "graph_communities",
+        "graph_edges",
+        "graph_nodes",
+        "graph_predicate_synonyms",
+        "heartbeats",
+        "ingest_pending_uploads",
+        "interaction_provenance",
+        "interactions",
+        "knowledge_collections",
+        "knowledge_documents",
+        "knowledge_domains",
+        "knowledge_taxonomy_runs",
+        "memories",
+        "memory_commits",
+        "memory_index_jobs",
+        "memory_sync_aliases",
+        "memory_sync_deletions",
+        "memory_sync_heads",
+        "memory_sync_incarnations",
+        "notebook_cells",
+        "notebooks",
+        "ontologies",
+        "personal_project",
+        "principals",
+        "roles",
+        "routing_weights",
+        "scim_directories",
+        "scim_groups",
+        "search_feedback",
+        "source_revision_counter",
+        "task_blockers",
+        "task_checkpoints",
+        "task_criteria",
+        "task_events",
+        "task_leases",
+        "task_memory_candidates",
+        "task_memory_links",
+        "task_receipts",
+        "task_steps",
+        "tasks",
+        "tenants",
+        "user_role",
+        "user_settings",
+        "user_tenant",
+        "users",
+        "vsa_fact_members",
+        "vsa_fact_shards"
+      ]
+    },
+    "b": {
+      "files": [
+        ".levara-runtime.lock",
+        "levara.db",
+        "llm_cache.jsonl",
+        "personal/shard_0/meta.bin",
+        "personal/shard_0/meta.bin.wal"
+      ],
+      "jobs": {},
+      "memories": 0,
+      "tables": [
+        "access_group_members",
+        "access_groups",
+        "acl",
+        "api_keys",
+        "auth_sessions",
+        "chat_import_messages",
+        "chat_import_run_scopes",
+        "chat_import_runs",
+        "chat_import_sessions",
+        "community_members",
+        "consolidation_jobs",
+        "consolidation_runs",
+        "credential_epochs",
+        "data",
+        "dataset_data",
+        "dataset_shares",
+        "datasets",
+        "document_grants",
+        "document_index_publications",
+        "document_pipeline_statuses",
+        "document_resources",
+        "document_structured_artifacts",
+        "graph_communities",
+        "graph_edges",
+        "graph_nodes",
+        "graph_predicate_synonyms",
+        "heartbeats",
+        "ingest_pending_uploads",
+        "interaction_provenance",
+        "interactions",
+        "knowledge_collections",
+        "knowledge_documents",
+        "knowledge_domains",
+        "knowledge_taxonomy_runs",
+        "memories",
+        "memory_commits",
+        "memory_index_jobs",
+        "memory_sync_aliases",
+        "memory_sync_deletions",
+        "memory_sync_heads",
+        "memory_sync_incarnations",
+        "notebook_cells",
+        "notebooks",
+        "ontologies",
+        "personal_project",
+        "principals",
+        "roles",
+        "routing_weights",
+        "scim_directories",
+        "scim_groups",
+        "search_feedback",
+        "source_revision_counter",
+        "task_blockers",
+        "task_checkpoints",
+        "task_criteria",
+        "task_events",
+        "task_leases",
+        "task_memory_candidates",
+        "task_memory_links",
+        "task_receipts",
+        "task_steps",
+        "tasks",
+        "tenants",
+        "user_role",
+        "user_settings",
+        "user_tenant",
+        "users",
+        "vsa_fact_members",
+        "vsa_fact_shards"
+      ]
+    },
+    "closed": {
+      "processes": {
+        "registry": {
+          "cpu_pct": 0.0097,
+          "files": [
+            "log",
+            "state/.levara-runtime.lock",
+            "state/registry.sock"
+          ],
+          "inet": 0,
+          "rss_mib": 17.94,
+          "written_bytes": 0
+        }
+      },
+      "seconds": 65.001
+    },
+    "core": [
+      "delete_memory",
+      "doctor",
+      "get_project_context",
+      "levara_instructions",
+      "list_memories",
+      "pin_memory",
+      "recall_memory",
+      "save_memory",
+      "search",
+      "set_context",
+      "supersede_memory",
+      "unpin_memory",
+      "wake_up"
+    ],
+    "empty": {
+      "processes": {
+        "registry": {
+          "cpu_pct": 0.0003,
+          "files": [
+            "log",
+            "state/.levara-runtime.lock",
+            "state/registry.sock"
+          ],
+          "inet": 0,
+          "rss_mib": 18.22,
+          "written_bytes": 0
+        }
+      },
+      "seconds": 65.006
+    },
+    "one": {
+      "processes": {
+        "a": {
+          "cpu_pct": 0.0745,
+          "files": [
+            "a/.levara",
+            "a/.levara/data/.levara-runtime.lock",
+            "a/.levara/data/levara.db",
+            "a/.levara/data/levara.db-shm",
+            "a/.levara/data/levara.db-wal",
+            "a/.levara/data/llm_cache.jsonl",
+            "a/.levara/data/personal/shard_0/meta.bin",
+            "a/.levara/data/personal/shard_0/meta.bin.wal",
+            "log"
+          ],
+          "inet": 0,
+          "rss_mib": 10.52,
+          "written_bytes": 0
+        },
+        "registry": {
+          "cpu_pct": 0.0174,
+          "files": [
+            "log",
+            "state/.levara-runtime.lock",
+            "state/registry.sock"
+          ],
+          "inet": 0,
+          "rss_mib": 15.81,
+          "written_bytes": 0
+        }
+      },
+      "seconds": 65.007
+    },
+    "two": {
+      "processes": {
+        "a": {
+          "cpu_pct": 0.0722,
+          "files": [
+            "a/.levara",
+            "a/.levara/data/.levara-runtime.lock",
+            "a/.levara/data/levara.db",
+            "a/.levara/data/levara.db-shm",
+            "a/.levara/data/levara.db-wal",
+            "a/.levara/data/llm_cache.jsonl",
+            "a/.levara/data/personal/shard_0/meta.bin",
+            "a/.levara/data/personal/shard_0/meta.bin.wal",
+            "log"
+          ],
+          "inet": 0,
+          "rss_mib": 19.33,
+          "written_bytes": 0
+        },
+        "b": {
+          "cpu_pct": 0.0606,
+          "files": [
+            "b/.levara",
+            "b/.levara/data/.levara-runtime.lock",
+            "b/.levara/data/levara.db",
+            "b/.levara/data/levara.db-shm",
+            "b/.levara/data/levara.db-wal",
+            "b/.levara/data/llm_cache.jsonl",
+            "b/.levara/data/personal/shard_0/meta.bin",
+            "b/.levara/data/personal/shard_0/meta.bin.wal",
+            "log"
+          ],
+          "inet": 0,
+          "rss_mib": 27.38,
+          "written_bytes": 0
+        },
+        "registry": {
+          "cpu_pct": 0.0006,
+          "files": [
+            "log",
+            "state/.levara-runtime.lock",
+            "state/registry.sock"
+          ],
+          "inet": 0,
+          "rss_mib": 14.12,
+          "written_bytes": 0
+        }
+      },
+      "seconds": 65.006
+    }
+  }
+}

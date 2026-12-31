@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {"key":"r61","speaker":"Ines","owner":"kiln","day":"2034-02-03","text":"I stamped this morning's batch of oval breakfast bowls with the clay slip code Sorrel. The code is under the foot of every bowl in that batch."},
+    {"key":"r23","speaker":"Mo","owner":"kiln","day":"2034-02-04","text":"You asked me to check our mixing book. The sole pigment in Sorrel slip is hematite. I found the pigment entry, but the supplier column is blank."},
+    {"key":"r48","speaker":"Han","owner":"kiln","day":"2034-02-06","text":"At noon today I signed the front kiln gauge inspection ticket. I wrote 824 degrees Celsius as the temperature I read at noon."},
+    {"key":"r37","speaker":"Ari","owner":"kiln","day":"2034-02-06","text":"My signed ticket for that same noon reading on the front kiln gauge says 831 degrees Celsius. Both inspection tickets are still filed as equally authoritative."},
+    {"key":"r82","speaker":"Sol","owner":"kiln","day":"2034-02-06","text":"I took the noon rear kiln gauge reading today. Its signed inspection ticket gives 766 degrees Celsius. The rear kiln has its own gauge."},
+    {"key":"r13","speaker":"Dora","owner":"canal","day":"2033-10-08","text":"This is the towpath notice for Laurel lock. From 1 October through 19 October inclusive the first public opening is at 07:10 each morning."},
+    {"key":"r54","speaker":"Ivo","owner":"canal","day":"2033-10-18","text":"I posted a revised towpath notice for Laurel lock. Starting on 20 October the first public opening is at 08:25 each morning. Its changeover date is printed at the top."},
+    {"key":"r78","speaker":"Fen","owner":"canal","day":"2033-10-20","text":"I have the signed stewards' return for today's single Laurel lock drill. The muster point entered for that drill is Dockside. Access is on foot."},
+    {"key":"r39","speaker":"Vik","owner":"canal","day":"2033-10-20","text":"My signed wardens' return gives Foundry as the muster point for the same Laurel lock drill today. Neither return takes precedence and both stand."},
+    {"key":"r95","speaker":"Caz","owner":"canal","day":"2033-10-20","text":"The separate Alder lock drill today musters at Eastgate. That's the name recorded on the single signed return for Alder, a different lock from Laurel."},
+    {"key":"r45","speaker":"Paz","owner":"survey","day":"2035-07-09","text":"I tied the tag Wren to the sounding balloon released from the north meadow this afternoon. That's the flight tag in our launch register."},
+    {"key":"r68","speaker":"Ken","owner":"survey","day":"2035-07-10","text":"I've finished filing flight Wren. The envelope containing its original thermograph strip went into drawer Maple. The envelope lists no recipient."},
+    {"key":"r21","speaker":"Eda","owner":"survey","day":"2035-07-11","text":"The field copy I signed records Perch as the landing field of flight Mica on 11 July. We had one landing for that flight."},
+    {"key":"r53","speaker":"Gil","owner":"survey","day":"2035-07-11","text":"The office copy I signed records Larch as the landing field for that same Mica flight on 11 July. Both copies are current and have equal standing."},
+    {"key":"r84","speaker":"Bea","owner":"survey","day":"2035-07-11","text":"I ran the recovery for flight Opal on 11 July. It landed in Clover field, according to its signed landing report."}
+  ],
+  "questions": [
+    {"id":"v73","owner":"kiln","text":"Which pigment was used in the slip on the oval breakfast bowls from 3 February?"},
+    {"id":"v19","owner":"kiln","text":"Which company supplied the pigment for the slip on the oval breakfast bowls from 3 February?"},
+    {"id":"v54","owner":"kiln","text":"What noon temperature in degrees Celsius do the signed inspection tickets give for the front kiln gauge on 6 February?"},
+    {"id":"v87","owner":"kiln","text":"What noon temperature in degrees Celsius does the signed inspection ticket give for the rear kiln gauge on 6 February?"},
+    {"id":"v41","owner":"canal","text":"What time was the first public opening of Laurel lock scheduled for on 19 October?"},
+    {"id":"v98","owner":"canal","text":"What time was the last public opening of Laurel lock scheduled for on 19 October?"},
+    {"id":"v20","owner":"canal","text":"Where do the signed returns place the muster point for the Laurel lock drill on 20 October?"},
+    {"id":"v67","owner":"canal","text":"Where does the signed return place the muster point for the Alder lock drill on 20 October?"},
+    {"id":"v38","owner":"survey","text":"In which drawer was the original thermograph strip from the north meadow launch on 9 July filed?"},
+    {"id":"v85","owner":"survey","text":"Who was the intended recipient of the original thermograph strip from the north meadow launch on 9 July?"},
+    {"id":"v12","owner":"survey","text":"Which landing field is recorded for flight Mica on 11 July?"},
+    {"id":"v60","owner":"survey","text":"Which landing field is recorded for flight Opal on 11 July?"}
+  ]
+}

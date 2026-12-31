@@ -59,12 +59,40 @@ func arrayOfObjectsProp(itemSchema map[string]any, desc string) map[string]any {
 // / recall_memory / recall_chat.
 func searchResultItemSchema() map[string]any {
 	return objectSchema(map[string]any{
-		"id":         stringProp("Stable result ID."),
-		"score":      numberProp("Fused / rerank score — higher is better."),
-		"text":       stringProp("Snippet of chunk text or entity name."),
-		"collection": stringProp("Source collection."),
-		"metadata":   stringProp("Serialized chunk or entity metadata (room, tags, dataset_id, ...)."),
+		"id":           stringProp("Stable result ID."),
+		"score":        numberProp("Retrieval score. PRECISE preserves the score from the first retrieval stage."),
+		"rerank_score": numberProp("MiniLM relevance logit in PRECISE. Higher ranks first."),
+		"reranked":     booleanProp("Whether this hit was scored by the reranker."),
+		"text":         stringProp("Snippet of chunk text or entity name."),
+		"collection":   stringProp("Source collection."),
+		"metadata":     stringProp("Serialized chunk or entity metadata (room, tags, dataset_id, ...)."),
 	})
+}
+
+func workspaceSpanSchema() map[string]any {
+	return objectSchema(map[string]any{
+		"byte_start": integerProp("Inclusive UTF-8 byte offset, counting from zero."),
+		"byte_end":   integerProp("Exclusive UTF-8 byte offset, counting from zero."),
+		"line_start": integerProp("First source line, counting from one."),
+		"line_end":   integerProp("Last source line, inclusive."),
+	}, "byte_start", "byte_end", "line_start", "line_end")
+}
+
+func workspaceChunkCitationSchema() map[string]any {
+	return objectSchema(map[string]any{
+		"source_id":   stringProp("Chunk source ID."),
+		"generation":  stringProp("Indexed generation."),
+		"chunk_id":    stringProp("Chunk ID."),
+		"vector_id":   stringProp("Vector ID."),
+		"file_digest": stringProp("Digest of indexed Markdown. Compare with workspace_read before quoting."),
+		"source_span": workspaceSpanSchema(),
+	})
+}
+
+func workspaceSearchHitSchema() map[string]any {
+	hit := searchResultItemSchema()
+	hit["properties"].(map[string]any)["citation"] = workspaceChunkCitationSchema()
+	return hit
 }
 
 // runStatusSchema describes a pipeline run's observable state — matches

@@ -2,6 +2,10 @@ package bm25
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -55,6 +59,89 @@ func TestSearchRussian(t *testing.T) {
 	}
 	if results[0].ID != "r1" {
 		t.Errorf("expected r1, got %s", results[0].ID)
+	}
+}
+
+func TestRussianInflectionsFindSameDocument(t *testing.T) {
+	idx := NewIndex()
+	idx.Add("grove", "Садовники ухаживают за молодыми берёзами.", "trees")
+	idx.Add("other", "Мастерская получила заказ.", "")
+	for _, query := range []string{"садовникам", "молодых", "березы", "БЕРЁЗА"} {
+		results := idx.SearchRussian(query, 2)
+		if len(results) != 1 || results[0].ID != "grove" || results[0].Metadata != "trees" {
+			t.Errorf("search(%q) = %v, want grove", query, results)
+		}
+	}
+	if hits := idx.Search("садовникам", 2); len(hits) != 0 {
+		t.Fatalf("literal search matched inflections: %v", hits)
+	}
+}
+
+func TestRussianAnalysisPreservesLiteralTerms(t *testing.T) {
+	got := tokenize("Widgets API42_01 Блок7 APIполями Київ 日本語 когда не ни оси")
+	for i, word := range got {
+		got[i] = lexicalTerm(word)
+	}
+	want := []string{"widgets", "api42", "01", "блок7", "apiполями", "київ", "日本語", "когда", "не", "ни", "оси"}
+	if !slices.Equal(got, want) {
+		t.Errorf("tokens = %q, want %q", got, want)
+	}
+}
+
+func TestRussianAnalysisReplaysLegacySnapshotAndMutations(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index.jsonl")
+	if err := os.WriteFile(path, []byte(`{"i":"tool","t":"кисточками","m":"paint"}`+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	idx, err := LoadSnapshot(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hits := idx.SearchRussian("кисточка", 1); len(hits) != 1 || hits[0].Metadata != "paint" {
+		t.Fatalf("replayed search = %v, want paint", hits)
+	}
+	idx.Add("tool", "карандашами", "draw")
+	if hits := idx.SearchRussian("кисточек кисточками", 1); len(hits) != 0 {
+		t.Fatalf("replaced postings = %v", hits)
+	}
+	if hits := idx.SearchRussian("карандаши", 1); len(hits) != 1 || hits[0].Metadata != "draw" {
+		t.Fatalf("replacement search = %v, want draw", hits)
+	}
+	idx.Remove("tool")
+	if hits := idx.SearchRussian("карандаши", 1); len(hits) != 0 {
+		t.Fatalf("removed postings = %v", hits)
+	}
+	if len(idx.russianForms) != 0 {
+		t.Fatalf("removed forms = %v", idx.russianForms)
+	}
+	idx.Add("tool", "карандашами", "")
+	idx.Clear()
+	if len(idx.russianForms) != 0 {
+		t.Fatalf("cleared forms = %v", idx.russianForms)
+	}
+}
+
+func TestRussianScoresMatchCanonicallyIndexedText(t *testing.T) {
+	idx, reference := NewIndex(), NewIndex()
+	normalize := func(text string) string {
+		terms := tokenize(text)
+		for i, term := range terms {
+			terms[i] = lexicalTerm(term)
+		}
+		return strings.Join(terms, " ")
+	}
+	// Столовая stems to столов, while the literal word столов stems to стол.
+	// Keep them separate even when both occur in the same index.
+	for id, text := range []string{"стол столы столами", "ряд столов", "столовая", "берег"} {
+		idx.Add(fmt.Sprint(id), text, "")
+		reference.Add(fmt.Sprint(id), normalize(text), "")
+	}
+	for _, query := range []string{"стол", "столах", "столовую", "столами стол"} {
+		got := idx.SearchRussian(query, 10)
+		want := reference.Search(normalize(query), 10)
+		if !slices.Equal(got, want) {
+			t.Errorf("search(%q) = %v, want %v", query, got, want)
+		}
 	}
 }
 
@@ -145,6 +232,25 @@ func TestHybridWeights(t *testing.T) {
 	r2 := HybridSearch(vectorResults, bm25Results, 2, 1.0, 10.0)
 	if r2[0].ID != "bm25-only" {
 		t.Errorf("with high bm25 weight, bm25-only should be first, got %s", r2[0].ID)
+	}
+}
+
+func TestHybridLexicalEvidencePreservesUnionAndInitialRanks(t *testing.T) {
+	vector := []VectorResult{{ID: "v", Metadata: "vector metadata"}}
+	lexical := []Result{{ID: "l", Score: 3}}
+	// A tie moved the vector hit into the prefix. Use its first observed
+	// deeper rank and retain the original rank and score for the lexical hit.
+	deeper := []Result{{ID: "new", Score: 3}, {ID: "v", Score: 3}, {ID: "l", Score: 2}, {ID: "v", Score: 1}}
+	results := HybridSearchWithLexicalEvidence(vector, lexical, deeper, 10, 2, 1)
+	if len(results) != 2 {
+		t.Fatalf("changed candidate union: %+v", results)
+	}
+	v, l := results[0], results[1]
+	if v.ID != "v" || v.BM25Rank != 2 || v.BM25Score != 3 || v.FusedScore != 2.0/61+1.0/62 || v.Metadata != "vector metadata" {
+		t.Errorf("unexpected vector corroboration: %+v", v)
+	}
+	if l.ID != "l" || l.BM25Rank != 1 || l.BM25Score != 3 || l.FusedScore != 1.0/61 {
+		t.Errorf("initial lexical contribution changed: %+v", l)
 	}
 }
 

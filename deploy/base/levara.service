@@ -1,12 +1,13 @@
 [Unit]
 Description=Levara Vector DB (HNSW + BM25 + WAL + gRPC)
-After=network.target qwythos-levara.service qwen3-embed.service qwen3-rerank-front.service
-Wants=qwythos-levara.service qwen3-embed.service qwen3-rerank-front.service
+After=network.target qwythos-levara.service levara-embeddinggemma.service
+Wants=qwythos-levara.service levara-embeddinggemma.service
 
 [Service]
 Type=simple
 User=stek0v
 WorkingDirectory=/home/stek0v/levara-qwen3
+Environment=EMBEDDING_MODEL=embeddinggemma-2-q8_0 EMBEDDING_ENDPOINT=http://127.0.0.1:9101/v1/embeddings EMBEDDING_DIMENSIONS=768
 EnvironmentFile=-/home/stek0v/levara-qwen3/levara.env
 ExecStart=/home/stek0v/levara-qwen3/start-levara.sh
 Restart=on-failure

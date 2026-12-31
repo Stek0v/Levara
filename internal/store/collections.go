@@ -9,9 +9,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/stek0v/levara/pkg/embcontract"
@@ -131,12 +133,17 @@ func saveCollectionMeta(colDir string, meta *CollectionMeta) error {
 // CollectionManager manages multiple Levara instances, one per collection.
 // Each collection has its own HNSW index, WAL, Arena, and DiskStore.
 type CollectionManager struct {
-	mu          sync.RWMutex
-	collections map[string]*Levara
-	metas       map[string]*CollectionMeta
-	dim         int
-	basePath    string
-	hnswCfg     HNSWConfig
+	filterSearch           func(string, []VectroRecord) ([]VectroRecord, error)
+	serializedMemoryWrites bool
+
+	mu            sync.RWMutex
+	collections   map[string]*Levara
+	metas         map[string]*CollectionMeta
+	dim           int
+	basePath      string
+	hnswCfg       HNSWConfig
+	hnswSnapshots bool
+	lazy          *lazyState
 	// defaultModel is stamped onto collections auto-created via the lazy
 	// Insert -> getOrCreate path so they don't end up with an empty
 	// embedding_model (findings P2.1). Set from the server's EMBEDDING_MODEL.
@@ -146,10 +153,25 @@ type CollectionManager struct {
 	searchGroup     singleflight.Group
 }
 
+// CollectionManagerOptions controls optional storage accelerators. HNSW
+// snapshots are disabled by default so existing callers retain WAL rebuild
+// behavior until they explicitly opt in.
+type CollectionManagerOptions struct {
+	HNSWSnapshots          bool
+	Lazy                   bool
+	SerializedMemoryWrites bool // Personal uses one SQLite writer for memory sidecars
+}
+
 // NewCollectionManager creates a manager for named collections.
 // Existing collections are loaded from disk on startup.
 // An optional HNSWConfig can be provided; DefaultHNSWConfig() is used otherwise.
 func NewCollectionManager(dim int, basePath string, cfg ...HNSWConfig) (*CollectionManager, error) {
+	return NewCollectionManagerWithOptions(dim, basePath, CollectionManagerOptions{}, cfg...)
+}
+
+// NewCollectionManagerWithOptions creates a collection manager with explicit
+// opt-in storage behavior.
+func NewCollectionManagerWithOptions(dim int, basePath string, options CollectionManagerOptions, cfg ...HNSWConfig) (*CollectionManager, error) {
 	hnswCfg := DefaultHNSWConfig()
 	if len(cfg) > 0 {
 		hnswCfg = cfg[0]
@@ -161,13 +183,18 @@ func NewCollectionManager(dim int, basePath string, cfg ...HNSWConfig) (*Collect
 	}
 
 	cm := &CollectionManager{
-		collections: make(map[string]*Levara),
-		metas:       make(map[string]*CollectionMeta),
-		dim:         dim,
-		basePath:    collectionsDir,
-		hnswCfg:     hnswCfg,
+		collections:            make(map[string]*Levara),
+		metas:                  make(map[string]*CollectionMeta),
+		dim:                    dim,
+		basePath:               collectionsDir,
+		hnswCfg:                hnswCfg,
+		hnswSnapshots:          options.HNSWSnapshots,
+		serializedMemoryWrites: options.SerializedMemoryWrites,
 	}
 
+	if options.Lazy {
+		cm.lazy = &lazyState{lastUse: make(map[string]*atomic.Int64)}
+	}
 	// Load existing collections from disk
 	entries, err := os.ReadDir(collectionsDir)
 	if err != nil {
@@ -181,12 +208,24 @@ func NewCollectionManager(dim int, basePath string, cfg ...HNSWConfig) (*Collect
 			// Determine dimension: from meta.json if exists, otherwise global default
 			colDim := dim
 			meta, metaErr := loadCollectionMeta(colDir)
+			if options.Lazy {
+				if metaErr != nil {
+					return nil, fmt.Errorf("read metadata for %q: %w", name, metaErr)
+				}
+				if meta.Name != name || meta.EmbeddingDim <= 0 || meta.EmbeddingDim > PageSizeBytes/4 {
+					return nil, fmt.Errorf("invalid metadata for collection %q", name)
+				}
+				ensureCollectionContract(meta)
+				cm.collections[name] = nil
+				cm.metas[name] = meta
+				continue
+			}
 			if metaErr == nil && meta.EmbeddingDim > 0 {
 				colDim = meta.EmbeddingDim
 			}
 
 			dbPath := filepath.Join(colDir, "meta.bin")
-			db, err := NewLevara(colDim, dbPath, hnswCfg)
+			db, err := cm.openCollection(colDim, dbPath)
 			if err != nil {
 				fmt.Printf("WARNING: failed to load collection %q (dim=%d): %v\n", name, colDim, err)
 				continue
@@ -230,7 +269,7 @@ func NewCollectionManager(dim int, basePath string, cfg ...HNSWConfig) (*Collect
 		}
 	}
 	if len(cm.metas) > 0 {
-		fmt.Printf("Collection summary: %d collections loaded\n", len(cm.metas))
+		fmt.Printf("Collection summary: %d collections registered\n", len(cm.metas))
 		for d, n := range dimCounts {
 			fmt.Printf("  dim=%d: %d collections\n", d, n)
 		}
@@ -246,6 +285,55 @@ func NewCollectionManager(dim int, basePath string, cfg ...HNSWConfig) (*Collect
 	}
 
 	return cm, nil
+}
+
+const hnswSnapshotFilename = "hnsw.snapshot"
+
+func (cm *CollectionManager) openCollection(dim int, dbPath string) (*Levara, error) {
+	if !cm.hnswSnapshots {
+		return NewLevara(dim, dbPath, cm.hnswCfg)
+	}
+	snapshotPath := filepath.Join(filepath.Dir(dbPath), hnswSnapshotFilename)
+	if _, err := os.Lstat(snapshotPath); errors.Is(err, os.ErrNotExist) {
+		return cm.rebuildAndPublishSnapshot(dim, dbPath, snapshotPath)
+	} else if err != nil {
+		return nil, err
+	}
+	db, used, err := openV3SnapshotOrRebuild(dim, dbPath, snapshotPath, true, cm.hnswCfg)
+	if err != nil {
+		return nil, err
+	}
+	if !used {
+		cm.publishSnapshotBestEffort(db, snapshotPath)
+	} else if cm.lazy != nil && db.wal.snapshotPrefix < db.walCheckpointBaseline {
+		// Short sessions can close before idle eviction. Cover a substantial
+		// replayed tail once, while this handle is still private.
+		if err := publishWALSnapshot(db, snapshotPath, true); err != nil {
+			fmt.Printf("WARNING: failed to refresh HNSW snapshot %q: %v\n", snapshotPath, err)
+		}
+	}
+	return db, nil
+}
+
+func (cm *CollectionManager) rebuildAndPublishSnapshot(dim int, dbPath, snapshotPath string) (*Levara, error) {
+	db, err := NewLevara(dim, dbPath, cm.hnswCfg)
+	if err != nil {
+		return nil, err
+	}
+	if cm.lazy != nil && db.walCheckpointBaseline == 0 {
+		// Match the small pages used on reopening an empty snapshot.
+		// Set the stride only before the first arena offset exists.
+		db.arena.vectorsPerPage = min(db.arena.vectorsPerPage, 256)
+	}
+	cm.publishSnapshotBestEffort(db, snapshotPath)
+	return db, nil
+}
+
+func (cm *CollectionManager) publishSnapshotBestEffort(db *Levara, snapshotPath string) {
+	err := publishWALSnapshot(db, snapshotPath, false)
+	if err != nil {
+		fmt.Printf("WARNING: failed to publish HNSW snapshot %q: %v\n", snapshotPath, err)
+	}
 }
 
 // SetDefaultModel sets the embedding model stamped onto collections created
@@ -302,37 +390,71 @@ func (cm *CollectionManager) CreateWithMeta(name, embeddingModel, distanceMetric
 
 // CreateWithDim creates a collection with a specific dimension (can differ from global default).
 func (cm *CollectionManager) CreateWithDim(name string, dim int, embeddingModel, distanceMetric string) error {
+	return cm.createWithDim(name, dim, embeddingModel, distanceMetric, nil)
+}
+
+// CreateWithContract creates a destination in the requested space or accepts an
+// existing one with exactly that contract. It never relabels existing vectors.
+func (cm *CollectionManager) CreateWithContract(name string, contract EmbeddingContract) error {
+	contract = contract.Normalized()
+	if contract.Empty() || contract.Dim <= 0 {
+		return fmt.Errorf("%w: collection %q requires an encoder and dimension", ErrEmbeddingContractMismatch, name)
+	}
+	return cm.createWithDim(name, contract.Dim, contract.Encoder, contract.Metric, &contract)
+}
+
+func (cm *CollectionManager) createWithDim(name string, dim int, embeddingModel, distanceMetric string, exact *EmbeddingContract) error {
 	colDir, err := safeCollectionDir(cm.basePath, name)
 	if err != nil {
 		return err
 	}
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
+	if cm.lazy != nil && cm.lazy.closed {
+		return os.ErrClosed
+	}
 	if _, exists := cm.collections[name]; exists {
-		return nil // idempotent
+		if exact != nil {
+			m := cm.metas[name]
+			version := exact.Fingerprint()
+			if m == nil || m.EmbeddingModel != exact.Encoder || m.EmbeddingDim != exact.Dim ||
+				!strings.EqualFold(m.DistanceMetric, exact.Metric) || m.EmbeddingVersion != version ||
+				m.EmbeddingContract == nil || m.EmbeddingContract.Fingerprint() != version {
+				return fmt.Errorf("%w: collection %q already exists in another embedding space", ErrEmbeddingContractMismatch, name)
+			}
+		}
+		return nil
 	}
 
 	if dim <= 0 {
 		dim = cm.dim
+		if embeddingModel == "" {
+			embeddingModel = cm.defaultModel
+		}
 	}
 
-	if err := os.MkdirAll(colDir, 0755); err != nil {
+	mkdir := os.MkdirAll
+	if cm.lazy != nil {
+		mkdir = os.Mkdir
+	}
+	if err := mkdir(colDir, 0755); err != nil {
 		return fmt.Errorf("create collection dir: %w", err)
 	}
 
 	dbPath := filepath.Join(colDir, "meta.bin")
-	db, err := NewLevara(dim, dbPath, cm.hnswCfg)
+	db, err := cm.openCollection(dim, dbPath)
 	if err != nil {
 		return fmt.Errorf("create collection %q: %w", name, err)
 	}
-
-	cm.collections[name] = db
 
 	if distanceMetric == "" {
 		distanceMetric = "cosine"
 	}
 	contract := cm.resolveEmbeddingContractLocked(embeddingModel, dim, distanceMetric)
+	if exact != nil {
+		contract = *exact
+	}
 	meta := &CollectionMeta{
 		Name:           name,
 		EmbeddingModel: embeddingModel,
@@ -344,8 +466,13 @@ func (cm *CollectionManager) CreateWithDim(name string, dim int, embeddingModel,
 		meta.EmbeddingVersion = contract.Fingerprint()
 		meta.EmbeddingContract = &contract
 	}
-	_ = saveCollectionMeta(colDir, meta)
+	if err := saveCollectionMeta(colDir, meta); (cm.lazy != nil || exact != nil) && err != nil {
+		_ = db.Close()
+		return fmt.Errorf("save collection contract: %w", err)
+	}
+	cm.collections[name] = db
 	cm.metas[name] = meta
+	cm.trackLocked(name)
 
 	return nil
 }
@@ -374,15 +501,24 @@ func (cm *CollectionManager) Drop(name string) error {
 	if err != nil {
 		return err
 	}
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
 	db, exists := cm.collections[name]
 	if !exists {
 		return fmt.Errorf("collection %q not found", name)
 	}
 
-	db.Close()
+	if db != nil {
+		err = db.Close()
+		if cm.lazy != nil {
+			delete(cm.lazy.lastUse, name)
+			cm.collections[name] = nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 	delete(cm.collections, name)
 	delete(cm.metas, name)
 
@@ -409,8 +545,8 @@ func (cm *CollectionManager) Rename(oldName, newName string) error {
 		return err
 	}
 
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
 	db, exists := cm.collections[oldName]
 	if !exists {
@@ -430,7 +566,17 @@ func (cm *CollectionManager) Rename(oldName, newName string) error {
 	// the directory. If reopen fails after rename, we restore the original
 	// state by renaming back — best-effort, since a failure here means the
 	// on-disk layout no longer matches the in-memory map.
+	if cm.lazy != nil {
+		db, err = cm.openLocked(oldName)
+		if err != nil {
+			return err
+		}
+		delete(cm.lazy.lastUse, oldName)
+	}
 	if err := db.Close(); err != nil {
+		if cm.lazy != nil {
+			cm.collections[oldName] = nil
+		}
 		return fmt.Errorf("close source for rename: %w", err)
 	}
 	delete(cm.collections, oldName)
@@ -440,23 +586,30 @@ func (cm *CollectionManager) Rename(oldName, newName string) error {
 		// left with a dangling entry. If this fails too, the caller has a
 		// real on-disk problem and needs to restart.
 		dbPath := filepath.Join(oldDir, "meta.bin")
-		if reopened, rErr := NewLevara(db.dim, dbPath, cm.hnswCfg); rErr == nil {
+		if reopened, rErr := cm.openCollection(db.dim, dbPath); rErr == nil {
 			cm.collections[oldName] = reopened
+			cm.trackLocked(oldName)
+		} else if cm.lazy != nil {
+			cm.collections[oldName] = nil
 		}
 		return fmt.Errorf("rename %q→%q on disk: %w", oldName, newName, err)
 	}
 
 	newDbPath := filepath.Join(newDir, "meta.bin")
-	reopened, err := NewLevara(db.dim, newDbPath, cm.hnswCfg)
+	reopened, err := cm.openCollection(db.dim, newDbPath)
 	if err != nil {
 		// Roll back the directory rename. If THAT fails, the collection is
 		// stranded under the new on-disk name but absent from the map —
 		// the operator will need to restart Levara so NewCollectionManager
 		// re-discovers it.
 		_ = os.Rename(newDir, oldDir)
+		if cm.lazy != nil {
+			cm.collections[oldName] = nil
+		}
 		return fmt.Errorf("reopen %q after rename: %w", newName, err)
 	}
 	cm.collections[newName] = reopened
+	cm.trackLocked(newName)
 
 	// Update meta to reflect the new name. Old meta is removed from the
 	// map; the on-disk meta file is re-saved under the new directory.
@@ -525,7 +678,18 @@ func (cm *CollectionManager) Has(name string) bool {
 }
 
 // Get returns the Levara instance for a collection.
+// Raw handles have no release signal and therefore disable idle eviction.
+// Use Acquire for short-lived access.
 func (cm *CollectionManager) Get(name string) (*Levara, error) {
+	if cm.lazy != nil {
+		cm.lockStorage()
+		defer cm.unlockStorage()
+		db, err := cm.openLocked(name)
+		if err == nil {
+			delete(cm.lazy.lastUse, name)
+		}
+		return db, err
+	}
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
 
@@ -536,30 +700,19 @@ func (cm *CollectionManager) Get(name string) (*Levara, error) {
 	return db, nil
 }
 
-// getOrCreate returns existing collection or creates it with default dim.
-func (cm *CollectionManager) getOrCreate(name string) (*Levara, error) {
-	cm.mu.RLock()
-	db, exists := cm.collections[name]
-	cm.mu.RUnlock()
-
-	if exists {
-		return db, nil
+func (cm *CollectionManager) acquireOrCreate(name string) (*Levara, func(), error) {
+	if !cm.Has(name) {
+		if err := cm.Create(name); err != nil {
+			return nil, nil, err
+		}
 	}
-
-	if err := cm.Create(name); err != nil {
-		return nil, err
-	}
-	return cm.Get(name)
+	return cm.Acquire(name)
 }
 
 // GetOrCreateWithDim returns existing collection or creates it with specific dim.
 func (cm *CollectionManager) GetOrCreateWithDim(name string, dim int, model string) (*Levara, error) {
-	cm.mu.RLock()
-	db, exists := cm.collections[name]
-	cm.mu.RUnlock()
-
-	if exists {
-		return db, nil
+	if cm.Has(name) {
+		return cm.Get(name)
 	}
 
 	if err := cm.CreateWithDim(name, dim, model, "cosine"); err != nil {
@@ -586,7 +739,13 @@ func (cm *CollectionManager) DefaultDim() int {
 // Insert inserts a record into a collection (auto-creates if not exists).
 // Validates vector dimension against collection metadata before insert.
 func (cm *CollectionManager) Insert(collection, id string, vec []float32, meta interface{}) error {
-	hook, err := cm.InsertDeferredHook(collection, id, vec, meta)
+	return cm.InsertWithVersion(collection, id, vec, meta, "")
+}
+
+// InsertWithVersion checks the actual producer's contract even for legacy
+// metadata shapes (such as mem0 strings) that cannot store a version field.
+func (cm *CollectionManager) InsertWithVersion(collection, id string, vec []float32, meta any, version string) error {
+	hook, err := cm.InsertDeferredHookWithVersion(collection, id, vec, meta, version)
 	if err != nil {
 		return err
 	}
@@ -597,11 +756,27 @@ func (cm *CollectionManager) Insert(collection, id string, vec []float32, meta i
 // InsertDeferredHook writes the record and returns its best-effort after-insert callback.
 // Call it after releasing external locks; keep metadata unchanged until it returns.
 func (cm *CollectionManager) InsertDeferredHook(collection, id string, vec []float32, meta interface{}) (func(), error) {
+	return cm.InsertDeferredHookWithVersion(collection, id, vec, meta, "")
+}
+
+// InsertDeferredHookWithVersion performs the producer check atomically with the write.
+func (cm *CollectionManager) InsertDeferredHookWithVersion(collection, id string, vec []float32, meta any, version string) (func(), error) {
+	return cm.InsertPublished(collection, id, vec, meta, version, nil)
+}
+
+// InsertPublished calls published after updating the native index and appending
+// the WAL frame, before waiting for sync. The callback may only release the
+// caller's source fence. Durability and the insert hook still require success.
+func (cm *CollectionManager) InsertPublished(collection, id string, vec []float32, meta any, version string, published func()) (func(), error) {
 	// Pre-check dimension against collection metadata
 	cm.mu.RLock()
 	m := cm.metas[collection]
 	if m == nil {
 		m = cm.defaultMetaForVectorLocked(collection, len(vec))
+	}
+	if version != "" && (m == nil || m.EmbeddingVersion != version) {
+		cm.mu.RUnlock()
+		return nil, fmt.Errorf("%w: collection %q does not match producer version %q", ErrEmbeddingContractMismatch, collection, version)
 	}
 	if m != nil && m.EmbeddingDim > 0 && len(vec) != m.EmbeddingDim {
 		cm.mu.RUnlock()
@@ -615,27 +790,31 @@ func (cm *CollectionManager) InsertDeferredHook(collection, id string, vec []flo
 	meta = stampEmbeddingMetadata(m, meta)
 	cm.mu.RUnlock()
 
-	db, err := cm.getOrCreate(collection)
+	db, release, err := cm.acquireOrCreate(collection)
 	if err != nil {
 		return nil, err
 	}
 	// Keep collection identity and its contract stable through the actual write.
-	cm.mu.RLock()
+
 	if cm.collections[collection] != db {
-		cm.mu.RUnlock()
+		release()
 		return nil, fmt.Errorf("collection %q changed before insert", collection)
 	}
 	current := cm.metas[collection]
+	if version != "" && (current == nil || current.EmbeddingVersion != version) {
+		release()
+		return nil, fmt.Errorf("%w: collection %q no longer matches producer version %q", ErrEmbeddingContractMismatch, collection, version)
+	}
 	if embcontract.VersionFromMetadata(meta) != "" && (current == nil || current.EmbeddingVersion == "") {
-		cm.mu.RUnlock()
+		release()
 		return nil, fmt.Errorf("%w: collection %q has no embedding contract", ErrEmbeddingContractMismatch, collection)
 	}
 	if err := validateEmbeddingContract(collection, current, meta); err != nil {
-		cm.mu.RUnlock()
+		release()
 		return nil, err
 	}
-	err = db.Insert(id, vec, meta)
-	cm.mu.RUnlock()
+	err = db.insertPublished(id, vec, meta, published)
+	release()
 	if err != nil {
 		return nil, err
 	}
@@ -650,12 +829,20 @@ func (cm *CollectionManager) BatchInsert(collection string, records []BatchItem)
 	if m == nil && len(records) > 0 {
 		m = cm.defaultMetaForVectorLocked(collection, len(records[0].Vector))
 	}
+	var expectedVersion string
+	if m != nil {
+		expectedVersion = m.EmbeddingVersion
+	}
 	prepared := make([]BatchItem, 0, len(records))
 	originalIndexes := make([]int, 0, len(records))
 	var errs []error
 	for i, r := range records {
 		if m != nil && m.EmbeddingDim > 0 && len(r.Vector) != m.EmbeddingDim {
 			errs = append(errs, batchError(i, r.ID, classifyError(ErrDimMismatch, "dimension mismatch: vector dim=%d, collection %q expects dim=%d (model=%s)", len(r.Vector), collection, m.EmbeddingDim, m.EmbeddingModel)))
+			continue
+		}
+		if embcontract.VersionFromMetadata(r.Data) != "" && expectedVersion == "" {
+			errs = append(errs, batchError(i, r.ID, fmt.Errorf("%w: collection %q has no embedding contract", ErrEmbeddingContractMismatch, collection)))
 			continue
 		}
 		if err := validateEmbeddingContract(collection, m, r.Data); err != nil {
@@ -671,11 +858,19 @@ func (cm *CollectionManager) BatchInsert(collection string, records []BatchItem)
 		return errs
 	}
 
-	db, err := cm.getOrCreate(collection)
+	db, release, err := cm.acquireOrCreate(collection)
 	if err != nil {
 		return batchErrorsForAll(records, err)
 	}
-	for _, itemErr := range db.BatchInsert(prepared) {
+
+	current := cm.metas[collection]
+	if cm.collections[collection] != db || (expectedVersion != "" && (current == nil || current.EmbeddingVersion != expectedVersion)) {
+		release()
+		return batchErrorsForAll(records, fmt.Errorf("%w: collection %q changed before batch insert", ErrEmbeddingContractMismatch, collection))
+	}
+	writeErrors := db.BatchInsert(prepared)
+	release()
+	for _, itemErr := range writeErrors {
 		var failure *BatchError
 		if errors.As(itemErr, &failure) && failure.Index >= 0 && failure.Index < len(originalIndexes) {
 			original := originalIndexes[failure.Index]
@@ -720,6 +915,31 @@ func batchErrorsForAll(records []BatchItem, err error) []error {
 // internally) instead of reading len(db.index) racily. Without this, GetMeta
 // returns stale counts after Delete/BatchInsert/BatchDelete.
 func (cm *CollectionManager) refreshRecordCount(collection string, db *Levara) {
+	// Replacements usually keep the count. An exclusive waiter here
+	// stalls new readers behind other writers still syncing their WAL.
+	if cm.lazy != nil {
+		cm.mu.RLock()
+		m := cm.metas[collection]
+		if m == nil || cm.collections[collection] != db {
+			cm.mu.RUnlock()
+			return
+		}
+		// A count change must not queue an exclusive registry lock behind
+		// all the projects waiting for a write slot.
+		if w := db.writes; w != nil {
+			w.countMu.Lock()
+			m.RecordCount = db.Count()
+			w.countMu.Unlock()
+			cm.mu.RUnlock()
+			return
+		}
+		current := m.RecordCount == db.Count()
+		cm.mu.RUnlock()
+		if current {
+			return
+		}
+	}
+	// Recheck identity and count after taking the exclusive lock.
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
 	if m, ok := cm.metas[collection]; ok && cm.collections[collection] == db {
@@ -727,13 +947,54 @@ func (cm *CollectionManager) refreshRecordCount(collection string, db *Levara) {
 	}
 }
 
+// SetSearchResultFilter installs a per-caller check at startup. It runs after
+// releasing the collection lock, so the callback can safely consult SQL.
+func (cm *CollectionManager) SetSearchResultFilter(filter func(string, []VectroRecord) ([]VectroRecord, error)) {
+	cm.filterSearch = filter
+}
+
 // Search searches within a specific collection. Concurrent identical searches
 // share only the in-flight graph traversal; each caller receives its own slice.
 func (cm *CollectionManager) Search(collection string, query []float32, topK int) ([]VectroRecord, error) {
-	db, err := cm.Get(collection)
+	return cm.SearchWithVersion(collection, query, topK, "")
+}
+
+// SearchWithVersion holds the selected collection and its metadata together
+// during traversal, including across a concurrent rename or model cutover.
+func (cm *CollectionManager) SearchWithVersion(collection string, query []float32, topK int, version string) ([]VectroRecord, error) {
+	cm.beforeSearch(collection)
+	limit := topK
+	for {
+		hits, err := cm.searchPage(collection, query, limit, version)
+		if err != nil || len(hits) == 0 || cm.filterSearch == nil {
+			return hits, err
+		}
+		current, err := cm.filterSearch(collection, hits)
+		if err != nil {
+			return nil, err
+		}
+		// Refill a short page once if filtering removed ranked candidates.
+		if limit == topK && topK > 0 && topK < 80 && len(hits) == topK && len(current) < topK {
+			limit = 80
+			continue
+		}
+		return current[:min(len(current), topK)], nil
+	}
+}
+
+func (cm *CollectionManager) searchPage(collection string, query []float32, topK int, version string) ([]VectroRecord, error) {
+	db, release, err := cm.Acquire(collection)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
+	if meta := cm.metas[collection]; version != "" && (meta == nil || meta.EmbeddingVersion != version) {
+		return nil, fmt.Errorf("%w: collection %q does not match query version %q", ErrEmbeddingContractMismatch, collection, version)
+	}
+	return cm.searchGraph(db, collection, query, topK, version)
+}
+
+func (cm *CollectionManager) searchGraph(db *Levara, collection string, query []float32, topK int, version string) ([]VectroRecord, error) {
 	// Guard against a query whose dimension differs from the collection's.
 	// Without this, dist()/vek32.Dot panics "slices must be of equal length"
 	// with no recover(), crashing the whole process — e.g. a 768-dim embedder
@@ -742,21 +1003,35 @@ func (cm *CollectionManager) Search(collection string, query []float32, topK int
 		return nil, fmt.Errorf("%w: query dim %d != collection %q dim %d", ErrDimMismatch, len(query), collection, db.dim)
 	}
 	keyHash := sha256.New()
+	_, _ = keyHash.Write([]byte(version))
+	_, _ = keyHash.Write([]byte{0})
 	_, _ = keyHash.Write([]byte(collection))
-	var encoded [8]byte
-	binary.LittleEndian.PutUint64(encoded[:], uint64(topK))
-	_, _ = keyHash.Write(encoded[:])
-	for _, value := range query {
-		binary.LittleEndian.PutUint32(encoded[:4], math.Float32bits(value))
-		_, _ = keyHash.Write(encoded[:4])
+	// Preserve the key encoding, but feed the hash a block at a time
+	// instead of one Write per coordinate.
+	var encoded [256]byte
+	binary.LittleEndian.PutUint64(encoded[:8], uint64(topK))
+	_, _ = keyHash.Write(encoded[:8])
+	for block := range slices.Chunk(query, len(encoded)/4) {
+		for i, value := range block {
+			binary.LittleEndian.PutUint32(encoded[4*i:], math.Float32bits(value))
+		}
+		_, _ = keyHash.Write(encoded[:4*len(block)])
 	}
-	value, err, _ := cm.searchGroup.Do(string(keyHash.Sum(nil)), func() (any, error) {
+	value, err, shared := cm.searchGroup.Do(string(keyHash.Sum(nil)), func() (any, error) {
 		return db.Search(query, topK), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	records := append([]VectroRecord(nil), value.([]VectroRecord)...)
+	// Search returns caller-owned records. Only a shared flight needs copies.
+	records := value.([]VectroRecord)
+	if len(records) == 0 {
+		return nil, nil
+	}
+	if !shared {
+		return records[:len(records):len(records)], nil
+	}
+	records = append([]VectroRecord(nil), records...)
 	for i := range records {
 		records[i].Data = append(json.RawMessage(nil), records[i].Data...)
 	}
@@ -764,27 +1039,43 @@ func (cm *CollectionManager) Search(collection string, query []float32, topK int
 }
 
 // HasRecord reports whether a record with the given id exists in the
-// collection's index. This is a synchronous map lookup (db.Get), NOT a
+// collection's index. This is a synchronous map lookup, NOT a
 // vector search — so it reflects the write the instant Insert returns,
 // before the async HNSW indexer has linked the node. Used by the memory
 // write path to verify a just-inserted vector actually landed.
 // Returns false when the collection is absent or the id is unknown.
 func (cm *CollectionManager) HasRecord(collection, id string) bool {
-	db, err := cm.Get(collection)
-	if err != nil {
-		return false
-	}
-	_, _, ok := db.Get(id)
+	ok, _ := cm.HasRecordChecked(collection, id)
 	return ok
 }
 
 // Delete removes a record from a collection.
 func (cm *CollectionManager) Delete(collection, id string) error {
-	db, err := cm.Get(collection)
+	return cm.DeletePublished(collection, id, nil)
+}
+
+// SyncWAL retries a failed flush when the native delete is already visible.
+func (cm *CollectionManager) SyncWAL(collection string) error {
+	db, release, err := cm.Acquire(collection)
+	if errors.Is(err, ErrCollectionNotFound) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	if err := db.Delete(id); err != nil {
+	defer release()
+	return db.wal.FlushAsync()
+}
+
+// DeletePublished uses the same release point as InsertPublished.
+func (cm *CollectionManager) DeletePublished(collection, id string, published func()) error {
+	db, release, err := cm.Acquire(collection)
+	if err != nil {
+		return err
+	}
+	err = db.deletePublished(id, published)
+	release()
+	if err != nil {
 		return err
 	}
 	cm.refreshRecordCount(collection, db)
@@ -793,7 +1084,7 @@ func (cm *CollectionManager) Delete(collection, id string) error {
 
 // BatchDelete removes multiple records from a collection.
 func (cm *CollectionManager) BatchDelete(collection string, ids []string) []error {
-	db, err := cm.Get(collection)
+	db, release, err := cm.Acquire(collection)
 	if err != nil {
 		errs := make([]error, len(ids))
 		for i, id := range ids {
@@ -802,6 +1093,7 @@ func (cm *CollectionManager) BatchDelete(collection string, ids []string) []erro
 		return errs
 	}
 	errs := db.BatchDelete(ids)
+	release()
 	cm.refreshRecordCount(collection, db)
 	return errs
 }
@@ -813,6 +1105,10 @@ func (cm *CollectionManager) GetMeta(name string) *CollectionMeta {
 	meta := cm.metas[name]
 	if meta == nil {
 		return nil
+	}
+	if db := cm.collections[name]; db != nil && db.writes != nil {
+		db.writes.countMu.Lock()
+		defer db.writes.countMu.Unlock()
 	}
 	snapshot := *meta
 	if meta.EmbeddingContract != nil {
@@ -830,7 +1126,7 @@ func (cm *CollectionManager) ListWithMeta() []CollectionMeta {
 	result := make([]CollectionMeta, 0, len(cm.metas))
 	for _, m := range cm.metas {
 		// Refresh record count
-		if db, ok := cm.collections[m.Name]; ok {
+		if db := cm.collections[m.Name]; db != nil {
 			m.RecordCount = db.Count()
 		}
 		result = append(result, *m)
@@ -843,8 +1139,8 @@ func (cm *CollectionManager) ListWithMeta() []CollectionMeta {
 
 // UpdateMeta updates metadata for a collection (e.g., after re-embedding).
 func (cm *CollectionManager) UpdateMeta(name string, model, distanceMetric, version string) error {
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
 	meta, ok := cm.metas[name]
 	if !ok {
@@ -870,8 +1166,8 @@ func (cm *CollectionManager) UpdateMeta(name string, model, distanceMetric, vers
 // UpdateEmbeddingContract replaces the stored vector-space contract for a
 // collection after a successful re-embed or explicit operator metadata update.
 func (cm *CollectionManager) UpdateEmbeddingContract(name string, contract EmbeddingContract) error {
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
 	meta, ok := cm.metas[name]
 	if !ok {
@@ -973,10 +1269,11 @@ func (cm *CollectionManager) defaultMetaForVectorLocked(collection string, dim i
 
 // AllRecords returns all (id, vector, metadata) from a collection. Used for re-embedding.
 func (cm *CollectionManager) AllRecords(collection string) ([]string, [][]float32, [][]byte, error) {
-	db, err := cm.Get(collection)
+	db, release, err := cm.Acquire(collection)
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	defer release()
 	ids := db.AllIDs()
 	vecs := make([][]float32, len(ids))
 	metas := make([][]byte, len(ids))
@@ -992,11 +1289,22 @@ func (cm *CollectionManager) AllRecords(collection string) ([]string, [][]float3
 
 // Close flushes and closes all collections.
 func (cm *CollectionManager) Close() error {
-	cm.mu.Lock()
-	defer cm.mu.Unlock()
+	cm.lockStorage()
+	defer cm.unlockStorage()
 
 	var firstErr error
+	if cm.lazy != nil {
+		cm.lazy.closed = true
+		clear(cm.lazy.lastUse)
+		firstErr, cm.lazy.idleErr = cm.lazy.idleErr, nil
+	}
 	for name, db := range cm.collections {
+		if db == nil {
+			continue
+		}
+		if cm.lazy != nil {
+			cm.collections[name] = nil
+		}
 		if err := db.Close(); err != nil && firstErr == nil {
 			firstErr = fmt.Errorf("close collection %q: %w", name, err)
 		}
@@ -1024,6 +1332,9 @@ func (cm *CollectionManager) CheckpointIfWALExceeds(threshold int64) (int, error
 	compacted := 0
 	var errs []error
 	for name, db := range cm.collections {
+		if db == nil {
+			continue
+		}
 		didCheckpoint, err := db.checkpointIfWALGrewBy(threshold)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("checkpoint %q: %w", name, err))
@@ -1042,6 +1353,9 @@ func (cm *CollectionManager) Checkpoint() error {
 
 	var errs []error
 	for name, db := range cm.collections {
+		if db == nil {
+			continue
+		}
 		if err := db.Checkpoint(); err != nil {
 			errs = append(errs, fmt.Errorf("collection %q: %w", name, err))
 		}

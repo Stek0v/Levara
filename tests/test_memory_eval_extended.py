@@ -99,24 +99,37 @@ async def test_owner_isolation_between_jwt_users(fresh_mcp: MCPTestClient):
 
 
 @pytest.mark.asyncio
-async def test_wake_up_respects_token_budget(fresh_mcp: MCPTestClient):
-    """Cat 11: pinned memories trim to max_tokens."""
+async def test_wake_up_respects_token_budget(mcp_url):
+    """After reconnect only the caller's highest-priority complete pin fits."""
     coll = f"pytest_ctx_{uuid.uuid4().hex[:8]}"
-    for n in range(6):
-        await _save(
-            fresh_mcp,
-            coll,
-            f"pin_{n}",
-            f"Pinned infra fact #{n}: production shard {n} runs on node-{n}.",
-            pin=True,
-            pin_priority=5 + n,
-        )
-    r = await fresh_mcp.call_tool("wake_up", {"max_tokens": 120, "collection": coll})
-    sc = r.get("structuredContent") or {}
-    if not sc:
-        sc = json.loads((r.get("content") or [{}])[0].get("text", "{}"))
-    assert sc.get("tokens_used", 9999) <= 125
-    assert len(sc.get("pinned") or []) > 0
+    owner, other = MCPTestClient(mcp_url), MCPTestClient(mcp_url)
+    try:
+        token = await owner.login_or_register()
+        await owner.connect()
+        await other.login_or_register(os.environ.get("LEVARA_TEST_EMAIL_B", "memeval_b@bench.local"),
+                                      os.environ.get("LEVARA_TEST_PASSWORD_B", "MemEval_Bench_Local_B_2026"))
+        await other.connect()
+        for n in range(6):
+            await _save(owner, coll, f"pin_{n}", "x" * 122, pin=True, pin_priority=5+n)
+        await _save(other, coll, "private_to_b", "private", pin=True, pin_priority=10)
+        await owner.close()
+        owner = MCPTestClient(mcp_url, auth_token=token)
+        await owner.connect()
+        for client, budget, expected in (
+            (owner, 120, ["pin_5"]), (owner, 48, []), (other, 120, ["private_to_b"]),
+        ):
+            r = await client.call_tool("wake_up", {"max_tokens": budget, "collection": coll})
+            assert not r.get("isError"), r
+            body = r["content"][0]["text"].encode()
+            bundle = json.loads(body)
+            assert bundle["tokens_used"] == len(body) // 4
+            assert len(body) <= 4 * budget
+            assert [p["key"] for p in bundle["pinned"]] == expected
+            if client is owner and expected:
+                assert bundle["pinned"][0]["value"] == "x" * 122
+    finally:
+        await owner.close()
+        await other.close()
 
 
 @pytest.mark.asyncio

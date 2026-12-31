@@ -22,6 +22,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
+	"github.com/stek0v/levara/internal/archivechunk"
 	"github.com/stek0v/levara/internal/store"
 	"github.com/stek0v/levara/pkg/bm25"
 	"github.com/stek0v/levara/pkg/workspace"
@@ -1072,16 +1073,21 @@ func verifyIndexes(ctx context.Context, stage string, m VerifiedManifest, o Veri
 			state := map[string]string{}
 			identityBytes := 0
 			operations := 0
+			var archive archivechunk.Index
+			retire := func(id string) {
+				if _, ok := state[id]; ok {
+					identityBytes -= len(id)
+					delete(state, id)
+				}
+			}
 			err = store.WalkWALStrict(ctx, f, dimension, entry.Size, func(op byte, r store.SnapshotRecord) error {
 				operations++
 				if operations > o.MaxRows {
 					return errors.New("backup: WAL operation budget exceeded")
 				}
+				archive.Apply(r.ID, r.Data, retire)
 				if op == store.OpDelete {
-					if _, ok := state[r.ID]; ok {
-						identityBytes -= len(r.ID)
-					}
-					delete(state, r.ID)
+					retire(r.ID)
 					return nil
 				}
 				if _, ok := state[r.ID]; !ok {

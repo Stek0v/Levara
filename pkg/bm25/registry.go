@@ -13,6 +13,7 @@ import "sync"
 type IndexRegistry struct {
 	mu      sync.RWMutex
 	indexes map[string]*Index
+	store   *SnapshotStore
 }
 
 // NewIndexRegistry creates an empty registry.
@@ -54,6 +55,10 @@ func (r *IndexRegistry) GetOrCreate(collection string, onCreate func(collection 
 		return idx
 	}
 	idx := NewIndex()
+	if r.store != nil {
+		idx.lazy = &lazyState{path: r.store.pathFor(collection), dirty: true}
+		r.store.Attach(collection, idx)
+	}
 	if onCreate != nil {
 		onCreate(collection, idx)
 	}
@@ -69,6 +74,9 @@ func (r *IndexRegistry) Insert(collection string, idx *Index) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if old := r.indexes[collection]; old != idx {
+		old.retire()
+	}
 	r.indexes[collection] = idx
 }
 
@@ -81,6 +89,7 @@ func (r *IndexRegistry) Delete(collection string) *Index {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	idx := r.indexes[collection]
+	idx.retire()
 	delete(r.indexes, collection)
 	return idx
 }

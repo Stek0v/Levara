@@ -129,7 +129,7 @@ func versionFromJSON(raw []byte) string {
 
 func stampJSONBytes(raw []byte, c Contract) any {
 	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
+	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
 		return raw
 	}
 	m[MetadataVersionKey] = c.Fingerprint()

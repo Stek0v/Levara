@@ -127,6 +127,16 @@ def _is_error(result: dict) -> bool:
     return result.get("isError", False)
 
 
+def _object_payload(result: dict) -> dict:
+    data = result.get("structuredContent")
+    if data is None:
+        try:
+            data = json.loads(_text(result))
+        except json.JSONDecodeError:
+            return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _parse_recall(result: dict) -> list[dict]:
     txt = _text(result)
     if "No memories found" in txt:
@@ -659,32 +669,33 @@ class MemoryEvaluator:
         )
         max_tokens = cfg.get("max_tokens", 120)
 
+        expected = []
         for n in range(pin_count):
-            await self._call(
+            key, value, priority = f"pin_{n}", tmpl.format(n=n), 5 + n
+            saved, lat = await self._call(
                 "save_memory",
-                {
-                    "key": f"pin_{n}",
-                    "value": tmpl.format(n=n),
-                    "collection": coll,
-                    "room": "infra",
-                    "hall": "fact",
-                    "pin": True,
-                    "pin_priority": 5 + n,
-                },
+                {"key": key, "value": value, "collection": coll, "room": "infra",
+                 "hall": "fact", "pin": True, "pin_priority": priority},
             )
+            if _is_error(saved) or _object_payload(saved).get("ok") is not True:
+                self._record_step(cat.name, "save_pin_fixture", False, lat, detail=f"unconfirmed save for {key}")
+                cat.failed = 1
+                return cat
+            expected.append((key, value, priority))
+        expected.reverse()
 
         r, lat = await self._call("wake_up", {"max_tokens": max_tokens, "collection": coll})
         wake_ok = not _is_error(r)
-        bundle = r.get("structuredContent") or {}
-        if not bundle:
-            try:
-                bundle = json.loads(_text(r))
-            except json.JSONDecodeError:
-                bundle = {}
-        tokens_used = bundle.get("tokens_used", 9999)
-        budget_ok = tokens_used <= max_tokens + 5
-        pinned = bundle.get("pinned") or []
-        trim_ok = isinstance(pinned, list)
+        bundle = _object_payload(r)
+        tokens_used = bundle.get("tokens_used")
+        budget_ok = (type(tokens_used) is int and 0 <= tokens_used <= max_tokens
+                     and len(_text(r).encode("utf-8")) <= max_tokens * 4)
+        pinned = bundle.get("pinned")
+        pinned = pinned if isinstance(pinned, list) else []
+        actual = [(pin.get("key"), pin.get("value"), pin.get("priority"))
+                  for pin in pinned if isinstance(pin, dict)]
+        trim_ok = (wake_ok and 0 < len(actual) == len(pinned)
+                   and actual == expected[:len(actual)])
 
         self._record_step(
             cat.name,
@@ -693,10 +704,10 @@ class MemoryEvaluator:
             lat,
             detail=f"tokens_used={tokens_used} max={max_tokens}",
         )
-        self._record_step(cat.name, "wake_up_returns_pins", trim_ok and len(pinned) > 0, lat)
+        self._record_step(cat.name, "wake_up_returns_pins", trim_ok, lat)
 
         cat.metrics = {"tokens_used": tokens_used, "max_tokens": max_tokens, "pinned_count": len(pinned)}
-        cat.passed = int(wake_ok and budget_ok) + int(trim_ok and len(pinned) > 0)
+        cat.passed = int(wake_ok and budget_ok) + int(trim_ok)
         cat.failed = 2 - cat.passed
         cat.score = min(3, cat.passed + (1 if budget_ok else 0))
         return cat

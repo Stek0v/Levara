@@ -3,6 +3,7 @@
 package http
 
 import (
+	"context"
 	"database/sql"
 	"log"
 	"os"
@@ -24,8 +25,22 @@ import (
 	"github.com/stek0v/levara/pkg/workspace"
 )
 
+// Detached work survives the request but must join before its stores close.
+func (cfg APIConfig) startJob(job func(context.Context)) {
+	if cfg.StartBackground != nil {
+		cfg.StartBackground(job)
+		return
+	}
+	go job(context.Background())
+}
+
 // APIConfig holds configuration for Levara API endpoints.
 type APIConfig struct {
+	// PersonalCore restricts the registry-owned private socket to local project operations.
+	PersonalCore    bool
+	StartBackground func(func(context.Context))
+	// PersonalEvidence maps local receipt references without granting file access.
+	PersonalEvidence  func(string) string
 	PostgresDSN       string
 	StoragePath       string
 	WorkspacePath     string
@@ -72,6 +87,11 @@ type APIConfig struct {
 	LLMCache     llmcache.LLMCacher    // shared LLM response cache (nil = no caching)
 	LLMProvider  llm.Provider          // multi-provider LLM abstraction (nil = legacy raw HTTP)
 	ErrorTracker *observe.ErrorTracker // error tracking (nil = disabled)
+	// PersonalMemoryWriter queues memory mutations before they compete for
+	// SQLite's single writer. Nil outside lazy Personal.
+	PersonalMemoryWriter chan struct{}
+	PersonalMemoryReady  chan struct{}
+	indexWriter          chan struct{} // only on the Personal index workers' configuration copy
 	// FileStorage is wired from server bootstrap (local/S3). Upload hot-path writes
 	// local ingest artifacts first, then mirrors them into non-local backends and
 	// persists storage:// locations in metadata.
@@ -136,6 +156,18 @@ func RegisterAPI(app fiber.Router, cfg APIConfig) {
 		log.Printf("[api] MkdirAll %q: %v (workspace indexing may fail)", cfg.WorkspacePath, err)
 	}
 
+	if cfg.PersonalCore {
+		RegisterSessionAPI(app, cfg)
+		RegisterChatImportAPI(app, cfg)
+		RegisterMemoryAPI(app, cfg)
+		RegisterWorkspaceAPI(app, cfg)
+		app.Get("/memory-index/status", memoryIndexStatusHandler(cfg))
+		app.Get("/graph/path", graphPathHandler(cfg))
+		app.Get("/sync/export/graph", syncExportGraphHandler(cfg))
+		app.Post("/sync/import/graph", syncImportGraphHandler(cfg))
+		return
+	}
+
 	// U1: Health is registered as public route in main.go (before JWT middleware)
 	app.Get("/mcp-analytics", mcpAnalyticsHandler(cfg))
 	app.Get("/mcp-analytics/events", mcpAnalyticsEventsHandler(cfg))
@@ -186,13 +218,7 @@ func RegisterAPI(app fiber.Router, cfg APIConfig) {
 	// carry dataset/document ACLs, so authenticated deployments keep them on
 	// the administrator surface.
 	adminOnly := GlobalResourceAdminOnly(cfg)
-	app.Get("/collections", adminOnly, collectionsListHandler(cfg))
-	app.Post("/collections", adminOnly, collectionCreateHandler(cfg))
-	app.Delete("/collections/:name", adminOnly, collectionDeleteHandler(cfg))
-	app.Delete("/collections/:name/records/:id", adminOnly, collectionRecordDeleteHandler(cfg))
-	app.Get("/collections/:name/meta", adminOnly, collectionMetaHandler(cfg))
-	app.Put("/collections/:name/meta", adminOnly, collectionMetaUpdateHandler(cfg))
-	app.Post("/collections/:name/rename", adminOnly, collectionRenameHandler(cfg))
+	registerCollectionsAPI(app, cfg, adminOnly)
 
 	// Phase 2: rerank info surface (resolves design open question — clients
 	// need a cheap way to confirm which reranker variant is configured).
@@ -253,9 +279,7 @@ func RegisterAPI(app fiber.Router, cfg APIConfig) {
 	// U22: Ontology upload (already registered via RegisterAPI for ontology list/upload)
 
 	// U18: Ontology management
-	app.Post("/ontologies", ontologyUploadHandler(cfg))
-	app.Get("/ontologies", ontologyListHandler(cfg))
-	app.Delete("/ontologies/:id", ontologyDeleteHandler(cfg))
+	registerOntologiesAPI(app, cfg)
 
 	// U10: RBAC — dataset sharing + permissions
 	RegisterRBACAPI(app, cfg)

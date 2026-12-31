@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unsafe"
 )
@@ -41,13 +42,23 @@ type WAL struct {
 	file   *os.File
 	writer *bufio.Writer
 
-	mu        sync.Mutex        // protects writer (bufio.Writer) from concurrent access
-	flushCh   chan flushRequest // group commit channel
-	closeCh   chan struct{}     // signal fsyncLoop to stop
-	closeOnce sync.Once         // ensure single close
-	syncCount uint64            // atomic counter for testing coalescing
-	closed    atomic.Bool       // set on Close, checked by FlushAsync
-	loopDone  chan struct{}     // closed when fsyncLoop exits
+	// Exact HNSW coverage at open. A replacement WAL invalidates arena offsets.
+	// Accessed during startup, under mu on replacement, and after Close.
+	snapshotPrefix int64
+	full           atomic.Bool // failed append or sync requires WAL recovery before reuse
+
+	mu         sync.Mutex        // protects writer (bufio.Writer) from concurrent access
+	syncs      chan struct{}     // shared only by small WALs on this lazy storage root
+	flushCh    chan flushRequest // group commit channel
+	admission  sync.Mutex        // smallBatch: never acquire under db.mu or wal.mu
+	waiters    atomic.Int32      // mutations blocked on admission, excluding the current holder
+	contended  atomic.Bool       // writer encountered an active mutation or group sync
+	smallBatch bool              // fixed before first request, published by flushCh
+	closeCh    chan struct{}     // signal fsyncLoop to stop
+	closeOnce  sync.Once         // ensure single close
+	syncCount  uint64            // atomic counter for testing coalescing
+	closed     atomic.Bool       // set on Close, checked by FlushAsync
+	loopDone   chan struct{}     // closed when fsyncLoop exits
 }
 
 // OpenWal opens (or creates) the WAL file at path and starts the background
@@ -70,13 +81,29 @@ func OpenWal(path string) (*WAL, error) {
 	return wal, nil
 }
 
+const maxPending = 16
+
 // fsyncLoop is the background goroutine that coalesces flush requests.
 func (wal *WAL) fsyncLoop() {
 	defer close(wal.loopDone)
 	const maxWait = 2 * time.Millisecond
-	const maxPending = 16
 
 	pending := make([]flushRequest, 0, maxPending)
+	pairWindows := 2
+	groupTarget := 2
+	const slowWait = 4 * time.Millisecond
+	slow := 0
+	flush := func() int {
+		start := time.Now()
+		waiting := wal.doGroupFlush(pending)
+		// Ignore isolated stalls on an otherwise responsive volume.
+		if time.Since(start) >= slowWait {
+			slow = min(slow+1, 2)
+		} else {
+			slow = 0
+		}
+		return waiting
+	}
 	timer := time.NewTimer(maxWait)
 	timer.Stop()
 
@@ -90,16 +117,38 @@ func (wal *WAL) fsyncLoop() {
 				return
 			}
 			pending = append(pending, req)
-			if len(pending) >= maxPending {
+			// Skip the wait after two lone writes on a fresh small WAL.
+			// Once peers compete, tolerate short gaps between their bursts
+			// before returning to immediate sync.
+			if wal.smallBatch && (wal.contended.Swap(false) || len(pending) > 1) {
+				pairWindows = 8
+			}
+			if len(pending) >= maxPending || (wal.smallBatch && (pairWindows == 0 || len(pending) >= groupTarget) && len(wal.flushCh) == 0) {
 				timer.Stop()
-				wal.doGroupFlush(pending)
+				if waiting := flush(); waiting > 0 {
+					groupTarget = min(maxPending, len(pending)+waiting)
+				}
 				pending = pending[:0]
 			} else if len(pending) == 1 {
-				timer.Reset(maxWait)
+				wait := maxWait
+				if wal.smallBatch {
+					wait = time.Millisecond
+					// Give a known burst time to regroup when a sync costs
+					// more than the entire window. A full group still goes now.
+					if slow == 2 && groupTarget > 2 {
+						wait = slowWait
+					}
+				}
+				timer.Reset(wait)
 			}
 		case <-timer.C:
+			if len(pending) == 1 && wal.smallBatch && pairWindows > 0 {
+				pairWindows--
+			}
 			if len(pending) > 0 {
-				wal.doGroupFlush(pending)
+				waiting := flush()
+				// Relearn demand at the deadline, including late arrivals.
+				groupTarget = min(maxPending, max(2, len(pending)+waiting))
 				pending = pending[:0]
 			}
 		case <-wal.closeCh:
@@ -119,25 +168,43 @@ func (wal *WAL) fsyncLoop() {
 }
 
 // doGroupFlush performs a single fsync for a batch of flush requests.
-func (wal *WAL) doGroupFlush(reqs []flushRequest) {
+func (wal *WAL) doGroupFlush(reqs []flushRequest) int {
 	if len(reqs) == 0 {
-		return
+		return 0
 	}
-	err := wal.flushSync()
+	waiting, err := wal.flushSync()
 	for _, r := range reqs {
 		r.done <- err
 	}
+	return waiting
 }
 
 // flushSync flushes the buffered writer and fsyncs to disk under wal.mu.
-func (wal *WAL) flushSync() error {
+func (wal *WAL) flushSync() (int, error) {
+	if wal.smallBatch {
+		wal.admission.Lock()
+		defer wal.admission.Unlock()
+	}
 	wal.mu.Lock()
 	defer wal.mu.Unlock()
 	atomic.AddUint64(&wal.syncCount, 1)
-	if err := wal.writer.Flush(); err != nil {
-		return err
+	if wal.full.Load() {
+		return 0, syscall.ENOSPC
 	}
-	return wal.file.Sync()
+	err := wal.writer.Flush()
+	if err == nil {
+		// A third project may prepare its append while two others sync.
+		// Only the syscall competes for this permit, never group formation.
+		if wal.syncs != nil {
+			wal.syncs <- struct{}{}
+		}
+		err = wal.syncFile()
+		if wal.syncs != nil {
+			<-wal.syncs
+		}
+	}
+	// Sample before admission unlocks and the blocked writers disperse.
+	return int(wal.waiters.Load()), wal.recordWriteError(err)
 }
 
 // FlushAsync sends a flush request to fsyncLoop and blocks until completion.
@@ -149,7 +216,19 @@ func (wal *WAL) FlushAsync() error {
 	done := make(chan error, 1)
 	select {
 	case wal.flushCh <- flushRequest{done: done}:
-		return <-done
+		// A buffered send can win the race with a completed Close.
+		// Prefer the actual result if the loop processed this request.
+		select {
+		case err := <-done:
+			return err
+		case <-wal.loopDone:
+			select {
+			case err := <-done:
+				return err
+			default:
+				return ErrClosed
+			}
+		}
 	case <-wal.loopDone:
 		return ErrClosed
 	}
@@ -164,7 +243,7 @@ func (wal *WAL) WriteEntry(op byte, id string, vector []float32, metadata []byte
 	if err != nil {
 		return err
 	}
-	return wal.flushSync()
+	return wal.Flush()
 }
 
 // WriteEntryNoFlush writes an entry without flushing — caller must call FlushAsync().
@@ -178,7 +257,17 @@ func (wal *WAL) WriteEntryNoFlush(op byte, id string, vector []float32, metadata
 
 // writeEntryLocked writes a WAL entry. Caller must hold wal.mu.
 func (wal *WAL) writeEntryLocked(op byte, id string, vector []float32, metadata []byte, loc FileLocation) error {
-	return writeWALEntryTo(wal.writer, op, id, vector, metadata, loc)
+	if wal.full.Load() {
+		return syscall.ENOSPC
+	}
+	return wal.recordWriteError(writeWALEntryTo(wal.writer, op, id, vector, metadata, loc))
+}
+
+func (wal *WAL) recordWriteError(err error) error {
+	if errors.Is(err, syscall.ENOSPC) {
+		wal.full.Store(true)
+	}
+	return err
 }
 
 // writeWALEntryTo writes a single WAL entry to w. Used by both normal WAL writes
@@ -256,11 +345,16 @@ func (wal *WAL) replaceFile(file *os.File) error {
 	if wal.closed.Load() {
 		return ErrClosed
 	}
+	// Compaction must never turn an unconfirmed in-memory revision into a durable one.
+	if wal.full.Load() {
+		return syscall.ENOSPC
+	}
 	if err := os.Rename(file.Name(), wal.path); err != nil {
 		return err
 	}
 	old := wal.file
 	wal.file = file
+	wal.snapshotPrefix = -1
 	wal.writer = bufio.NewWriter(file)
 	_ = old.Close()
 	return nil
@@ -269,7 +363,8 @@ func (wal *WAL) replaceFile(file *os.File) error {
 // Flush flushes the buffered writer and fsyncs to ensure durability.
 // Kept for backward compatibility — prefer FlushAsync for concurrent workloads.
 func (wal *WAL) Flush() error {
-	return wal.flushSync()
+	_, err := wal.flushSync()
+	return err
 }
 
 // SyncCount returns the number of fsyncs performed (for testing coalescing).

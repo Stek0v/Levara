@@ -54,10 +54,11 @@ func (h *HNSWStore) Search(collection string, queryVec []float32, topK int) ([]S
 }
 
 func (h *HNSWStore) Get(collection, id string) (StoredRecord, bool, error) {
-	db, err := h.cm.Get(collection)
+	db, release, err := h.cm.Acquire(collection)
 	if err != nil {
 		return StoredRecord{}, false, err
 	}
+	defer release()
 	vec, meta, ok := db.Get(id)
 	if !ok {
 		return StoredRecord{}, false, nil

@@ -16,8 +16,53 @@ jobs:
           cache-dependency-path: go.sum
       - name: Retrieval, rerank, privacy and context gates
         run: go test -count=1 ./pkg/mcp ./pkg/router ./pipeline ./pkg/consolidate
+      - name: Native RAG response contract
+        run: go test -count=1 ./internal/http -run 'Test(RAG|T11RAG)'
       - name: Contract drift gate
         run: make contract-check
+
+  native-api-dialogues:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start local models and verify manifests
+        run: |
+          docker run -d --name native-models -p 127.0.0.1:11434:11434 -e OLLAMA_MAX_LOADED_MODELS=2 \
+            ollama/ollama@sha256:d4188c1dfa870386a14e299976aed96daeb83876b69e1a852c9d09ea76463b9f
+          curl -fsS --retry 20 --retry-connrefused http://127.0.0.1:11434/api/tags >/dev/null
+          docker exec native-models ollama pull qwen2.5:1.5b
+          docker exec native-models ollama pull embeddinggemma:300m
+          curl -fsS http://127.0.0.1:11434/api/tags | jq -e \
+            'any(.models[]; .name=="embeddinggemma:300m" and .digest=="85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1")'
+      - name: Run paired MCP and HTTP checks on an isolated store
+        run: |
+          python -m pip install 'requests>=2.32,<3'
+          python -m unittest benchmark.test_native_api_quality
+          go build -o "$RUNNER_TEMP/levara" ./cmd/server
+          python benchmark/run_native_api_quality.py --candidate "$RUNNER_TEMP/levara" \
+            --ollama http://127.0.0.1:11434 --embed http://127.0.0.1:11434/v1/embeddings \
+            --embed-model embeddinggemma:300m --output "$RUNNER_TEMP/native-quality"
+          jq -e '.before.executed == .before.questions and .after.executed == .after.questions
+            and .before.scope_errors == 0 and .after.scope_errors == 0
+            and (.changes.different_or_unverified_model_packets | length) == 0' \
+            "$RUNNER_TEMP/native-quality/default-vs-structured.json"
+          jq -e 'all(.rows[] | select(.status == "answer" or .status == "unknown" or .status == "conflict"); .valid_citations)
+            and any(.rows[]; .status == "answer" and .strict)' "$RUNNER_TEMP/native-quality/structured-score.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-api-dialogues
+          path: ${{ runner.temp }}/native-quality/
+          retention-days: 14
 
   live-memory-eval:
     runs-on: ubuntu-latest
@@ -30,7 +75,16 @@ jobs:
           python-version: '3.12'
       - name: Run approved live golden set
         if: ${{ env.LEVARA_EVAL_URL != '' }}
-        run: python3 benchmark/memory_eval/run_memory_eval.py --url "$LEVARA_EVAL_URL" --label github-nightly --auth -v
+        run: |
+          python3 -m pip install -c requirements.txt aiohttp pytest pytest-asyncio
+          python3 benchmark/memory_eval/run_memory_eval.py --url "$LEVARA_EVAL_URL" --label github-nightly --auth -v
+          jq -e '
+            [.steps[] | select(.passed != true) | .step] as $failed |
+            (["update_upsert", "unicode_roundtrip", "contradiction_upsert", "wake_up_returns_pins",
+              "golden_multihop_contract:client_acme"] - [.steps[].step]) as $missing |
+            if ($failed + $missing | length) == 0 then true
+            else error("failed: \($failed), missing: \($missing)") end
+          ' benchmark/memory_eval/results/memory_eval_github-nightly_latest.json
       - name: Upload sanitized evaluation report
         if: ${{ env.LEVARA_EVAL_URL != '' && always() }}
         uses: actions/upload-artifact@v4

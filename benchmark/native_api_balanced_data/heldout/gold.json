@@ -1,0 +1,1940 @@
+{
+  "q41f7694cc1": {
+    "pair": "pb6d02c16eb",
+    "family": "relay-beacon",
+    "status": "conflict",
+    "terms": [
+      "63",
+      "68"
+    ],
+    "sources": [
+      "s5bb4ae97bc",
+      "s40a4fa89a1"
+    ],
+    "oracle_sources": [
+      "s5bb4ae97bc",
+      "s34d984fb49",
+      "s5444d281a6",
+      "s40a4fa89a1"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q8a56fab1de": {
+    "pair": "p73453acca6",
+    "family": "pollen-window",
+    "status": "conflict",
+    "terms": [
+      "127",
+      "132"
+    ],
+    "sources": [
+      "s76d4f2fae7",
+      "s80d6bd9670"
+    ],
+    "oracle_sources": [
+      "s76d4f2fae7",
+      "s80d6bd9670",
+      "sb7809714c5",
+      "sa4ccadd748"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q67bbe49883": {
+    "pair": "p68e419b7c6",
+    "family": "loom-pattern",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s822becc0a3",
+      "sc6c700b6d9",
+      "sf7da858d52",
+      "s986d1619e6"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "qaf47bfe478": {
+    "pair": "p32c9c3ff6d",
+    "family": "sandglass-order",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sa404d3f1c0",
+      "sdf79b286e1",
+      "s0f2464bbf8"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "q7ca4d10eaf": {
+    "pair": "p1fdb54f5bf",
+    "family": "clay-shelf",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s458b2898b2",
+      "s2a5c7a610d",
+      "s7d464d3516",
+      "sbfa55487ab"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q30b8921801": {
+    "pair": "p323a16c030",
+    "family": "film-vault",
+    "status": "conflict",
+    "terms": [
+      "Z316",
+      "Z361"
+    ],
+    "sources": [
+      "s3071f00e1c",
+      "s5993f7a9fa"
+    ],
+    "oracle_sources": [
+      "s6d25decb04",
+      "s3071f00e1c",
+      "s740b40af70",
+      "s5993f7a9fa"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  },
+  "qd51e64e822": {
+    "pair": "p442b797684",
+    "family": "relay-beacon",
+    "status": "answer",
+    "terms": [
+      "13"
+    ],
+    "sources": [
+      "s08d617810b",
+      "sb891627f42"
+    ],
+    "oracle_sources": [
+      "s08d617810b",
+      "s890f3f51a6",
+      "sf4bb3224ff",
+      "sb891627f42"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "qca6399f847": {
+    "pair": "p69110a1a4d",
+    "family": "map-editions",
+    "status": "conflict",
+    "terms": [
+      "Vail",
+      "Leno"
+    ],
+    "sources": [
+      "sc72540781c",
+      "s9037548a32"
+    ],
+    "oracle_sources": [
+      "s9037548a32",
+      "sc72540781c",
+      "s91104e0f87"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "q7bd46f2888": {
+    "pair": "peb73e148a1",
+    "family": "clock-servicing",
+    "status": "conflict",
+    "terms": [
+      "Pella",
+      "Remi"
+    ],
+    "sources": [
+      "s4480ed4637",
+      "s2a5e96c31d"
+    ],
+    "oracle_sources": [
+      "s0f2ae2093e",
+      "s2a5e96c31d",
+      "s4480ed4637"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "q05036406eb": {
+    "pair": "pca44b161d9",
+    "family": "nacre-shuttle",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s3aa0271bdc",
+      "sccb9e13b76",
+      "s207ae74479",
+      "sf8fb4a3c84"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q1fb4b38ad3": {
+    "pair": "p4dda329d7b",
+    "family": "nest-ponds",
+    "status": "answer",
+    "terms": [
+      "11"
+    ],
+    "sources": [
+      "sb5f1963142"
+    ],
+    "oracle_sources": [
+      "s6223a21358",
+      "sb5f1963142",
+      "s9ebdf5b7cc"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "q0871cd965a": {
+    "pair": "p740912cc38",
+    "family": "orchard-members",
+    "status": "conflict",
+    "terms": [
+      "16",
+      "19"
+    ],
+    "sources": [
+      "s71552fe757",
+      "s118e792b18"
+    ],
+    "oracle_sources": [
+      "s118e792b18",
+      "s45d87526b1",
+      "sf9060e6690",
+      "s71552fe757"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "qe1fe6a10c0": {
+    "pair": "pa00ebc1ead",
+    "family": "rowing-heats",
+    "status": "conflict",
+    "terms": [
+      "Gold",
+      "Pewter"
+    ],
+    "sources": [
+      "se0d207590b",
+      "sba8dba7424"
+    ],
+    "oracle_sources": [
+      "s99ddb5580d",
+      "sba8dba7424",
+      "se0d207590b",
+      "s231f8e4086"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q0e7a73031b": {
+    "pair": "pca44b161d9",
+    "family": "nacre-shuttle",
+    "status": "answer",
+    "terms": [
+      "Wisp"
+    ],
+    "sources": [
+      "s85af5fe21a",
+      "s360588d690"
+    ],
+    "oracle_sources": [
+      "s85af5fe21a",
+      "s4cf048ca74",
+      "s360588d690",
+      "s435bebc3ac"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q6b7199a8ce": {
+    "pair": "p183c01724a",
+    "family": "rowing-heats",
+    "status": "answer",
+    "terms": [
+      "Brindle"
+    ],
+    "sources": [
+      "s3bf33c7644",
+      "sfc55b8ecc2"
+    ],
+    "oracle_sources": [
+      "sccc4b07e99",
+      "s3bf33c7644",
+      "s5c58220868",
+      "sfc55b8ecc2"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "qc4ec4b7c13": {
+    "pair": "p323a16c030",
+    "family": "film-vault",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s956bc812db",
+      "sd1293d8003",
+      "s3bf48798d1",
+      "sb4b34bf813"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  },
+  "qe4bc8043b1": {
+    "pair": "pb21ef757e7",
+    "family": "clay-shelf",
+    "status": "conflict",
+    "terms": [
+      "54",
+      "59"
+    ],
+    "sources": [
+      "sbfa55487ab",
+      "s2a5c7a610d"
+    ],
+    "oracle_sources": [
+      "s458b2898b2",
+      "s2a5c7a610d",
+      "s7d464d3516",
+      "sbfa55487ab"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "qdb57397919": {
+    "pair": "p98b06e2906",
+    "family": "clinometer-readings",
+    "status": "answer",
+    "terms": [
+      "12"
+    ],
+    "sources": [
+      "sa89be1fa65"
+    ],
+    "oracle_sources": [
+      "sa89be1fa65",
+      "s1087fc6b52",
+      "s8665172a72"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "qeaca626663": {
+    "pair": "pa10b8758a4",
+    "family": "orchard-members",
+    "status": "answer",
+    "terms": [
+      "48"
+    ],
+    "sources": [
+      "s8ec865507f"
+    ],
+    "oracle_sources": [
+      "s9db4840f47",
+      "s8ec865507f",
+      "s44e910f14c",
+      "s90307fbbde"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "q81928a681d": {
+    "pair": "pbcc5d95921",
+    "family": "relay-beacon",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s08d617810b",
+      "s890f3f51a6",
+      "sf4bb3224ff",
+      "sb891627f42"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "qf76a667702": {
+    "pair": "p5d6efa833a",
+    "family": "film-vault",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s6d25decb04",
+      "s3071f00e1c",
+      "s740b40af70",
+      "s5993f7a9fa"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  },
+  "qd341c48488": {
+    "pair": "pebd9bd5cd2",
+    "family": "nacre-shuttle",
+    "status": "conflict",
+    "terms": [
+      "38",
+      "42"
+    ],
+    "sources": [
+      "sccb9e13b76",
+      "sf8fb4a3c84"
+    ],
+    "oracle_sources": [
+      "s3aa0271bdc",
+      "sccb9e13b76",
+      "s207ae74479",
+      "sf8fb4a3c84"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q463e71165f": {
+    "pair": "p1fdb54f5bf",
+    "family": "clay-shelf",
+    "status": "answer",
+    "terms": [
+      "Junia"
+    ],
+    "sources": [
+      "sd0b1751568",
+      "s3cf5885511"
+    ],
+    "oracle_sources": [
+      "s208c0dedea",
+      "s3cf5885511",
+      "sd79ab99f3d",
+      "sd0b1751568"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q1a920d6777": {
+    "pair": "p5884fa4637",
+    "family": "pollen-window",
+    "status": "answer",
+    "terms": [
+      "46"
+    ],
+    "sources": [
+      "sac8ce59238"
+    ],
+    "oracle_sources": [
+      "s70238ecf00",
+      "sac8ce59238",
+      "s9807a4a117",
+      "sf9fe78f333"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q9a0b2ad1b7": {
+    "pair": "p740912cc38",
+    "family": "orchard-members",
+    "status": "conflict",
+    "terms": [
+      "16",
+      "19"
+    ],
+    "sources": [
+      "s44e910f14c",
+      "s9db4840f47"
+    ],
+    "oracle_sources": [
+      "s9db4840f47",
+      "s8ec865507f",
+      "s44e910f14c",
+      "s90307fbbde"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "q22f56ad5a8": {
+    "pair": "pff2a1c274f",
+    "family": "nacre-shuttle",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s85af5fe21a",
+      "s4cf048ca74",
+      "s360588d690",
+      "s435bebc3ac"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q755ed1598c": {
+    "pair": "p563e959d90",
+    "family": "lamp-crate",
+    "status": "answer",
+    "terms": [
+      "Waltham"
+    ],
+    "sources": [
+      "s447fc353af",
+      "s2692e6bb71"
+    ],
+    "oracle_sources": [
+      "s447fc353af",
+      "sd89c7a457d",
+      "s9f643343f6",
+      "s2692e6bb71"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q901bbf5ed0": {
+    "pair": "p4dda329d7b",
+    "family": "nest-ponds",
+    "status": "conflict",
+    "terms": [
+      "11",
+      "13"
+    ],
+    "sources": [
+      "sfda57b0eca",
+      "s73f79027f9"
+    ],
+    "oracle_sources": [
+      "sfda57b0eca",
+      "sa1e8ccf1d4",
+      "s73f79027f9"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "qfcf5ba00d9": {
+    "pair": "p43c1b944a5",
+    "family": "clock-servicing",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s0f2ae2093e",
+      "s2a5e96c31d",
+      "s4480ed4637"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "q66baccadc2": {
+    "pair": "pa65b6dc20c",
+    "family": "loom-pattern",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "se005dc8e15",
+      "s40007e4f2e",
+      "s108ee8881c",
+      "s16ac62d56f"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "q9bb2aba989": {
+    "pair": "p563e959d90",
+    "family": "lamp-crate",
+    "status": "answer",
+    "terms": [
+      "Waltham"
+    ],
+    "sources": [
+      "s731854d489",
+      "se372008447"
+    ],
+    "oracle_sources": [
+      "s731854d489",
+      "se372008447",
+      "s179c36ed24",
+      "s5c46fd719d"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "qcbf1392ec4": {
+    "pair": "pe81311e63e",
+    "family": "clinometer-readings",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sa89be1fa65",
+      "s1087fc6b52",
+      "s8665172a72"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "qa02b5c378e": {
+    "pair": "p6625b9e782",
+    "family": "orchard-members",
+    "status": "answer",
+    "terms": [
+      "86"
+    ],
+    "sources": [
+      "s45d87526b1"
+    ],
+    "oracle_sources": [
+      "s118e792b18",
+      "s45d87526b1",
+      "sf9060e6690",
+      "s71552fe757"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "qc76c9d9849": {
+    "pair": "pfe74d33e37",
+    "family": "rowing-heats",
+    "status": "conflict",
+    "terms": [
+      "36",
+      "39"
+    ],
+    "sources": [
+      "sccc4b07e99",
+      "s5c58220868"
+    ],
+    "oracle_sources": [
+      "sccc4b07e99",
+      "s3bf33c7644",
+      "s5c58220868",
+      "sfc55b8ecc2"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "qa5525c4f44": {
+    "pair": "p183c01724a",
+    "family": "rowing-heats",
+    "status": "answer",
+    "terms": [
+      "Brindle"
+    ],
+    "sources": [
+      "s231f8e4086",
+      "s99ddb5580d"
+    ],
+    "oracle_sources": [
+      "s99ddb5580d",
+      "sba8dba7424",
+      "se0d207590b",
+      "s231f8e4086"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q2b170b8188": {
+    "pair": "pc0ee4ecfba",
+    "family": "clock-servicing",
+    "status": "conflict",
+    "terms": [
+      "Lorin",
+      "Omer"
+    ],
+    "sources": [
+      "sbdee9b59be",
+      "s2c79a35e86"
+    ],
+    "oracle_sources": [
+      "s2c79a35e86",
+      "sdde85fee00",
+      "sbdee9b59be"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "qba1b5b9782": {
+    "pair": "pd8fed8b5be",
+    "family": "lamp-crate",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s447fc353af",
+      "sd89c7a457d",
+      "s9f643343f6",
+      "s2692e6bb71"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "qf4b3cdf20e": {
+    "pair": "pe35f9255d3",
+    "family": "hall-sampling",
+    "status": "conflict",
+    "terms": [
+      "46",
+      "49"
+    ],
+    "sources": [
+      "sced1e5090b",
+      "s0feafd62e3"
+    ],
+    "oracle_sources": [
+      "s1b98a184c4",
+      "s723f6808a7",
+      "sced1e5090b",
+      "s0feafd62e3"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q64e5b4b07f": {
+    "pair": "p62ff521213",
+    "family": "pollen-window",
+    "status": "answer",
+    "terms": [
+      "Siskin"
+    ],
+    "sources": [
+      "sb7809714c5"
+    ],
+    "oracle_sources": [
+      "s76d4f2fae7",
+      "s80d6bd9670",
+      "sb7809714c5",
+      "sa4ccadd748"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q5ea1b3f059": {
+    "pair": "pbd0538bee6",
+    "family": "loom-pattern",
+    "status": "conflict",
+    "terms": [
+      "187",
+      "193"
+    ],
+    "sources": [
+      "sc6c700b6d9",
+      "s822becc0a3"
+    ],
+    "oracle_sources": [
+      "s822becc0a3",
+      "sc6c700b6d9",
+      "sf7da858d52",
+      "s986d1619e6"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "q8660236d4f": {
+    "pair": "pcaa8d5fb4f",
+    "family": "nest-ponds",
+    "status": "answer",
+    "terms": [
+      "8"
+    ],
+    "sources": [
+      "sa1e8ccf1d4"
+    ],
+    "oracle_sources": [
+      "sfda57b0eca",
+      "sa1e8ccf1d4",
+      "s73f79027f9"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "q34a46bd72b": {
+    "pair": "pb21ef757e7",
+    "family": "clay-shelf",
+    "status": "conflict",
+    "terms": [
+      "54",
+      "59"
+    ],
+    "sources": [
+      "sd79ab99f3d",
+      "s208c0dedea"
+    ],
+    "oracle_sources": [
+      "s208c0dedea",
+      "s3cf5885511",
+      "sd79ab99f3d",
+      "sd0b1751568"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q2d4d8292cb": {
+    "pair": "pebd9bd5cd2",
+    "family": "nacre-shuttle",
+    "status": "conflict",
+    "terms": [
+      "38",
+      "42"
+    ],
+    "sources": [
+      "s435bebc3ac",
+      "s4cf048ca74"
+    ],
+    "oracle_sources": [
+      "s85af5fe21a",
+      "s4cf048ca74",
+      "s360588d690",
+      "s435bebc3ac"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "qf7e6e67edd": {
+    "pair": "p230e42f663",
+    "family": "map-editions",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s0f13dd4be7",
+      "s465b91762a",
+      "sd8e4b66e80"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "q7094d9fe76": {
+    "pair": "p69110a1a4d",
+    "family": "map-editions",
+    "status": "answer",
+    "terms": [
+      "Vail"
+    ],
+    "sources": [
+      "sd8e4b66e80"
+    ],
+    "oracle_sources": [
+      "s0f13dd4be7",
+      "s465b91762a",
+      "sd8e4b66e80"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "q4ed37524cd": {
+    "pair": "pa10b8758a4",
+    "family": "orchard-members",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s118e792b18",
+      "s45d87526b1",
+      "sf9060e6690",
+      "s71552fe757"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "q064a13ecbb": {
+    "pair": "pd8fed8b5be",
+    "family": "lamp-crate",
+    "status": "conflict",
+    "terms": [
+      "135",
+      "145"
+    ],
+    "sources": [
+      "s5c46fd719d",
+      "s179c36ed24"
+    ],
+    "oracle_sources": [
+      "s731854d489",
+      "se372008447",
+      "s179c36ed24",
+      "s5c46fd719d"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q2193ccc8c3": {
+    "pair": "p1611061003",
+    "family": "hall-sampling",
+    "status": "answer",
+    "terms": [
+      "jute"
+    ],
+    "sources": [
+      "s1b98a184c4",
+      "s723f6808a7"
+    ],
+    "oracle_sources": [
+      "s1b98a184c4",
+      "s723f6808a7",
+      "sced1e5090b",
+      "s0feafd62e3"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q28cb1b3c20": {
+    "pair": "p40e2964a83",
+    "family": "nest-ponds",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sfda57b0eca",
+      "sa1e8ccf1d4",
+      "s73f79027f9"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "qb693b9ee30": {
+    "pair": "pa00ebc1ead",
+    "family": "rowing-heats",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sccc4b07e99",
+      "s3bf33c7644",
+      "s5c58220868",
+      "sfc55b8ecc2"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "qb715acb1cf": {
+    "pair": "p1611061003",
+    "family": "hall-sampling",
+    "status": "answer",
+    "terms": [
+      "jute"
+    ],
+    "sources": [
+      "s3d761bfdbb",
+      "sa86e36ca61"
+    ],
+    "oracle_sources": [
+      "s3d761bfdbb",
+      "sa86e36ca61",
+      "sf550bbd98e",
+      "s7a097c5d7f"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "qb966c3e86f": {
+    "pair": "pe81311e63e",
+    "family": "clinometer-readings",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s1c3bb40a1b",
+      "s4510006f3e",
+      "s95380d7bf9"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "q7d7f9b0c4e": {
+    "pair": "p1e786877e1",
+    "family": "clinometer-readings",
+    "status": "answer",
+    "terms": [
+      "7"
+    ],
+    "sources": [
+      "s95380d7bf9"
+    ],
+    "oracle_sources": [
+      "s1c3bb40a1b",
+      "s4510006f3e",
+      "s95380d7bf9"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "q443e97439c": {
+    "pair": "p98b06e2906",
+    "family": "clinometer-readings",
+    "status": "conflict",
+    "terms": [
+      "12",
+      "15"
+    ],
+    "sources": [
+      "s1c3bb40a1b",
+      "s4510006f3e"
+    ],
+    "oracle_sources": [
+      "s1c3bb40a1b",
+      "s4510006f3e",
+      "s95380d7bf9"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "qcdf2119827": {
+    "pair": "p9115506550",
+    "family": "thimble-parade",
+    "status": "conflict",
+    "terms": [
+      "10:26",
+      "10:32"
+    ],
+    "sources": [
+      "s1ef4dac51c",
+      "s0bf740695a"
+    ],
+    "oracle_sources": [
+      "s1ef4dac51c",
+      "s78acba5afd",
+      "s0bf740695a"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "q7817d54dee": {
+    "pair": "p8fe55e8dab",
+    "family": "thimble-parade",
+    "status": "answer",
+    "terms": [
+      "09:42"
+    ],
+    "sources": [
+      "s78acba5afd"
+    ],
+    "oracle_sources": [
+      "s1ef4dac51c",
+      "s78acba5afd",
+      "s0bf740695a"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "q6df1bd056e": {
+    "pair": "p686ce1a96f",
+    "family": "thimble-parade",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s1ef4dac51c",
+      "s78acba5afd",
+      "s0bf740695a"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "q722b7211ca": {
+    "pair": "p5d6efa833a",
+    "family": "film-vault",
+    "status": "conflict",
+    "terms": [
+      "78",
+      "81"
+    ],
+    "sources": [
+      "s3bf48798d1",
+      "sb4b34bf813"
+    ],
+    "oracle_sources": [
+      "s956bc812db",
+      "sd1293d8003",
+      "s3bf48798d1",
+      "sb4b34bf813"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  },
+  "qf14879522c": {
+    "pair": "p6625b9e782",
+    "family": "orchard-members",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s9db4840f47",
+      "s8ec865507f",
+      "s44e910f14c",
+      "s90307fbbde"
+    ],
+    "skills": [
+      "entity",
+      "relation"
+    ]
+  },
+  "q3189f41d3d": {
+    "pair": "pa65b6dc20c",
+    "family": "loom-pattern",
+    "status": "answer",
+    "terms": [
+      "22"
+    ],
+    "sources": [
+      "s986d1619e6",
+      "sf7da858d52"
+    ],
+    "oracle_sources": [
+      "s822becc0a3",
+      "sc6c700b6d9",
+      "sf7da858d52",
+      "s986d1619e6"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "qe9a6aaf8d0": {
+    "pair": "pe35f9255d3",
+    "family": "hall-sampling",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s3d761bfdbb",
+      "sa86e36ca61",
+      "sf550bbd98e",
+      "s7a097c5d7f"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "qa0f1f08b66": {
+    "pair": "pbcc5d95921",
+    "family": "relay-beacon",
+    "status": "answer",
+    "terms": [
+      "Vireo"
+    ],
+    "sources": [
+      "s5444d281a6",
+      "s34d984fb49"
+    ],
+    "oracle_sources": [
+      "s5bb4ae97bc",
+      "s34d984fb49",
+      "s5444d281a6",
+      "s40a4fa89a1"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "qf82c16872a": {
+    "pair": "pff2a1c274f",
+    "family": "nacre-shuttle",
+    "status": "answer",
+    "terms": [
+      "94"
+    ],
+    "sources": [
+      "s3aa0271bdc",
+      "s207ae74479"
+    ],
+    "oracle_sources": [
+      "s3aa0271bdc",
+      "sccb9e13b76",
+      "s207ae74479",
+      "sf8fb4a3c84"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q3392eabc25": {
+    "pair": "p686ce1a96f",
+    "family": "thimble-parade",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sdedc38b611",
+      "s108e494301",
+      "s7fa7fafa94"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "q5e65d64704": {
+    "pair": "p68e419b7c6",
+    "family": "loom-pattern",
+    "status": "answer",
+    "terms": [
+      "Fenton"
+    ],
+    "sources": [
+      "s16ac62d56f",
+      "s108ee8881c"
+    ],
+    "oracle_sources": [
+      "se005dc8e15",
+      "s40007e4f2e",
+      "s108ee8881c",
+      "s16ac62d56f"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "qb6207024fb": {
+    "pair": "p7501fbdf59",
+    "family": "sandglass-order",
+    "status": "conflict",
+    "terms": [
+      "245",
+      "249"
+    ],
+    "sources": [
+      "s0f2464bbf8",
+      "sdf79b286e1"
+    ],
+    "oracle_sources": [
+      "sa404d3f1c0",
+      "sdf79b286e1",
+      "s0f2464bbf8"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "qab1938b8fb": {
+    "pair": "p442b797684",
+    "family": "relay-beacon",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s5bb4ae97bc",
+      "s34d984fb49",
+      "s5444d281a6",
+      "s40a4fa89a1"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q531265bf1d": {
+    "pair": "p4c34d1feb8",
+    "family": "sandglass-order",
+    "status": "conflict",
+    "terms": [
+      "260",
+      "268"
+    ],
+    "sources": [
+      "se68d496494",
+      "s000a0cc086"
+    ],
+    "oracle_sources": [
+      "se68d496494",
+      "sc5e40a6b3e",
+      "s000a0cc086"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "qe1c88bdddc": {
+    "pair": "p1952bf9018",
+    "family": "hall-sampling",
+    "status": "conflict",
+    "terms": [
+      "L502",
+      "L520"
+    ],
+    "sources": [
+      "sf550bbd98e",
+      "s7a097c5d7f"
+    ],
+    "oracle_sources": [
+      "s3d761bfdbb",
+      "sa86e36ca61",
+      "sf550bbd98e",
+      "s7a097c5d7f"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q33862864d9": {
+    "pair": "pfa7812fa1f",
+    "family": "map-editions",
+    "status": "conflict",
+    "terms": [
+      "Runa",
+      "Homa"
+    ],
+    "sources": [
+      "s0f13dd4be7",
+      "s465b91762a"
+    ],
+    "oracle_sources": [
+      "s0f13dd4be7",
+      "s465b91762a",
+      "sd8e4b66e80"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "q6e5f5bb276": {
+    "pair": "p62ff521213",
+    "family": "pollen-window",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s70238ecf00",
+      "sac8ce59238",
+      "s9807a4a117",
+      "sf9fe78f333"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q2e20b4a5ae": {
+    "pair": "p73453acca6",
+    "family": "pollen-window",
+    "status": "conflict",
+    "terms": [
+      "127",
+      "132"
+    ],
+    "sources": [
+      "sf9fe78f333",
+      "s9807a4a117"
+    ],
+    "oracle_sources": [
+      "s70238ecf00",
+      "sac8ce59238",
+      "s9807a4a117",
+      "sf9fe78f333"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q9ec9c71a80": {
+    "pair": "peb73e148a1",
+    "family": "clock-servicing",
+    "status": "answer",
+    "terms": [
+      "Pella"
+    ],
+    "sources": [
+      "sdde85fee00"
+    ],
+    "oracle_sources": [
+      "s2c79a35e86",
+      "sdde85fee00",
+      "sbdee9b59be"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "q6db114a3af": {
+    "pair": "pbd0538bee6",
+    "family": "loom-pattern",
+    "status": "conflict",
+    "terms": [
+      "187",
+      "193"
+    ],
+    "sources": [
+      "s40007e4f2e",
+      "se005dc8e15"
+    ],
+    "oracle_sources": [
+      "se005dc8e15",
+      "s40007e4f2e",
+      "s108ee8881c",
+      "s16ac62d56f"
+    ],
+    "skills": [
+      "multi-hop",
+      "requested-property"
+    ]
+  },
+  "q92a72c4db9": {
+    "pair": "p4c34d1feb8",
+    "family": "sandglass-order",
+    "status": "answer",
+    "terms": [
+      "260"
+    ],
+    "sources": [
+      "sa404d3f1c0"
+    ],
+    "oracle_sources": [
+      "sa404d3f1c0",
+      "sdf79b286e1",
+      "s0f2464bbf8"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "qd60aa986c5": {
+    "pair": "pcdacfba2b3",
+    "family": "film-vault",
+    "status": "answer",
+    "terms": [
+      "Portico"
+    ],
+    "sources": [
+      "s6d25decb04",
+      "s740b40af70"
+    ],
+    "oracle_sources": [
+      "s6d25decb04",
+      "s3071f00e1c",
+      "s740b40af70",
+      "s5993f7a9fa"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  },
+  "qfef1acc6ef": {
+    "pair": "p1e786877e1",
+    "family": "clinometer-readings",
+    "status": "conflict",
+    "terms": [
+      "7",
+      "9"
+    ],
+    "sources": [
+      "s1087fc6b52",
+      "s8665172a72"
+    ],
+    "oracle_sources": [
+      "sa89be1fa65",
+      "s1087fc6b52",
+      "s8665172a72"
+    ],
+    "skills": [
+      "scope",
+      "numeric"
+    ]
+  },
+  "qd8e95eab85": {
+    "pair": "p1952bf9018",
+    "family": "hall-sampling",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s1b98a184c4",
+      "s723f6808a7",
+      "sced1e5090b",
+      "s0feafd62e3"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "qa0aa2c5ffb": {
+    "pair": "p32c9c3ff6d",
+    "family": "sandglass-order",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "se68d496494",
+      "sc5e40a6b3e",
+      "s000a0cc086"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "q1716c464c2": {
+    "pair": "p5884fa4637",
+    "family": "pollen-window",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s76d4f2fae7",
+      "s80d6bd9670",
+      "sb7809714c5",
+      "sa4ccadd748"
+    ],
+    "skills": [
+      "time-scope",
+      "attribute"
+    ]
+  },
+  "q4019157ea3": {
+    "pair": "p7501fbdf59",
+    "family": "sandglass-order",
+    "status": "answer",
+    "terms": [
+      "245"
+    ],
+    "sources": [
+      "sc5e40a6b3e"
+    ],
+    "oracle_sources": [
+      "se68d496494",
+      "sc5e40a6b3e",
+      "s000a0cc086"
+    ],
+    "skills": [
+      "effective-time",
+      "commodity"
+    ]
+  },
+  "qfda9f45339": {
+    "pair": "p30ca3c3a72",
+    "family": "clay-shelf",
+    "status": "answer",
+    "terms": [
+      "73"
+    ],
+    "sources": [
+      "s458b2898b2",
+      "s7d464d3516"
+    ],
+    "oracle_sources": [
+      "s458b2898b2",
+      "s2a5c7a610d",
+      "s7d464d3516",
+      "sbfa55487ab"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q72b268494d": {
+    "pair": "p43c1b944a5",
+    "family": "clock-servicing",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s2c79a35e86",
+      "sdde85fee00",
+      "sbdee9b59be"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "q4ab3c7370c": {
+    "pair": "p8fe55e8dab",
+    "family": "thimble-parade",
+    "status": "conflict",
+    "terms": [
+      "09:42",
+      "09:48"
+    ],
+    "sources": [
+      "s7fa7fafa94",
+      "s108e494301"
+    ],
+    "oracle_sources": [
+      "sdedc38b611",
+      "s108e494301",
+      "s7fa7fafa94"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "qeb355a70dd": {
+    "pair": "pfa7812fa1f",
+    "family": "map-editions",
+    "status": "answer",
+    "terms": [
+      "Runa"
+    ],
+    "sources": [
+      "s91104e0f87"
+    ],
+    "oracle_sources": [
+      "s9037548a32",
+      "sc72540781c",
+      "s91104e0f87"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "qd275c6377b": {
+    "pair": "p551575ad3f",
+    "family": "lamp-crate",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s731854d489",
+      "se372008447",
+      "s179c36ed24",
+      "s5c46fd719d"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q8eb5c2f130": {
+    "pair": "p40e2964a83",
+    "family": "nest-ponds",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s6223a21358",
+      "sb5f1963142",
+      "s9ebdf5b7cc"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "q1d10b6e6e7": {
+    "pair": "p30ca3c3a72",
+    "family": "clay-shelf",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s208c0dedea",
+      "s3cf5885511",
+      "sd79ab99f3d",
+      "sd0b1751568"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q1ca2e5d3e7": {
+    "pair": "pfe74d33e37",
+    "family": "rowing-heats",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s99ddb5580d",
+      "sba8dba7424",
+      "se0d207590b",
+      "s231f8e4086"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "qc108be3ca2": {
+    "pair": "pb6d02c16eb",
+    "family": "relay-beacon",
+    "status": "conflict",
+    "terms": [
+      "63",
+      "68"
+    ],
+    "sources": [
+      "sf4bb3224ff",
+      "s890f3f51a6"
+    ],
+    "oracle_sources": [
+      "s08d617810b",
+      "s890f3f51a6",
+      "sf4bb3224ff",
+      "sb891627f42"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q353b792c2a": {
+    "pair": "pc0ee4ecfba",
+    "family": "clock-servicing",
+    "status": "answer",
+    "terms": [
+      "Lorin"
+    ],
+    "sources": [
+      "s0f2ae2093e"
+    ],
+    "oracle_sources": [
+      "s0f2ae2093e",
+      "s2a5e96c31d",
+      "s4480ed4637"
+    ],
+    "skills": [
+      "role",
+      "same-entity"
+    ]
+  },
+  "q01ac348018": {
+    "pair": "p230e42f663",
+    "family": "map-editions",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s9037548a32",
+      "sc72540781c",
+      "s91104e0f87"
+    ],
+    "skills": [
+      "property",
+      "scope"
+    ]
+  },
+  "q45bbb095f7": {
+    "pair": "p551575ad3f",
+    "family": "lamp-crate",
+    "status": "conflict",
+    "terms": [
+      "62",
+      "65"
+    ],
+    "sources": [
+      "sd89c7a457d",
+      "s9f643343f6"
+    ],
+    "oracle_sources": [
+      "s447fc353af",
+      "sd89c7a457d",
+      "s9f643343f6",
+      "s2692e6bb71"
+    ],
+    "skills": [
+      "identity",
+      "multi-hop"
+    ]
+  },
+  "q30c89f37dc": {
+    "pair": "pcaa8d5fb4f",
+    "family": "nest-ponds",
+    "status": "conflict",
+    "terms": [
+      "8",
+      "6"
+    ],
+    "sources": [
+      "s9ebdf5b7cc",
+      "s6223a21358"
+    ],
+    "oracle_sources": [
+      "s6223a21358",
+      "sb5f1963142",
+      "s9ebdf5b7cc"
+    ],
+    "skills": [
+      "entity",
+      "source-authority"
+    ]
+  },
+  "qf72ba93c93": {
+    "pair": "p9115506550",
+    "family": "thimble-parade",
+    "status": "answer",
+    "terms": [
+      "10:26"
+    ],
+    "sources": [
+      "sdedc38b611"
+    ],
+    "oracle_sources": [
+      "sdedc38b611",
+      "s108e494301",
+      "s7fa7fafa94"
+    ],
+    "skills": [
+      "same-day",
+      "time-scope"
+    ]
+  },
+  "qcf4d88593c": {
+    "pair": "pcdacfba2b3",
+    "family": "film-vault",
+    "status": "answer",
+    "terms": [
+      "Portico"
+    ],
+    "sources": [
+      "s956bc812db",
+      "sd1293d8003"
+    ],
+    "oracle_sources": [
+      "s956bc812db",
+      "sd1293d8003",
+      "s3bf48798d1",
+      "sb4b34bf813"
+    ],
+    "skills": [
+      "temporal",
+      "supersession",
+      "multi-hop"
+    ]
+  }
+}

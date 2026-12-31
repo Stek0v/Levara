@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {"key":"b61","speaker":"Mei","owner":"metrology","day":"2032-05-10","text":"I checked the Cobalt humidity probe against its equipment sheet. The sealed calibration cartridge fitted to this particular probe is called Brindle."},
+    {"key":"b17","speaker":"Rafi","owner":"metrology","day":"2032-05-11","text":"Brindle goes in the mauve transit case. That case colour was assigned to Brindle on the packing sheet so the stores team could return the cartridge to its proper case."},
+    {"key":"b42","speaker":"Diya","owner":"metrology","day":"2032-05-12","text":"My signed count sheet for the sealed Brindle cartridge records 14 beads at 08:40 today. I was one of the two counters assigned to that cartridge."},
+    {"key":"b88","speaker":"Rob","owner":"metrology","day":"2032-05-12","text":"My signed count sheet for the sealed Brindle cartridge records 19 beads at 08:40 today. Both counters' sheets have equal standing and neither has been withdrawn."},
+    {"key":"b09","speaker":"Uma","owner":"metrology","day":"2032-05-12","text":"I checked the spare cartridge named Sedge at 08:40 today. Its official signed count sheet shows 27 beads inside the sealed cartridge."},
+    {"key":"b50","speaker":"Ludo","owner":"playhouse","day":"2032-11-01","text":"For the dress performance I called the cue Larch as the moon curtain reached its upper stop. That is the cue for that movement in the current prompt book."},
+    {"key":"b32","speaker":"Sal","owner":"playhouse","day":"2032-11-02","text":"Every time the Larch cue is called, the pit player sounds the marimba. Our instrument sheet applies to rehearsals as well as dress performances."},
+    {"key":"b94","speaker":"Aya","owner":"playhouse","day":"2032-11-05","text":"The signed front-office casting sheet gives Ren as the principal playing Iris for the 19:00 performance on 5 November. I copied the principal line in full."},
+    {"key":"b11","speaker":"Bo","owner":"playhouse","day":"2032-11-05","text":"The signed stage-office casting sheet gives Suri as the principal playing Iris for the same 19:00 performance on 5 November. Both signed sheets remain in force and neither office has precedence."},
+    {"key":"b79","speaker":"Mina","owner":"playhouse","day":"2032-11-05","text":"For the 19:00 performance on 5 November the signed standby roster designates Teo as the understudy for Iris. The standby roster lists the understudy position separately."},
+    {"key":"b43","speaker":"Cleo","owner":"produce","day":"2033-09-01","text":"Our cooperative charges 15 crowns per crate for transporting white currants from the orchard. This rate applies through 6 September, including that day."},
+    {"key":"b76","speaker":"Amin","owner":"produce","day":"2033-09-03","text":"I signed the replacement transport tariff for white currants. The cooperative will charge 21 crowns per crate from 7 September onward, when the earlier carriage rate expires."},
+    {"key":"b15","speaker":"Alba","owner":"produce","day":"2033-09-08","text":"Our signed harbour copy of the order assigns the cold room Kestrel to the noon quince consignment on 8 September. The entry assigns one cold room for the whole consignment."},
+    {"key":"b67","speaker":"Miro","owner":"produce","day":"2033-09-08","text":"Our signed warehouse copy assigns the cold room Avocet to the noon quince consignment on 8 September. The two signed copies are equally authoritative and neither has been cancelled."},
+    {"key":"b28","speaker":"Zia","owner":"produce","day":"2033-09-08","text":"The order for the noon pear consignment on 8 September assigns the cold room Dunlin. I checked the pear consignment entry against the warehouse register before unloading."}
+  ],
+  "questions": [
+    {"id":"u37","owner":"metrology","text":"What is the assigned colour of the transit case for the cartridge fitted to the Cobalt humidity probe?"},
+    {"id":"u52","owner":"metrology","text":"Which company manufactured the transit case for the cartridge fitted to the Cobalt humidity probe?"},
+    {"id":"u86","owner":"metrology","text":"According to the signed sheets, what was the bead count inside the sealed Brindle cartridge at 08:40 on 12 May?"},
+    {"id":"u04","owner":"metrology","text":"According to the signed sheet, what was the bead count inside the sealed Sedge cartridge at 08:40 on 12 May?"},
+    {"id":"u68","owner":"playhouse","text":"Which instrument sounded on the cue for the moon curtain reaching its upper stop during the dress performance?"},
+    {"id":"u25","owner":"playhouse","text":"Who played the instrument on the cue for the moon curtain reaching its upper stop during the dress performance?"},
+    {"id":"u71","owner":"playhouse","text":"Who was listed as the principal playing Iris for the 19:00 performance on 5 November?"},
+    {"id":"u39","owner":"playhouse","text":"Who was listed as the understudy for Iris for the 19:00 performance on 5 November?"},
+    {"id":"u12","owner":"produce","text":"How many crowns per crate did the cooperative charge for transporting white currants on 9 September?"},
+    {"id":"u97","owner":"produce","text":"How many crowns per crate did the cooperative charge for insuring white currants on 9 September?"},
+    {"id":"u03","owner":"produce","text":"Which cold room was assigned to the noon quince consignment on 8 September?"},
+    {"id":"u48","owner":"produce","text":"Which cold room was assigned to the noon pear consignment on 8 September?"}
+  ]
+}

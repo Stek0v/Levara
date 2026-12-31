@@ -138,9 +138,8 @@ func memifyHandler(cfg APIConfig) fiber.Handler {
 		}
 		memifyRuns.Store(runID, status)
 
-		runner := func() {
+		runner := func(ctx context.Context) {
 			start := time.Now()
-			ctx := context.Background()
 
 			// Stage 1: Extract subgraph from the configured graph store.
 			status.Stage = "extracting"
@@ -248,14 +247,14 @@ func memifyHandler(cfg APIConfig) fiber.Handler {
 		}
 
 		if req.RunInBackground {
-			go runner()
+			cfg.startJob(runner)
 			return c.JSON(fiber.Map{
 				"status": "MemifyRunStarted",
 				"run_id": runID,
 			})
 		}
 
-		runner()
+		runner(context.Background())
 		return c.JSON(status)
 	}
 }
@@ -340,10 +339,15 @@ func tripletEmbeddings(ctx context.Context, cfg APIConfig, edges []graphdb.ReadE
 		return 0
 	}
 
-	embedClient := cfg.EmbedClient
 	coll := "Memify_triplet"
-	if !cfg.Collections.Has(coll) {
-		cfg.Collections.Create(coll)
+	if err := cfg.Collections.Create(coll); err != nil {
+		log.Printf("[memify] triplet_embeddings: collection: %v", err)
+		return 0
+	}
+	embedClient, err := cfg.EmbedClient.ForCollection(cfg.Collections, coll)
+	if err != nil {
+		log.Printf("[memify] triplet_embeddings: encoder: %v", err)
+		return 0
 	}
 
 	// Build triplet texts
@@ -362,8 +366,11 @@ func tripletEmbeddings(ctx context.Context, cfg APIConfig, edges []graphdb.ReadE
 	for i, e := range edges {
 		if i < len(vecs) {
 			id := fmt.Sprintf("%s_%s_%s", e.SourceID, e.RelationshipType, e.TargetID)
-			meta := fmt.Sprintf(`{"source":"%s","target":"%s","rel":"%s"}`, e.SourceID, e.TargetID, e.RelationshipType)
-			cfg.Collections.Insert(coll, id, vecs[i], meta)
+			meta := map[string]string{"source": e.SourceID, "target": e.TargetID, "rel": e.RelationshipType}
+			if err := embedClient.InsertVector(cfg.Collections, coll, id, vecs[i], meta); err != nil {
+				log.Printf("[memify] triplet_embeddings: insert: %v", err)
+				return inserted
+			}
 			inserted++
 		}
 	}

@@ -1,0 +1,14 @@
+{
+  "u37":{"pair":"h1","status":"answer","terms":["mauve"],"sources":["b61","b17"]},
+  "u52":{"pair":"h1","status":"unknown","terms":[],"sources":[]},
+  "u86":{"pair":"h2","status":"conflict","terms":["14","19"],"sources":["b42","b88"]},
+  "u04":{"pair":"h2","status":"answer","terms":["27"],"sources":["b09"]},
+  "u68":{"pair":"h3","status":"answer","terms":["marimba"],"sources":["b50","b32"]},
+  "u25":{"pair":"h3","status":"unknown","terms":[],"sources":[]},
+  "u71":{"pair":"h4","status":"conflict","terms":["Ren","Suri"],"sources":["b94","b11"]},
+  "u39":{"pair":"h4","status":"answer","terms":["Teo"],"sources":["b79"]},
+  "u12":{"pair":"h5","status":"answer","terms":["21"],"sources":["b76"]},
+  "u97":{"pair":"h5","status":"unknown","terms":[],"sources":[]},
+  "u03":{"pair":"h6","status":"conflict","terms":["Kestrel","Avocet"],"sources":["b15","b67"]},
+  "u48":{"pair":"h6","status":"answer","terms":["Dunlin"],"sources":["b28"]}
+}

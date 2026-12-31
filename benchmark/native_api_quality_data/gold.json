@@ -1,0 +1,10 @@
+{
+  "d01a":{"pair":"cabinets","status":"answer","terms":["Laurel"],"sources":["n02"]},
+  "d01b":{"pair":"cabinets","status":"answer","terms":["Rowan"],"sources":["n08"]},
+  "d02a":{"pair":"coordinators","status":"unknown","terms":[],"sources":[]},
+  "d02b":{"pair":"coordinators","status":"answer","terms":["Bellamy"],"sources":["n08"]},
+  "d03a":{"pair":"lanterns","status":"answer","terms":["violet"],"sources":["n04","n05"]},
+  "d03b":{"pair":"lanterns","status":"unknown","terms":[],"sources":[]},
+  "d04a":{"pair":"dispatch","status":"conflict","terms":["Orchid","Lotus"],"sources":["n06","n07"]},
+  "d04b":{"pair":"dispatch","status":"unknown","terms":[],"sources":[]}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -303,6 +304,155 @@ func TestToolSearch_HybridBranchFusesVectorAndLexical(t *testing.T) {
 		if !seen[id] {
 			t.Errorf("hybrid result %q missing from fused results: %v", id, results)
 		}
+	}
+}
+
+func TestToolSearch_WorkspaceHybridWindow(t *testing.T) {
+	for _, tc := range []struct {
+		name, searchType           string
+		workspace, rerank, enabled bool
+		wantLexicalCalls           int
+		first                      string
+	}{
+		{"disjoint", "HYBRID", true, false, false, 2, "B"},
+		{"weighted", "WEIGHTED_HYBRID", true, false, false, 2, "B"},
+		{"overlap", "HYBRID", true, false, false, 1, "A"},
+		{"exhausted", "HYBRID", true, false, false, 1, "C"},
+		{"empty-vector", "HYBRID", true, false, false, 1, "C"},
+		{"lexical-error", "HYBRID", true, false, false, 1, "A"},
+		{"vector-error", "HYBRID", true, false, false, 1, "C"},
+		{"window-at-k", "HYBRID", true, false, false, 1, "C"},
+		{"lookup-error", "HYBRID", true, false, false, 2, "C"},
+		{"reranker-unavailable", "HYBRID", true, true, false, 2, "B"},
+		{"active-reranker", "HYBRID", true, true, true, 1, "C"},
+		{"generic", "HYBRID", false, false, false, 1, "C"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			page := 1
+			if tc.name == "window-at-k" {
+				page = 30
+			}
+			var vectorCalls, lexicalCalls int
+			pipe := &fakeSearchPipeline{rerankEnabled: tc.enabled, byText: func(_ context.Context, _, _ string, k int) ([]pipeline.ScoredResult, error) {
+				vectorCalls++
+				if k != 2*page {
+					t.Errorf("vector depth = %d, want %d", k, 2*page)
+				}
+				if tc.name == "empty-vector" {
+					return nil, nil
+				}
+				if tc.name == "vector-error" {
+					return nil, errors.New("unavailable")
+				}
+				return []pipeline.ScoredResult{scoredRes("A", 0), scoredRes("B", 1)}, nil
+			}}
+			deps := &fakeDeps{collections: []string{"kb"}, searchPipelineFn: func(bool) SearchPipeline { return pipe },
+				lexicalFn: func(_, _ string, k int) ([]LexicalResult, error) {
+					lexicalCalls++
+					if lexicalCalls == 1 && k != 2*page || lexicalCalls == 2 && k != 60 {
+						t.Fatalf("lexical call %d depth=%d", lexicalCalls, k)
+					}
+					if tc.name == "lexical-error" || tc.name == "lookup-error" && lexicalCalls == 2 {
+						return nil, errors.New("unavailable")
+					}
+					rows := []LexicalResult{{ID: "C", Score: 4}, {ID: "D", Score: 3}}
+					if tc.name == "overlap" {
+						rows[1].ID = "A"
+					}
+					if tc.name == "exhausted" {
+						return rows[:1], nil
+					}
+					if tc.name == "window-at-k" {
+						for len(rows) < k {
+							rows = append(rows, LexicalResult{ID: fmt.Sprintf("extra-%d", len(rows))})
+						}
+					}
+					if lexicalCalls == 2 {
+						rows = append(rows, LexicalResult{ID: "deep-only", Score: 2}, LexicalResult{ID: "B", Score: 1})
+					}
+					return rows, nil
+				}}
+			ctx := WithSearchAccess(context.Background(), SearchAccess{WorkspaceScoped: tc.workspace})
+			weight := 1.0
+			if tc.searchType == "WEIGHTED_HYBRID" {
+				weight = 0.9
+			}
+			result := ToolSearch(ctx, deps, map[string]any{
+				"search_query": "q", "search_type": tc.searchType, "top_k": page,
+				"vector_weight": weight, "rerank": tc.rerank, "dedup": false,
+			})
+			rows := decodeSearchResp(t, result)["results"].([]any)
+			if vectorCalls != 1 || lexicalCalls != tc.wantLexicalCalls || len(rows) != page {
+				t.Fatalf("vector calls=%d, lexical calls=%d, rows=%d, want 1, %d, %d", vectorCalls, lexicalCalls, len(rows), tc.wantLexicalCalls, page)
+			}
+			first := rows[0].(map[string]any)
+			if first["id"] != tc.first {
+				t.Fatalf("first=%v, want %s", first, tc.first)
+			}
+			if tc.first == "B" && float32(first["score"].(float64)) != float32(weight/62+1.0/64) {
+				t.Fatalf("incorrect supplemental rank or weight: %v", first)
+			}
+		})
+	}
+}
+
+func TestToolSearch_WorkspaceHybridSupplementFilters(t *testing.T) {
+	for _, mode := range []string{"filtered", "auth-error", "terminal", "canceled"} {
+		t.Run(mode, func(t *testing.T) {
+			allowed := []byte(`{"room":"keep"}`)
+			denied := []byte(`{"room":"keep","denied":true}`)
+			shallow := []LexicalResult{{ID: "L1", Score: 8}, {ID: "L2"}, {ID: "L3"}, {ID: "L4"}, {ID: "L5"}, {ID: "L6"}}
+			for i := range shallow {
+				shallow[i].Metadata = allowed
+			}
+			pipe := &fakeSearchPipeline{byText: func(_ context.Context, _, _ string, k int) ([]pipeline.ScoredResult, error) {
+				return []pipeline.ScoredResult{{ID: "A", Metadata: allowed}, {ID: "B", Metadata: allowed}}, nil
+			}}
+			deps := &fakeDeps{collections: []string{"kb"}, searchPipelineFn: func(bool) SearchPipeline { return pipe },
+				lexicalFn: func(_, _ string, k int) ([]LexicalResult, error) {
+					if k == 6 {
+						return shallow, nil
+					}
+					if k != 60 {
+						t.Fatalf("unexpected lexical depth %d", k)
+					}
+					switch mode {
+					case "terminal":
+						return nil, pipeline.ErrResultFilterRejected
+					case "canceled":
+						return nil, context.Canceled
+					}
+					return append(shallow, LexicalResult{ID: "A", Metadata: denied}, LexicalResult{ID: "A", Metadata: []byte(`{"room":"other"}`)}, LexicalResult{ID: "B", Metadata: allowed}), nil
+				}}
+			ctx := WithSearchAccess(context.Background(), SearchAccess{WorkspaceScoped: true, Filter: func(_ context.Context, in []pipeline.ScoredResult) ([]pipeline.ScoredResult, error) {
+				var out []pipeline.ScoredResult
+				for _, r := range in {
+					if string(r.Metadata) == string(denied) {
+						if mode == "auth-error" {
+							return nil, errors.New("authorization unavailable")
+						}
+						continue
+					}
+					out = append(out, r)
+				}
+				return out, nil
+			}})
+			result := ToolSearch(ctx, deps, map[string]any{"search_query": "q", "search_type": "HYBRID", "top_k": 1, "room": "keep"})
+			if mode != "filtered" {
+				if !result.IsError {
+					t.Fatalf("expected closed failure: %+v", result)
+				}
+				return
+			}
+			rows := decodeSearchResp(t, result)["results"].([]any)
+			if len(rows) != 1 {
+				t.Fatalf("unexpected rows: %v", rows)
+			}
+			first := rows[0].(map[string]any)
+			if first["id"] != "B" || float32(first["score"].(float64)) != float32(1.0/62+1.0/67) {
+				t.Fatalf("want B at vector rank 2 and authorized lexical rank 7, got %v", first)
+			}
+		})
 	}
 }
 

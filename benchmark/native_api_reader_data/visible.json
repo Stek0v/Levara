@@ -1,0 +1,171 @@
+{
+  "sources": [
+    {
+      "key": "s43",
+      "speaker": "Eleni",
+      "owner": "bindery",
+      "day": "2035-03-02",
+      "text": "I examined the finished Linden atlas. The binder's stamp under its back cover reads Oriole."
+    },
+    {
+      "key": "s79",
+      "speaker": "Sam",
+      "owner": "ferry",
+      "day": "2035-09-03",
+      "text": "I issued the public crossing schedule for Bell Pier. From 1 September through 9 September inclusive the first passenger crossing each morning leaves at 06:20."
+    },
+    {
+      "key": "s26",
+      "speaker": "Gil",
+      "owner": "league",
+      "day": "2035-06-04",
+      "text": "This is my equipment desk entry for the team that plays in slate shirts. The desk issued kit number 47 to that team for the June games."
+    },
+    {
+      "key": "s65",
+      "speaker": "Farah",
+      "owner": "bindery",
+      "day": "2035-03-06",
+      "text": "I counted the loose copper clasps in drawer K at noon and signed the count sheet. My sheet records 18 clasps."
+    },
+    {
+      "key": "s14",
+      "speaker": "Pia",
+      "owner": "league",
+      "day": "2035-06-08",
+      "text": "I signed the east scorer's copy for the final number of points in the Ash match. The box for the final total reads 53 points."
+    },
+    {
+      "key": "s87",
+      "speaker": "Kim",
+      "owner": "ferry",
+      "day": "2035-09-15",
+      "text": "My tide-office dispatch log assigns the vessel Heron to the 11:00 passenger crossing from Reed Pier on 15 September."
+    },
+    {
+      "key": "s51",
+      "speaker": "Owen",
+      "owner": "bindery",
+      "day": "2035-03-03",
+      "text": "Our register gives each binder's stamp a workshop. Oriole stands for the Huxley workshop. No street address appears in this register."
+    },
+    {
+      "key": "s37",
+      "speaker": "Jo",
+      "owner": "ferry",
+      "day": "2035-09-10",
+      "text": "I replaced the Bell Pier schedule with one effective from 10 September. The first passenger crossing now leaves Bell Pier at 07:05 each morning."
+    },
+    {
+      "key": "s92",
+      "speaker": "Lei",
+      "owner": "league",
+      "day": "2035-06-02",
+      "text": "I handed the slate shirts to the Juniper team for the June games. Juniper is the only team wearing that colour in these games."
+    },
+    {
+      "key": "s19",
+      "speaker": "Hana",
+      "owner": "bindery",
+      "day": "2035-03-06",
+      "text": "I witnessed the noon inventory of loose copper clasps in drawer K and signed a separate count sheet for 23 clasps. Both signed sheets remain on record with equal authority."
+    },
+    {
+      "key": "s74",
+      "speaker": "Moe",
+      "owner": "ferry",
+      "day": "2035-09-15",
+      "text": "I used the dock-office dispatch log for the 11:00 passenger crossing from Reed Pier on 15 September. It assigns Kittiwake. The dock and tide logs have equal authority for vessel assignments, and both entries stand."
+    },
+    {
+      "key": "s32",
+      "speaker": "Tess",
+      "owner": "league",
+      "day": "2035-06-08",
+      "text": "I signed the west scorer's copy for the final total in the Ash match. It records 58 points. The two scorers' signed totals have equal standing under the league rules."
+    },
+    {
+      "key": "s58",
+      "speaker": "Dewi",
+      "owner": "bindery",
+      "day": "2035-03-06",
+      "text": "I signed the separate noon inventory sheet for drawer M. It records 31 loose copper clasps in drawer M."
+    },
+    {
+      "key": "s83",
+      "speaker": "Nils",
+      "owner": "league",
+      "day": "2035-06-09",
+      "text": "I checked the uncontested final total of the Elm match in the June games. The signed scoreboard photograph shows 64 points."
+    },
+    {
+      "key": "s46",
+      "speaker": "Amy",
+      "owner": "ferry",
+      "day": "2035-09-15",
+      "text": "I recorded the vessel for the 11:00 freight crossing from Reed Pier on 15 September as Gannet. The freight crossing has its own dispatch ticket."
+    }
+  ],
+  "questions": [
+    {
+      "id": "k28",
+      "owner": "league",
+      "text": "Which supplier manufactured the kit issued to the Juniper team for the June games?"
+    },
+    {
+      "id": "k61",
+      "owner": "bindery",
+      "text": "Which workshop bound the finished Linden atlas according to its stamp?"
+    },
+    {
+      "id": "k93",
+      "owner": "ferry",
+      "text": "Which vessel was assigned to the 11:00 freight crossing from Reed Pier on 15 September?"
+    },
+    {
+      "id": "k17",
+      "owner": "bindery",
+      "text": "How many loose copper clasps were in drawer K at noon on 6 March according to the signed counts?"
+    },
+    {
+      "id": "k74",
+      "owner": "ferry",
+      "text": "What fare was charged on the first passenger crossing from Bell Pier on 10 September?"
+    },
+    {
+      "id": "k39",
+      "owner": "league",
+      "text": "What was the official final points total for the Ash match according to the scorers?"
+    },
+    {
+      "id": "k82",
+      "owner": "league",
+      "text": "What kit number did the equipment desk issue to the Juniper team for the June games?"
+    },
+    {
+      "id": "k54",
+      "owner": "bindery",
+      "text": "What is the street address of the workshop that bound the finished Linden atlas?"
+    },
+    {
+      "id": "k12",
+      "owner": "ferry",
+      "text": "At what time was the first passenger crossing scheduled to leave Bell Pier on 10 September?"
+    },
+    {
+      "id": "k67",
+      "owner": "bindery",
+      "text": "How many loose copper clasps were in drawer M at noon on 6 March according to its signed count?"
+    },
+    {
+      "id": "k45",
+      "owner": "ferry",
+      "text": "Which vessel was assigned to the 11:00 passenger crossing from Reed Pier on 15 September according to the dispatch logs?"
+    },
+    {
+      "id": "k90",
+      "owner": "league",
+      "text": "What was the official final points total for the Elm match?"
+    }
+  ]
+}

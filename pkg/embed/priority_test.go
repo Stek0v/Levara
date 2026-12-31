@@ -37,19 +37,19 @@ func TestPriorityGateForegroundJumpsQueue(t *testing.T) {
 	}()
 	time.Sleep(20 * time.Millisecond)
 
-	g.release() // slot frees: fg and bg race, fg must win
+	g.release(true) // slot frees: fg and bg race, fg must win
 	<-fgAcquired
 	select {
 	case <-bgAcquired:
 		t.Fatal("background acquired before foreground")
 	default:
 	}
-	g.release() // fg done → the parked background proceeds
+	g.release(false) // fg done → the parked background proceeds
 	deadline := time.After(2 * time.Second)
 	for {
 		select {
 		case <-bgAcquired:
-			g.release()
+			g.release(true)
 			return
 		case <-deadline:
 			t.Fatal("background never acquired after foreground released")
@@ -70,7 +70,7 @@ func TestPriorityGateBackgroundYieldsToWaitingForeground(t *testing.T) {
 		if err := g.acquire(ctx, true); err != nil {
 			t.Error(err)
 		}
-		g.release()
+		g.release(true)
 	}()
 	<-bgQueued
 	time.Sleep(20 * time.Millisecond)
@@ -81,7 +81,7 @@ func TestPriorityGateBackgroundYieldsToWaitingForeground(t *testing.T) {
 		time.Sleep(5 * time.Millisecond) // fg must be parked before we free
 	}
 
-	g.release() // free slot: fg queued, so bg must keep waiting
+	g.release(true) // free slot: fg queued, so bg must keep waiting
 	deadline := time.After(2 * time.Second)
 	for done := false; !done; {
 		select {
@@ -96,7 +96,7 @@ func TestPriorityGateBackgroundYieldsToWaitingForeground(t *testing.T) {
 			time.Sleep(5 * time.Millisecond)
 		}
 	}
-	g.release() // fg done → bg may proceed
+	g.release(false) // fg done → bg may proceed
 }
 
 func TestPriorityGateContextCancel(t *testing.T) {
@@ -105,12 +105,28 @@ func TestPriorityGateContextCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	go func() { _ = g.acquire(ctx, true) }()
-	time.Sleep(20 * time.Millisecond)
+	waiter := make(chan error, 1)
+	go func() { waiter <- g.acquire(ctx, false) }()
+	deadline := time.After(2 * time.Second)
+	for g.waitingForeground() == 0 {
+		select {
+		case <-deadline:
+			t.Fatal("foreground did not wait")
+		case <-time.After(time.Millisecond):
+		}
+	}
 	cancel()
+	select {
+	case err := <-waiter:
+		if err != context.Canceled || g.waitingForeground() != 0 {
+			t.Fatalf("cancelled waiter: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancellation waited for the provider")
+	}
 	// The cancelled waiter must not leak a slot: after releasing the
 	// holder, a fresh acquire must succeed promptly.
-	g.release()
+	g.release(false)
 	done := make(chan error, 1)
 	go func() { done <- g.acquire(context.Background(), false) }()
 	select {
@@ -176,4 +192,98 @@ func TestClientPriorityLaneUnderLoad(t *testing.T) {
 		t.Fatalf("gate exceeded capacity: %d", maxInflight)
 	}
 	mu.Unlock()
+}
+
+func TestPersonalPriorityGate(t *testing.T) {
+	g := NewPersonalPriorityGate()
+	ctx := t.Context()
+	if err := g.acquire(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	bg := make(chan error, 2)
+	for range 2 {
+		go func() { bg <- g.acquire(ctx, true) }()
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		g.mu.Lock()
+		waiting := g.bgWaiting
+		g.mu.Unlock()
+		if waiting == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("background did not yield to active search")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	for range 4 {
+		select {
+		case <-bg:
+			t.Fatal("indexer cut in early")
+		default:
+		}
+		if err := g.acquire(ctx, false); err != nil {
+			t.Fatal(err)
+		}
+		g.release(false)
+	}
+	select {
+	case err := <-bg:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("continuous search starved the indexer")
+	}
+	g.release(false)
+	// A second producer must not consume the search slot even if
+	// more than four foreground calls pass during a slow batch.
+	for range 5 {
+		call, cancel := context.WithTimeout(ctx, time.Second)
+		err := g.acquire(call, false)
+		cancel()
+		if err != nil {
+			t.Fatal("second background operation took search slot", err)
+		}
+		g.release(false)
+	}
+	g.release(true)
+	select {
+	case err := <-bg:
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.release(true)
+	case <-time.After(time.Second):
+		t.Fatal("second background operation did not start")
+	}
+}
+
+func TestPersonalIndexPairWindow(t *testing.T) {
+	g := NewPersonalPriorityGate()
+	c := NewClient("", "test", 16, 1).WithPriorityGate(g)
+	bg := c.WithBackground()
+	if !bg.AllowIndexPair() {
+		t.Fatal("cold bulk load blocked")
+	}
+	release, err := c.acquireGate(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bg.AllowIndexPair() {
+		t.Fatal("pair during search")
+	}
+	release()
+	if bg.AllowIndexPair() {
+		t.Fatal("pair immediately after search")
+	}
+	g.lastSearch = time.Now().Add(-time.Second)
+	if bg.AllowIndexPair() || !bg.SearchQuietFor(250*time.Millisecond) {
+		t.Fatal("quiet drain and batch windows should differ")
+	}
+	g.lastSearch = time.Now().Add(-3 * time.Second)
+	if !bg.AllowIndexPair() {
+		t.Fatal("indexer did not resume batching")
+	}
 }

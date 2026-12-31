@@ -160,21 +160,21 @@ type chatSourcesDaemon struct {
 
 // StartChatSourcesDaemon boots the opt-in transcript ingest daemon. It
 // never blocks startup and exits quietly when no sources are configured.
-func StartChatSourcesDaemon(ctx context.Context, db *sql.DB, loopbackBase string, requireAuth bool) {
+func StartChatSourcesDaemon(ctx context.Context, db *sql.DB, loopbackBase string, requireAuth bool) func() {
 	defs, ok := chatSourcesFromEnv()
 	if !ok || db == nil {
-		return
+		return nil
 	}
 	// This filesystem daemon is an explicit local importer. It never chooses
 	// an authenticated owner from ambient request state; janitors exclude scoped
 	// chats until a verified service identity and publication target are supplied.
 	if err := chatimport.EnsureSchema(ctx, db, Q); err != nil {
 		log.Printf("[chat-sources] import schema init failed, daemon disabled: %v", err)
-		return
+		return nil
 	}
 	if err := ensureChatSourcesSchema(ctx, db); err != nil {
 		log.Printf("[chat-sources] schema init failed, daemon disabled: %v", err)
-		return
+		return nil
 	}
 	if err := chatimport.EnsureRagSchema(ctx, db, Q); err != nil {
 		log.Printf("[chat-sources] rag schema init failed: %v", err)
@@ -198,6 +198,7 @@ func StartChatSourcesDaemon(ctx context.Context, db *sql.DB, loopbackBase string
 
 	log.Printf("[chat-sources] daemon enabled: %s (interval=%s, rag=%q, scheduler=%d jobs)",
 		formatSources(defs), d.interval, datasetLabel(d.dataset), len(sched.Status()))
+	return sched.Stop
 }
 
 func configuredChatSourcesDaemon(db *sql.DB, loopbackBase string, requireAuth bool) *chatSourcesDaemon {

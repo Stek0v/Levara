@@ -424,11 +424,10 @@ func embedSummaries(ctx context.Context, cfg SummarizeConfig, summaryByID map[st
 		}
 	}
 
-	// Delete old summaries
-	for _, level := range dendro.Levels {
-		for _, c := range level {
-			cfg.Collections.Delete(collName, c.ID)
-		}
+	client, err := cfg.EmbedClient.ForCollection(cfg.Collections, collName)
+	if err != nil {
+		log.Printf("[community] summary collection encoder: %v", err)
+		return
 	}
 
 	// Collect texts to embed
@@ -458,24 +457,30 @@ func embedSummaries(ctx context.Context, cfg SummarizeConfig, summaryByID map[st
 		metas = append(metas, meta)
 	}
 
-	if len(texts) == 0 {
-		return
-	}
-
-	vecs, err := cfg.EmbedClient.EmbedTexts(ctx, texts)
+	vecs, err := client.EmbedTexts(ctx, texts)
 	if err != nil {
 		log.Printf("[community] embed summaries: %v", err)
 		return
 	}
 
+	if len(vecs) != len(ids) {
+		log.Printf("[community] summary embedding count mismatch")
+		return
+	}
+	// Missing summaries are retired only after the new embeddings are available.
+	for _, level := range dendro.Levels {
+		for _, c := range level {
+			if summaryByID[c.ID] == "" {
+				cfg.Collections.Delete(collName, c.ID)
+			}
+		}
+	}
 	inserted := 0
 	for i, vec := range vecs {
-		if i < len(ids) {
-			if err := cfg.Collections.Insert(collName, ids[i], vec, metas[i]); err != nil {
-				log.Printf("[community] insert summary %s: %v", ids[i], err)
-			} else {
-				inserted++
-			}
+		if err := client.InsertVector(cfg.Collections, collName, ids[i], vec, metas[i]); err != nil {
+			log.Printf("[community] insert summary %s: %v", ids[i], err)
+		} else {
+			inserted++
 		}
 	}
 	log.Printf("[community] embedded %d/%d community summaries into %q", inserted, len(texts), collName)

@@ -63,6 +63,7 @@ func NewDefaultStrategyRegistry() *StrategyRegistry {
 	}
 	// Non-graph strategies — defined in api_search.go.
 	r.Register(chunks)
+	r.Register(funcStrategy{name: "PRECISE", fn: chunksSearch})
 	r.Register(funcStrategy{name: "RAG_COMPLETION", fn: ragCompletionSearch})
 	r.Register(funcStrategy{name: "SUMMARIES", fn: summariesSearch})
 	r.Register(funcStrategy{name: "CHUNKS_LEXICAL", fn: bm25Search})

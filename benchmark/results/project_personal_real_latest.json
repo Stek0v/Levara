@@ -1,0 +1,3252 @@
+{
+  "date": "2026-12-29",
+  "go": "1.27.5",
+  "llama_cpp": "b13368",
+  "linux_llama_archive_sha256": "d8d87879ea308f4f3e6bfcd2ed2b913e39da20d1da890958607be6aa51494580",
+  "preparation_sha256": "89a1546823331632532cfa714a99e67a3b0ad2084caecebe6b4ca0b94082b9f7",
+  "adapter_sha256": "cda0ffbe9c4292327aac7fd4a0497ba3d21eacff85f3cd2cd1fbd0b3cb61d4e9",
+  "manifest": {
+    "sources": {
+      "docs/search-strategies-guide.md": "f44faf25e2e50932d758c3006fe63d56f14fe8ab025f4ca8f6fbf85ba418de39",
+      "docs/profile-presets.md": "1356d56eace95e53305779abbd94679cf3e9fe20c965ad9d59c525291dfce89f",
+      "docs/markdown-native-workspace.md": "71e2da9f4a8849a38c3c28cb58a3cba80892287336a7dd4c6a62a6e209f26e62",
+      "docs/long-horizon-runtime.ru.md": "3d3b572d1f1861735ca7f2b1c1f1f34346df01e1a5b0e1f9489e367192d922ad",
+      "docs/enterprise-identity.md": "2a58788ab9752d5366c0a9bc0cf6397625e21a7ae90a878b315ebe29f4e1e1c2",
+      "docs/document-management.md": "197d1aca1dd914e6300a11ef24414386b52af61dfa75e34c65e8226d5c154e7b",
+      "docs/integrations.md": "528448f648d7047f8f4ba686dcba4111d7c45fd1d4a87d4904e5fbaec6202572",
+      "docs/recipes/git-commits-to-brain.md": "55ebd0e5d7230ecc7768ba9a31a6c234026abaf0fb3332bf00bd46d7b262a7bc",
+      "docs/cron-profiles.md": "3d08f34ea42f6d8d1ac21563a52c56dc1cfff399df5104875e06a9c5b3a04a26",
+      "docs/memory-commit.md": "a10937d89304b16319c85da6b58658b7b4d3e090c831533fb1b81f7f170752f0",
+      "docs/deployment.md": "a795d75c8c4d08e2fedd33bca3d61ddcc0c75becc203f6d42154b56afba1729a",
+      "docs/memory-workflow-skill.ru.md": "862552fa328f10482739c8ed41892e2c392aa1623ed9d5131a5e58baa46786db",
+      "docs/project-ingest.md": "013e159bf2ae2b8e55ac52d20ebf56c15e495219c3f3e113672347889a6516f9",
+      "docs/enterprise-storage-audit.md": "d28d8d7b9fa1c9a9b310ac4346b3d1af30636641478b79863b6ed313b44b89dd",
+      "docs/authority-manifests.md": "5600488db541651a17a5e35508e1c97ad1c2c85a9fcd202b34b756889fb5b754",
+      "docs/webui-operations.md": "3128ec7c22a5281a1add1ee1cebce07d5d00b235f74930feca889678ac3afd0f",
+      "docs/team-onboarding.md": "f1b084bdaff89718f67a3d9fb5862efa55f5bf21bd172e0aa090213a99d68376",
+      "docs/document-workflow-scenarios.md": "5bf4e55a5c46ae9333bafc74db7e3646ab0046d9e7dbfeddcd6a37e1a695430a",
+      "docs/markdown-workspace-user-scenarios.md": "43fba85ac047cb4f3c3c9a93c27641c03a3981b04ad0c1362761e53ac01625be",
+      "docs/markdown-workspace-deployment-recipes.md": "9bf6a2b0d7e80254250a4a0c1b6542a7e9f37abe866658eb3dc7db9b6827950a"
+    },
+    "excluded": [
+      "holdout-memory-minimum-tools",
+      "holdout-manifest-permission-scope"
+    ],
+    "counts": {
+      "memory": 84,
+      "docs": 231
+    },
+    "tokens": {
+      "gemma": {
+        "max": 450,
+        "total": 88465
+      },
+      "e5": {
+        "max": 500,
+        "total": 102305
+      }
+    }
+  },
+  "requests_columns": [
+    "question_id",
+    "recall_ms",
+    "provider_ms",
+    "rank_or_zero"
+  ],
+  "runs": {
+    "mac_gemma": {
+      "index": {
+        "memory": {
+          "elapsed_s": 34.887,
+          "drain_s": 34.731,
+          "cpu_s": {
+            "worker": 0.483,
+            "model": 62.722,
+            "registry": 0.0
+          },
+          "cpu_pct": 181.17,
+          "rss_mib": {
+            "worker": 41.59,
+            "model": 688.38,
+            "registry": 25.77
+          }
+        },
+        "docs": {
+          "elapsed_s": 312.752,
+          "drain_s": 312.387,
+          "cpu_s": {
+            "worker": 1.226,
+            "model": 610.98,
+            "registry": 0.011
+          },
+          "cpu_pct": 195.75,
+          "rss_mib": {
+            "worker": 42.48,
+            "model": 574.7,
+            "registry": 17.73
+          }
+        }
+      },
+      "load": {
+        "elapsed_s": 104.473,
+        "drain_s": 8.589,
+        "cpu_s": {
+          "worker": 5.78,
+          "model": 205.855,
+          "registry": 0.004
+        },
+        "cpu_pct": 202.58,
+        "rss_mib": {
+          "worker": 38.78,
+          "model": 486.34,
+          "registry": 13.56
+        }
+      },
+      "quality": {
+        "memory": {
+          "n": 39,
+          "top1": 22,
+          "top5": 28,
+          "recall5": 0.7179,
+          "mrr10": 0.6458,
+          "ranks": [
+            1,
+            9,
+            2,
+            1,
+            1,
+            6,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            4,
+            0,
+            1,
+            0,
+            0,
+            1,
+            10,
+            1,
+            1,
+            0,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            10,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            8
+          ],
+          "read": {
+            "p50_ms": 285.42,
+            "p95_ms": 714.6,
+            "p99_ms": 885.67
+          }
+        },
+        "docs": {
+          "n": 57,
+          "top1": 29,
+          "top5": 51,
+          "recall5": 0.8947,
+          "mrr10": 0.6811,
+          "ranks": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            3,
+            5,
+            2,
+            3,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            3,
+            0,
+            8,
+            2,
+            3,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            3,
+            6,
+            1,
+            1,
+            2,
+            1,
+            2,
+            2,
+            0,
+            3,
+            1,
+            2,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            1,
+            1,
+            3,
+            2,
+            1
+          ],
+          "read": {
+            "p50_ms": 306.35,
+            "p95_ms": 657.26,
+            "p99_ms": 1142.89
+          }
+        }
+      },
+      "read": {
+        "p50_ms": 296.33,
+        "p95_ms": 657.26,
+        "p99_ms": 1142.89
+      },
+      "write": {
+        "p50_ms": 2.44,
+        "p95_ms": 4.98,
+        "p99_ms": 9.47
+      },
+      "scheduled": {
+        "p50_ms": 6.55,
+        "p95_ms": 9.72,
+        "p99_ms": 15.17
+      },
+      "writes": 3072,
+      "peak_queue": 64,
+      "documents": 264,
+      "verified_ids": 347,
+      "exact_hits": 480,
+      "exact_total": 480,
+      "requests": [
+        [
+          "holdout-onboarding-plan-bounds",
+          211.067,
+          192.894,
+          1
+        ],
+        [
+          "holdout-sql-existing-upgrade",
+          256.274,
+          250.651,
+          2
+        ],
+        [
+          "holdout-git-limit-history",
+          350.996,
+          345.788,
+          1
+        ],
+        [
+          "m15",
+          484.252,
+          479.428,
+          1
+        ],
+        [
+          "m65",
+          414.856,
+          411.249,
+          9
+        ],
+        [
+          "m45",
+          538.694,
+          534.149,
+          2
+        ],
+        [
+          "m01",
+          372.086,
+          368.647,
+          1
+        ],
+        [
+          "holdout-expired-preview-key",
+          453.227,
+          449.375,
+          1
+        ],
+        [
+          "m24",
+          248.767,
+          245.994,
+          1
+        ],
+        [
+          "holdout-commits-access",
+          300.521,
+          296.601,
+          1
+        ],
+        [
+          "holdout-doctor-frequency",
+          294.578,
+          289.301,
+          1
+        ],
+        [
+          "m18",
+          343.93,
+          340.603,
+          6
+        ],
+        [
+          "holdout-scim-stable-id",
+          342.943,
+          338.353,
+          1
+        ],
+        [
+          "holdout-nightly-report-location",
+          406.511,
+          401.648,
+          1
+        ],
+        [
+          "holdout-saml-pending-limits",
+          214.206,
+          209.961,
+          2
+        ],
+        [
+          "holdout-postgres-skip-detection",
+          215.14,
+          210.218,
+          2
+        ],
+        [
+          "holdout-expired-step-owner",
+          411.989,
+          297.534,
+          1
+        ],
+        [
+          "holdout-rerank-data-approval",
+          657.259,
+          652.062,
+          1
+        ],
+        [
+          "holdout-heartbeat-shell-url",
+          416.484,
+          411.036,
+          3
+        ],
+        [
+          "m54",
+          885.666,
+          880.928,
+          2
+        ],
+        [
+          "holdout-cleanup-pending-meaning",
+          363.79,
+          358.925,
+          5
+        ],
+        [
+          "holdout-memory-client-portability",
+          650.171,
+          645.58,
+          2
+        ],
+        [
+          "holdout-selective-reindex",
+          377.582,
+          371.505,
+          3
+        ],
+        [
+          "m63",
+          568.607,
+          564.544,
+          1
+        ],
+        [
+          "holdout-authority-manifest-size",
+          142.414,
+          137.392,
+          1
+        ],
+        [
+          "holdout-receipt-command-reexecution",
+          199.365,
+          194.503,
+          1
+        ],
+        [
+          "holdout-duplicate-job-pressure",
+          467.092,
+          462.184,
+          2
+        ],
+        [
+          "m13",
+          714.599,
+          660.026,
+          1
+        ],
+        [
+          "m77",
+          435.36,
+          431.582,
+          1
+        ],
+        [
+          "holdout-scaffold-proposals-review",
+          649.557,
+          644.955,
+          1
+        ],
+        [
+          "holdout-audit-capacity-change",
+          624.495,
+          599.54,
+          1
+        ],
+        [
+          "holdout-client-index-truth",
+          824.882,
+          819.791,
+          1
+        ],
+        [
+          "holdout-pilot-existing-accounts",
+          280.921,
+          270.626,
+          3
+        ],
+        [
+          "holdout-saml-metadata-file",
+          1142.889,
+          1136.818,
+          0
+        ],
+        [
+          "holdout-audit-external-edits",
+          367.305,
+          363.173,
+          8
+        ],
+        [
+          "holdout-plan-after-start",
+          640.535,
+          636.387,
+          2
+        ],
+        [
+          "holdout-scaffold-approval-application",
+          319.427,
+          314.977,
+          3
+        ],
+        [
+          "m21",
+          496.671,
+          492.842,
+          1
+        ],
+        [
+          "m75",
+          366.426,
+          363.04,
+          1
+        ],
+        [
+          "m41",
+          400.992,
+          398.204,
+          3
+        ],
+        [
+          "holdout-rerank-spread",
+          239.613,
+          234.597,
+          1
+        ],
+        [
+          "holdout-score-scales",
+          276.148,
+          272.045,
+          1
+        ],
+        [
+          "m31",
+          290.338,
+          287.317,
+          4
+        ],
+        [
+          "holdout-s3-multipart-threshold",
+          308.776,
+          304.743,
+          1
+        ],
+        [
+          "holdout-wal-replay-coverage",
+          357.599,
+          353.372,
+          1
+        ],
+        [
+          "holdout-legacy-status-unknown",
+          441.39,
+          437.674,
+          2
+        ],
+        [
+          "m12",
+          253.305,
+          249.228,
+          0
+        ],
+        [
+          "m71",
+          268.511,
+          265.662,
+          1
+        ],
+        [
+          "holdout-encryption-workspace-scope",
+          253.758,
+          249.683,
+          1
+        ],
+        [
+          "holdout-workspace-labels-permissions",
+          325.599,
+          321.495,
+          3
+        ],
+        [
+          "m02",
+          321.939,
+          318.85,
+          0
+        ],
+        [
+          "m25",
+          377.061,
+          372.994,
+          0
+        ],
+        [
+          "m79",
+          234.437,
+          230.854,
+          1
+        ],
+        [
+          "holdout-commit-operation-deadline",
+          255.516,
+          251.553,
+          6
+        ],
+        [
+          "m39",
+          216.986,
+          213.707,
+          10
+        ],
+        [
+          "holdout-llm-rate-direction",
+          313.756,
+          309.066,
+          1
+        ],
+        [
+          "m42",
+          448.089,
+          443.522,
+          1
+        ],
+        [
+          "m10",
+          495.499,
+          492.261,
+          1
+        ],
+        [
+          "m11",
+          285.425,
+          282.004,
+          0
+        ],
+        [
+          "m38",
+          312.892,
+          309.503,
+          2
+        ],
+        [
+          "holdout-bootstrap-budget",
+          272.201,
+          268.272,
+          1
+        ],
+        [
+          "holdout-git-without-embeddings",
+          310.555,
+          306.252,
+          2
+        ],
+        [
+          "holdout-mock-evidence-limit",
+          296.335,
+          291.67,
+          1
+        ],
+        [
+          "m33",
+          341.215,
+          338.214,
+          1
+        ],
+        [
+          "holdout-project-skill-discovery",
+          306.352,
+          302.34,
+          2
+        ],
+        [
+          "holdout-preset-secrets",
+          424.589,
+          421.251,
+          2
+        ],
+        [
+          "holdout-team-random-logout",
+          229.979,
+          226.884,
+          0
+        ],
+        [
+          "m35",
+          225.113,
+          222.277,
+          1
+        ],
+        [
+          "m00",
+          279.604,
+          276.193,
+          1
+        ],
+        [
+          "holdout-ambiguous-workspace-binding",
+          188.356,
+          183.861,
+          3
+        ],
+        [
+          "holdout-langfuse-default-sampling",
+          277.368,
+          273.546,
+          1
+        ],
+        [
+          "holdout-persisted-watcher-state",
+          253.457,
+          249.871,
+          2
+        ],
+        [
+          "holdout-jwks-unreachable",
+          319.099,
+          315.807,
+          1
+        ],
+        [
+          "holdout-ocr-quality-metrics",
+          317.394,
+          314.317,
+          1
+        ],
+        [
+          "m43",
+          225.83,
+          223.102,
+          1
+        ],
+        [
+          "holdout-cutover-query-config",
+          251.472,
+          247.138,
+          0
+        ],
+        [
+          "holdout-vector-sync-contract",
+          293.421,
+          290.293,
+          1
+        ],
+        [
+          "holdout-consolidation-v-prune",
+          266.881,
+          262.359,
+          2
+        ],
+        [
+          "m51",
+          183.649,
+          180.543,
+          2
+        ],
+        [
+          "m48",
+          132.753,
+          129.833,
+          1
+        ],
+        [
+          "holdout-journal-confidentiality",
+          132.819,
+          128.845,
+          0
+        ],
+        [
+          "holdout-sync-invocation-surface",
+          406.163,
+          401.524,
+          2
+        ],
+        [
+          "m09",
+          236.24,
+          232.695,
+          10
+        ],
+        [
+          "holdout-raw-url-expiry",
+          232.206,
+          228.56,
+          1
+        ],
+        [
+          "holdout-nightly-repository-scope",
+          237.668,
+          234.505,
+          1
+        ],
+        [
+          "m19",
+          218.854,
+          216.062,
+          0
+        ],
+        [
+          "holdout-http-bind-default",
+          238.648,
+          235.068,
+          3
+        ],
+        [
+          "holdout-onboarding-429",
+          222.228,
+          218.542,
+          2
+        ],
+        [
+          "m22",
+          212.493,
+          209.517,
+          0
+        ],
+        [
+          "m28",
+          192.997,
+          190.397,
+          1
+        ],
+        [
+          "m49",
+          258.293,
+          255.197,
+          1
+        ],
+        [
+          "m60",
+          225.223,
+          222.381,
+          1
+        ],
+        [
+          "m73",
+          225.078,
+          222.06,
+          1
+        ],
+        [
+          "m08",
+          230.138,
+          226.684,
+          1
+        ],
+        [
+          "m23",
+          210.483,
+          207.602,
+          8
+        ],
+        [
+          "holdout-authority-integration-negative",
+          185.961,
+          183.084,
+          1
+        ]
+      ],
+      "model": "embeddinggemma-2-q8_0",
+      "weights": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
+      "binary": "2c8735acae5d50735d2d456ae872eea354121cfe59459098ec44190ecfe93aae",
+      "corpus": "cf33d8333b17818ffcd38c5b7aa6808d77466753720f028676b4884a0227eee6",
+      "stand": "d68dd07ef6bb8af4e1a9848002b8550878b38249ea41b57a340527e4dbea8e17",
+      "first64_end_upper_s": 88.045,
+      "first64_ms": {
+        "p50": 343.93,
+        "p95": 714.599,
+        "p99": 1142.889
+      }
+    },
+    "mac_e5": {
+      "index": {
+        "memory": {
+          "elapsed_s": 5.963,
+          "drain_s": 5.9,
+          "cpu_s": {
+            "worker": 0.227,
+            "model": 11.199,
+            "registry": 0.0
+          },
+          "cpu_pct": 191.63,
+          "rss_mib": {
+            "worker": 42.19,
+            "model": 564.2,
+            "registry": 25.86
+          }
+        },
+        "docs": {
+          "elapsed_s": 152.91,
+          "drain_s": 152.742,
+          "cpu_s": {
+            "worker": 0.908,
+            "model": 301.472,
+            "registry": 0.004
+          },
+          "cpu_pct": 197.75,
+          "rss_mib": {
+            "worker": 42.16,
+            "model": 550.47,
+            "registry": 20.48
+          }
+        }
+      },
+      "load": {
+        "elapsed_s": 99.781,
+        "drain_s": 3.895,
+        "cpu_s": {
+          "worker": 8.594,
+          "model": 181.691,
+          "registry": 0.008
+        },
+        "cpu_pct": 190.71,
+        "rss_mib": {
+          "worker": 39.45,
+          "model": 286.34,
+          "registry": 13.75
+        }
+      },
+      "quality": {
+        "memory": {
+          "n": 39,
+          "top1": 22,
+          "top5": 33,
+          "recall5": 0.8462,
+          "mrr10": 0.6823,
+          "ranks": [
+            1,
+            0,
+            1,
+            5,
+            2,
+            1,
+            6,
+            1,
+            1,
+            8,
+            2,
+            1,
+            4,
+            2,
+            0,
+            1,
+            2,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            2,
+            3,
+            1,
+            1,
+            1,
+            1,
+            2,
+            5
+          ],
+          "read": {
+            "p50_ms": 89.71,
+            "p95_ms": 211.73,
+            "p99_ms": 218.26
+          }
+        },
+        "docs": {
+          "n": 57,
+          "top1": 21,
+          "top5": 39,
+          "recall5": 0.6842,
+          "mrr10": 0.4999,
+          "ranks": [
+            6,
+            2,
+            0,
+            1,
+            3,
+            3,
+            2,
+            1,
+            0,
+            1,
+            3,
+            1,
+            1,
+            2,
+            2,
+            8,
+            1,
+            1,
+            10,
+            0,
+            1,
+            1,
+            3,
+            5,
+            7,
+            3,
+            0,
+            1,
+            1,
+            1,
+            0,
+            2,
+            2,
+            1,
+            5,
+            1,
+            1,
+            1,
+            1,
+            5,
+            0,
+            0,
+            2,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            4,
+            0,
+            0,
+            2,
+            0,
+            9,
+            0,
+            3
+          ],
+          "read": {
+            "p50_ms": 107.57,
+            "p95_ms": 578.86,
+            "p99_ms": 1216.04
+          }
+        }
+      },
+      "read": {
+        "p50_ms": 98.34,
+        "p95_ms": 354.03,
+        "p99_ms": 1216.04
+      },
+      "write": {
+        "p50_ms": 3.71,
+        "p95_ms": 13.1,
+        "p99_ms": 56.03
+      },
+      "scheduled": {
+        "p50_ms": 8.37,
+        "p95_ms": 22.96,
+        "p99_ms": 662.99
+      },
+      "writes": 3072,
+      "peak_queue": 64,
+      "documents": 630,
+      "verified_ids": 347,
+      "exact_hits": 480,
+      "exact_total": 480,
+      "requests": [
+        [
+          "holdout-onboarding-plan-bounds",
+          48.824,
+          29.272,
+          6
+        ],
+        [
+          "holdout-sql-existing-upgrade",
+          98.181,
+          92.631,
+          2
+        ],
+        [
+          "holdout-git-limit-history",
+          70.961,
+          64.833,
+          0
+        ],
+        [
+          "m15",
+          86.482,
+          82.594,
+          1
+        ],
+        [
+          "m65",
+          182.186,
+          167.56,
+          0
+        ],
+        [
+          "m45",
+          95.475,
+          91.575,
+          1
+        ],
+        [
+          "m01",
+          34.367,
+          30.486,
+          5
+        ],
+        [
+          "holdout-expired-preview-key",
+          66.386,
+          53.927,
+          1
+        ],
+        [
+          "m24",
+          98.342,
+          82.647,
+          2
+        ],
+        [
+          "holdout-commits-access",
+          261.693,
+          255.392,
+          3
+        ],
+        [
+          "holdout-doctor-frequency",
+          110.423,
+          99.883,
+          3
+        ],
+        [
+          "m18",
+          179.65,
+          170.859,
+          1
+        ],
+        [
+          "holdout-scim-stable-id",
+          70.907,
+          60.637,
+          2
+        ],
+        [
+          "holdout-nightly-report-location",
+          102.032,
+          93.065,
+          1
+        ],
+        [
+          "holdout-saml-pending-limits",
+          1216.045,
+          952.286,
+          0
+        ],
+        [
+          "holdout-postgres-skip-detection",
+          920.431,
+          881.001,
+          1
+        ],
+        [
+          "holdout-expired-step-owner",
+          361.665,
+          354.983,
+          3
+        ],
+        [
+          "holdout-rerank-data-approval",
+          264.703,
+          255.927,
+          1
+        ],
+        [
+          "holdout-heartbeat-shell-url",
+          162.726,
+          154.583,
+          1
+        ],
+        [
+          "m54",
+          211.731,
+          206.982,
+          6
+        ],
+        [
+          "holdout-cleanup-pending-meaning",
+          151.994,
+          145.922,
+          2
+        ],
+        [
+          "holdout-memory-client-portability",
+          97.997,
+          92.014,
+          2
+        ],
+        [
+          "holdout-selective-reindex",
+          54.618,
+          48.654,
+          8
+        ],
+        [
+          "m63",
+          139.649,
+          135.556,
+          1
+        ],
+        [
+          "holdout-authority-manifest-size",
+          34.058,
+          29.337,
+          1
+        ],
+        [
+          "holdout-receipt-command-reexecution",
+          107.567,
+          102.785,
+          1
+        ],
+        [
+          "holdout-duplicate-job-pressure",
+          41.74,
+          37.324,
+          10
+        ],
+        [
+          "m13",
+          103.052,
+          99.107,
+          1
+        ],
+        [
+          "m77",
+          31.895,
+          27.299,
+          8
+        ],
+        [
+          "holdout-scaffold-proposals-review",
+          200.892,
+          192.81,
+          0
+        ],
+        [
+          "holdout-audit-capacity-change",
+          140.869,
+          135.06,
+          1
+        ],
+        [
+          "holdout-client-index-truth",
+          96.121,
+          91.168,
+          1
+        ],
+        [
+          "holdout-pilot-existing-accounts",
+          84.706,
+          79.982,
+          3
+        ],
+        [
+          "holdout-saml-metadata-file",
+          114.292,
+          110.135,
+          5
+        ],
+        [
+          "holdout-audit-external-edits",
+          132.297,
+          126.829,
+          7
+        ],
+        [
+          "holdout-plan-after-start",
+          132.962,
+          125.663,
+          3
+        ],
+        [
+          "holdout-scaffold-approval-application",
+          67.102,
+          58.272,
+          0
+        ],
+        [
+          "m21",
+          44.993,
+          40.894,
+          2
+        ],
+        [
+          "m75",
+          145.136,
+          141.27,
+          1
+        ],
+        [
+          "m41",
+          66.49,
+          63.002,
+          4
+        ],
+        [
+          "holdout-rerank-spread",
+          39.522,
+          34.036,
+          1
+        ],
+        [
+          "holdout-score-scales",
+          95.68,
+          90.307,
+          1
+        ],
+        [
+          "m31",
+          74.572,
+          54.644,
+          2
+        ],
+        [
+          "holdout-s3-multipart-threshold",
+          354.032,
+          345.6,
+          1
+        ],
+        [
+          "holdout-wal-replay-coverage",
+          202.201,
+          196.116,
+          0
+        ],
+        [
+          "holdout-legacy-status-unknown",
+          200.271,
+          194.943,
+          2
+        ],
+        [
+          "m12",
+          144.657,
+          139.967,
+          0
+        ],
+        [
+          "m71",
+          187.04,
+          180.372,
+          1
+        ],
+        [
+          "holdout-encryption-workspace-scope",
+          107.505,
+          102.525,
+          2
+        ],
+        [
+          "holdout-workspace-labels-permissions",
+          60.729,
+          55.858,
+          1
+        ],
+        [
+          "m02",
+          35.755,
+          31.443,
+          2
+        ],
+        [
+          "m25",
+          51.694,
+          47.666,
+          1
+        ],
+        [
+          "m79",
+          106.219,
+          102.673,
+          1
+        ],
+        [
+          "holdout-commit-operation-deadline",
+          24.581,
+          19.318,
+          5
+        ],
+        [
+          "m39",
+          46.72,
+          42.659,
+          0
+        ],
+        [
+          "holdout-llm-rate-direction",
+          68.197,
+          62.742,
+          1
+        ],
+        [
+          "m42",
+          147.065,
+          134.345,
+          1
+        ],
+        [
+          "m10",
+          164.669,
+          159.33,
+          1
+        ],
+        [
+          "m11",
+          123.547,
+          119.06,
+          0
+        ],
+        [
+          "m38",
+          71.197,
+          67.044,
+          1
+        ],
+        [
+          "holdout-bootstrap-budget",
+          35.815,
+          31.676,
+          1
+        ],
+        [
+          "holdout-git-without-embeddings",
+          46.894,
+          42.095,
+          1
+        ],
+        [
+          "holdout-mock-evidence-limit",
+          93.466,
+          88.994,
+          1
+        ],
+        [
+          "m33",
+          40.228,
+          35.633,
+          1
+        ],
+        [
+          "holdout-project-skill-discovery",
+          89.969,
+          84.317,
+          5
+        ],
+        [
+          "holdout-preset-secrets",
+          148.923,
+          143.839,
+          0
+        ],
+        [
+          "holdout-team-random-logout",
+          134.446,
+          128.671,
+          0
+        ],
+        [
+          "m35",
+          118.552,
+          110.532,
+          1
+        ],
+        [
+          "m00",
+          187.463,
+          181.524,
+          1
+        ],
+        [
+          "holdout-ambiguous-workspace-binding",
+          268.288,
+          261.476,
+          2
+        ],
+        [
+          "holdout-langfuse-default-sampling",
+          193.186,
+          186.741,
+          1
+        ],
+        [
+          "holdout-persisted-watcher-state",
+          35.314,
+          29.243,
+          1
+        ],
+        [
+          "holdout-jwks-unreachable",
+          578.86,
+          572.831,
+          1
+        ],
+        [
+          "holdout-ocr-quality-metrics",
+          90.661,
+          77.768,
+          1
+        ],
+        [
+          "m43",
+          218.263,
+          211.698,
+          1
+        ],
+        [
+          "holdout-cutover-query-config",
+          93.705,
+          87.375,
+          0
+        ],
+        [
+          "holdout-vector-sync-contract",
+          54.918,
+          48.785,
+          0
+        ],
+        [
+          "holdout-consolidation-v-prune",
+          120.19,
+          115.495,
+          4
+        ],
+        [
+          "m51",
+          54.802,
+          51.014,
+          1
+        ],
+        [
+          "m48",
+          79.063,
+          75.201,
+          1
+        ],
+        [
+          "holdout-journal-confidentiality",
+          113.169,
+          108.383,
+          0
+        ],
+        [
+          "holdout-sync-invocation-surface",
+          273.086,
+          266.055,
+          0
+        ],
+        [
+          "m09",
+          38.521,
+          33.407,
+          3
+        ],
+        [
+          "holdout-raw-url-expiry",
+          117.901,
+          111.803,
+          2
+        ],
+        [
+          "holdout-nightly-repository-scope",
+          197.101,
+          184.463,
+          0
+        ],
+        [
+          "m19",
+          176.113,
+          172.32,
+          2
+        ],
+        [
+          "holdout-http-bind-default",
+          157.339,
+          151.749,
+          9
+        ],
+        [
+          "holdout-onboarding-429",
+          27.086,
+          23.209,
+          0
+        ],
+        [
+          "m22",
+          113.903,
+          110.434,
+          3
+        ],
+        [
+          "m28",
+          70.336,
+          66.641,
+          1
+        ],
+        [
+          "m49",
+          36.808,
+          33.09,
+          1
+        ],
+        [
+          "m60",
+          29.23,
+          25.032,
+          1
+        ],
+        [
+          "m73",
+          87.049,
+          83.367,
+          1
+        ],
+        [
+          "m08",
+          89.711,
+          86.268,
+          2
+        ],
+        [
+          "m23",
+          38.872,
+          34.873,
+          5
+        ],
+        [
+          "holdout-authority-integration-negative",
+          159.776,
+          154.846,
+          3
+        ]
+      ],
+      "model": "multilingual-e5-base-q8_0-roles",
+      "weights": "548c31b068947aa26b86c8bbfc1f2fabe5233f6d0e1241319832b20a01e5968a",
+      "binary": "2c8735acae5d50735d2d456ae872eea354121cfe59459098ec44190ecfe93aae",
+      "corpus": "cf33d8333b17818ffcd38c5b7aa6808d77466753720f028676b4884a0227eee6",
+      "stand": "d68dd07ef6bb8af4e1a9848002b8550878b38249ea41b57a340527e4dbea8e17",
+      "first64_end_upper_s": 91.695,
+      "first64_ms": {
+        "p50": 98.181,
+        "p95": 354.032,
+        "p99": 1216.045
+      }
+    },
+    "pi_gemma": {
+      "index": {
+        "memory": {
+          "elapsed_s": 89.482,
+          "drain_s": 89.294,
+          "cpu_s": {
+            "worker": 0.5,
+            "model": 177.19,
+            "registry": 0.0
+          },
+          "cpu_pct": 198.58,
+          "rss_mib": {
+            "worker": 46.0,
+            "model": 595.58,
+            "registry": 29.06
+          }
+        },
+        "docs": {
+          "elapsed_s": 801.06,
+          "drain_s": 800.515,
+          "cpu_s": {
+            "worker": 1.65,
+            "model": 1596.04,
+            "registry": 0.02
+          },
+          "cpu_pct": 199.45,
+          "rss_mib": {
+            "worker": 48.5,
+            "model": 618.58,
+            "registry": 30.06
+          }
+        }
+      },
+      "load": {
+        "elapsed_s": 134.148,
+        "drain_s": 15.858,
+        "cpu_s": {
+          "worker": 8.74,
+          "model": 266.94,
+          "registry": 0.01
+        },
+        "cpu_pct": 205.51,
+        "rss_mib": {
+          "worker": 55.0,
+          "model": 618.58,
+          "registry": 30.06
+        }
+      },
+      "quality": {
+        "memory": {
+          "n": 39,
+          "top1": 21,
+          "top5": 28,
+          "recall5": 0.7179,
+          "mrr10": 0.633,
+          "ranks": [
+            1,
+            9,
+            2,
+            2,
+            1,
+            6,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            4,
+            0,
+            1,
+            0,
+            0,
+            1,
+            10,
+            1,
+            1,
+            0,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            10,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            8
+          ],
+          "read": {
+            "p50_ms": 1293.83,
+            "p95_ms": 1431.99,
+            "p99_ms": 1650.7
+          }
+        },
+        "docs": {
+          "n": 57,
+          "top1": 30,
+          "top5": 51,
+          "recall5": 0.8947,
+          "mrr10": 0.6928,
+          "ranks": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            1,
+            3,
+            5,
+            2,
+            3,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            3,
+            0,
+            8,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            3,
+            6,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            0,
+            3,
+            1,
+            2,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            2,
+            1,
+            1,
+            3,
+            2,
+            1
+          ],
+          "read": {
+            "p50_ms": 1248.48,
+            "p95_ms": 1428.36,
+            "p99_ms": 1474.32
+          }
+        }
+      },
+      "read": {
+        "p50_ms": 1265.8,
+        "p95_ms": 1431.71,
+        "p99_ms": 1650.7
+      },
+      "write": {
+        "p50_ms": 6.25,
+        "p95_ms": 11.83,
+        "p99_ms": 13.85
+      },
+      "scheduled": {
+        "p50_ms": 6.56,
+        "p95_ms": 12.12,
+        "p99_ms": 14.22
+      },
+      "writes": 3072,
+      "peak_queue": 64,
+      "documents": 109,
+      "verified_ids": 347,
+      "exact_hits": 480,
+      "exact_total": 480,
+      "requests": [
+        [
+          "holdout-onboarding-plan-bounds",
+          264.241,
+          256.142,
+          1
+        ],
+        [
+          "holdout-sql-existing-upgrade",
+          631.75,
+          621.28,
+          2
+        ],
+        [
+          "holdout-git-limit-history",
+          562.769,
+          554.3,
+          1
+        ],
+        [
+          "m15",
+          857.219,
+          841.403,
+          1
+        ],
+        [
+          "m65",
+          1047.981,
+          1042.383,
+          9
+        ],
+        [
+          "m45",
+          1350.842,
+          1345.717,
+          2
+        ],
+        [
+          "m01",
+          1338.712,
+          1332.547,
+          2
+        ],
+        [
+          "holdout-expired-preview-key",
+          1018.639,
+          1011.49,
+          1
+        ],
+        [
+          "m24",
+          1293.831,
+          1288.871,
+          1
+        ],
+        [
+          "holdout-commits-access",
+          1369.749,
+          1362.456,
+          1
+        ],
+        [
+          "holdout-doctor-frequency",
+          873.151,
+          866.863,
+          1
+        ],
+        [
+          "m18",
+          1275.166,
+          1270.258,
+          6
+        ],
+        [
+          "holdout-scim-stable-id",
+          916.341,
+          910.101,
+          1
+        ],
+        [
+          "holdout-nightly-report-location",
+          1311.162,
+          1305.662,
+          1
+        ],
+        [
+          "holdout-saml-pending-limits",
+          1212.687,
+          1205.44,
+          2
+        ],
+        [
+          "holdout-postgres-skip-detection",
+          1369.225,
+          1363.131,
+          2
+        ],
+        [
+          "holdout-expired-step-owner",
+          1353.384,
+          1347.28,
+          1
+        ],
+        [
+          "holdout-rerank-data-approval",
+          1029.537,
+          1023.163,
+          1
+        ],
+        [
+          "holdout-heartbeat-shell-url",
+          1339.802,
+          1332.697,
+          3
+        ],
+        [
+          "m54",
+          1413.757,
+          1408.331,
+          2
+        ],
+        [
+          "holdout-cleanup-pending-meaning",
+          992.22,
+          986.097,
+          5
+        ],
+        [
+          "holdout-memory-client-portability",
+          1351.848,
+          1344.248,
+          2
+        ],
+        [
+          "holdout-selective-reindex",
+          1210.588,
+          1202.27,
+          3
+        ],
+        [
+          "m63",
+          1340.623,
+          1335.703,
+          1
+        ],
+        [
+          "holdout-authority-manifest-size",
+          1239.422,
+          1229.754,
+          1
+        ],
+        [
+          "holdout-receipt-command-reexecution",
+          1047.711,
+          1041.469,
+          1
+        ],
+        [
+          "holdout-duplicate-job-pressure",
+          1361.553,
+          1355.658,
+          2
+        ],
+        [
+          "m13",
+          1431.829,
+          1426.51,
+          1
+        ],
+        [
+          "m77",
+          1042.441,
+          1037.294,
+          1
+        ],
+        [
+          "holdout-scaffold-proposals-review",
+          1362.263,
+          1356.496,
+          1
+        ],
+        [
+          "holdout-audit-capacity-change",
+          1229.7,
+          1223.75,
+          1
+        ],
+        [
+          "holdout-client-index-truth",
+          1428.361,
+          1421.973,
+          1
+        ],
+        [
+          "holdout-pilot-existing-accounts",
+          1405.191,
+          1399.286,
+          3
+        ],
+        [
+          "holdout-saml-metadata-file",
+          1200.564,
+          1193.26,
+          0
+        ],
+        [
+          "holdout-audit-external-edits",
+          1365.417,
+          1359.347,
+          8
+        ],
+        [
+          "holdout-plan-after-start",
+          1265.797,
+          1259.884,
+          2
+        ],
+        [
+          "holdout-scaffold-approval-application",
+          1190.273,
+          1175.496,
+          2
+        ],
+        [
+          "m21",
+          1339.701,
+          1333.63,
+          1
+        ],
+        [
+          "m75",
+          1330.196,
+          1325.225,
+          1
+        ],
+        [
+          "m41",
+          960.166,
+          955.331,
+          3
+        ],
+        [
+          "holdout-rerank-spread",
+          1325.576,
+          1319.613,
+          1
+        ],
+        [
+          "holdout-score-scales",
+          1237.819,
+          1230.375,
+          1
+        ],
+        [
+          "m31",
+          1322.909,
+          1317.725,
+          4
+        ],
+        [
+          "holdout-s3-multipart-threshold",
+          1256.02,
+          1250.289,
+          1
+        ],
+        [
+          "holdout-wal-replay-coverage",
+          1202.875,
+          1195.665,
+          1
+        ],
+        [
+          "holdout-legacy-status-unknown",
+          1350.328,
+          1343.691,
+          2
+        ],
+        [
+          "m12",
+          1304.183,
+          1299.371,
+          0
+        ],
+        [
+          "m71",
+          959.427,
+          952.666,
+          1
+        ],
+        [
+          "holdout-encryption-workspace-scope",
+          1378.249,
+          1372.204,
+          1
+        ],
+        [
+          "holdout-workspace-labels-permissions",
+          1191.11,
+          1185.251,
+          3
+        ],
+        [
+          "m02",
+          1327.229,
+          1322.633,
+          0
+        ],
+        [
+          "m25",
+          1295.109,
+          1288.53,
+          0
+        ],
+        [
+          "m79",
+          1199.366,
+          1193.313,
+          1
+        ],
+        [
+          "holdout-commit-operation-deadline",
+          1257.521,
+          1249.132,
+          6
+        ],
+        [
+          "m39",
+          1275.802,
+          1270.865,
+          10
+        ],
+        [
+          "holdout-llm-rate-direction",
+          992.364,
+          986.137,
+          1
+        ],
+        [
+          "m42",
+          1329.912,
+          1322.893,
+          1
+        ],
+        [
+          "m10",
+          1189.192,
+          1184.027,
+          1
+        ],
+        [
+          "m11",
+          1283.673,
+          1278.553,
+          0
+        ],
+        [
+          "m38",
+          1341.921,
+          1336.795,
+          2
+        ],
+        [
+          "holdout-bootstrap-budget",
+          934.535,
+          927.183,
+          1
+        ],
+        [
+          "holdout-git-without-embeddings",
+          1331.072,
+          1324.829,
+          1
+        ],
+        [
+          "holdout-mock-evidence-limit",
+          1189.482,
+          1183.399,
+          1
+        ],
+        [
+          "m33",
+          1325.974,
+          1320.866,
+          1
+        ],
+        [
+          "holdout-project-skill-discovery",
+          1393.264,
+          1386.86,
+          2
+        ],
+        [
+          "holdout-preset-secrets",
+          1248.482,
+          1242.391,
+          2
+        ],
+        [
+          "holdout-team-random-logout",
+          1351.844,
+          1346.3,
+          0
+        ],
+        [
+          "m35",
+          1293.276,
+          1287.339,
+          1
+        ],
+        [
+          "m00",
+          1205.166,
+          1197.247,
+          1
+        ],
+        [
+          "holdout-ambiguous-workspace-binding",
+          1376.733,
+          1370.111,
+          3
+        ],
+        [
+          "holdout-langfuse-default-sampling",
+          1351.821,
+          1345.456,
+          1
+        ],
+        [
+          "holdout-persisted-watcher-state",
+          945.012,
+          936.948,
+          2
+        ],
+        [
+          "holdout-jwks-unreachable",
+          1349.648,
+          1343.288,
+          1
+        ],
+        [
+          "holdout-ocr-quality-metrics",
+          1181.044,
+          1175.151,
+          1
+        ],
+        [
+          "m43",
+          1299.99,
+          1295.005,
+          1
+        ],
+        [
+          "holdout-cutover-query-config",
+          1343.464,
+          1335.132,
+          0
+        ],
+        [
+          "holdout-vector-sync-contract",
+          1174.977,
+          1169.047,
+          1
+        ],
+        [
+          "holdout-consolidation-v-prune",
+          1291.33,
+          1278.94,
+          2
+        ],
+        [
+          "m51",
+          1327.187,
+          1322.035,
+          2
+        ],
+        [
+          "m48",
+          889.91,
+          884.54,
+          1
+        ],
+        [
+          "holdout-journal-confidentiality",
+          1474.321,
+          1466.111,
+          0
+        ],
+        [
+          "holdout-sync-invocation-surface",
+          1189.927,
+          1184.003,
+          2
+        ],
+        [
+          "m09",
+          1234.435,
+          1229.599,
+          10
+        ],
+        [
+          "holdout-raw-url-expiry",
+          1196.876,
+          1191.275,
+          1
+        ],
+        [
+          "holdout-nightly-repository-scope",
+          1213.253,
+          1207.421,
+          1
+        ],
+        [
+          "m19",
+          984.262,
+          979.12,
+          0
+        ],
+        [
+          "holdout-http-bind-default",
+          1262.101,
+          1254.989,
+          3
+        ],
+        [
+          "holdout-onboarding-429",
+          838.462,
+          832.609,
+          2
+        ],
+        [
+          "m22",
+          1650.702,
+          1645.565,
+          0
+        ],
+        [
+          "m28",
+          1133.737,
+          1128.938,
+          1
+        ],
+        [
+          "m49",
+          1408.077,
+          1403.047,
+          1
+        ],
+        [
+          "m60",
+          870.113,
+          864.868,
+          1
+        ],
+        [
+          "m73",
+          1229.498,
+          1224.625,
+          1
+        ],
+        [
+          "m08",
+          1431.992,
+          1425.76,
+          1
+        ],
+        [
+          "m23",
+          1221.173,
+          1216.121,
+          8
+        ],
+        [
+          "holdout-authority-integration-negative",
+          1431.711,
+          1426.013,
+          1
+        ]
+      ],
+      "model": "embeddinggemma-2-q8_0",
+      "weights": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
+      "binary": "4facc9234575bdd69714352d1ad2c5c87173679c98d6e0c795d36eeb9c9e2564",
+      "corpus": "cf33d8333b17818ffcd38c5b7aa6808d77466753720f028676b4884a0227eee6",
+      "stand": "d68dd07ef6bb8af4e1a9848002b8550878b38249ea41b57a340527e4dbea8e17",
+      "first64_end_upper_s": 78.498,
+      "first64_ms": {
+        "p50": 1275.166,
+        "p95": 1405.191,
+        "p99": 1431.829
+      }
+    },
+    "pi_e5": {
+      "index": {
+        "memory": {
+          "elapsed_s": 14.925,
+          "drain_s": 14.658,
+          "cpu_s": {
+            "worker": 0.53,
+            "model": 28.56,
+            "registry": 0.0
+          },
+          "cpu_pct": 194.91,
+          "rss_mib": {
+            "worker": 45.16,
+            "model": 526.64,
+            "registry": 28.55
+          }
+        },
+        "docs": {
+          "elapsed_s": 194.81,
+          "drain_s": 194.088,
+          "cpu_s": {
+            "worker": 1.63,
+            "model": 384.28,
+            "registry": 0.0
+          },
+          "cpu_pct": 198.1,
+          "rss_mib": {
+            "worker": 48.66,
+            "model": 535.64,
+            "registry": 29.55
+          }
+        }
+      },
+      "load": {
+        "elapsed_s": 101.717,
+        "drain_s": 5.829,
+        "cpu_s": {
+          "worker": 12.66,
+          "model": 196.38,
+          "registry": 0.0
+        },
+        "cpu_pct": 205.51,
+        "rss_mib": {
+          "worker": 54.11,
+          "model": 535.64,
+          "registry": 29.55
+        }
+      },
+      "quality": {
+        "memory": {
+          "n": 39,
+          "top1": 24,
+          "top5": 33,
+          "recall5": 0.8462,
+          "mrr10": 0.6987,
+          "ranks": [
+            1,
+            0,
+            1,
+            5,
+            2,
+            1,
+            0,
+            1,
+            1,
+            10,
+            3,
+            1,
+            4,
+            2,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            2,
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            5
+          ],
+          "read": {
+            "p50_ms": 160.71,
+            "p95_ms": 280.51,
+            "p99_ms": 355.23
+          }
+        },
+        "docs": {
+          "n": 57,
+          "top1": 22,
+          "top5": 39,
+          "recall5": 0.6842,
+          "mrr10": 0.5057,
+          "ranks": [
+            6,
+            2,
+            0,
+            1,
+            3,
+            4,
+            2,
+            1,
+            0,
+            1,
+            3,
+            1,
+            3,
+            2,
+            2,
+            5,
+            1,
+            1,
+            10,
+            0,
+            1,
+            1,
+            3,
+            5,
+            6,
+            3,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            7,
+            1,
+            1,
+            1,
+            1,
+            4,
+            0,
+            0,
+            2,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            4,
+            0,
+            0,
+            1,
+            0,
+            10,
+            0,
+            3
+          ],
+          "read": {
+            "p50_ms": 195.69,
+            "p95_ms": 266.9,
+            "p99_ms": 286.31
+          }
+        }
+      },
+      "read": {
+        "p50_ms": 176.92,
+        "p95_ms": 269.86,
+        "p99_ms": 355.23
+      },
+      "write": {
+        "p50_ms": 8.59,
+        "p95_ms": 12.97,
+        "p99_ms": 18.3
+      },
+      "scheduled": {
+        "p50_ms": 9.0,
+        "p95_ms": 13.28,
+        "p99_ms": 20.08
+      },
+      "writes": 3072,
+      "peak_queue": 60,
+      "documents": 507,
+      "verified_ids": 347,
+      "exact_hits": 480,
+      "exact_total": 480,
+      "requests": [
+        [
+          "holdout-onboarding-plan-bounds",
+          233.818,
+          199.72,
+          6
+        ],
+        [
+          "holdout-sql-existing-upgrade",
+          216.841,
+          204.894,
+          2
+        ],
+        [
+          "holdout-git-limit-history",
+          195.689,
+          181.865,
+          0
+        ],
+        [
+          "m15",
+          100.385,
+          87.33,
+          1
+        ],
+        [
+          "m65",
+          160.707,
+          153.984,
+          0
+        ],
+        [
+          "m45",
+          82.877,
+          77.04,
+          1
+        ],
+        [
+          "m01",
+          355.233,
+          340.881,
+          5
+        ],
+        [
+          "holdout-expired-preview-key",
+          64.98,
+          56.999,
+          1
+        ],
+        [
+          "m24",
+          104.966,
+          96.742,
+          2
+        ],
+        [
+          "holdout-commits-access",
+          200.656,
+          190.558,
+          3
+        ],
+        [
+          "holdout-doctor-frequency",
+          139.333,
+          128.667,
+          4
+        ],
+        [
+          "m18",
+          235.575,
+          230.189,
+          1
+        ],
+        [
+          "holdout-scim-stable-id",
+          93.214,
+          86.729,
+          2
+        ],
+        [
+          "holdout-nightly-report-location",
+          199.075,
+          191.941,
+          1
+        ],
+        [
+          "holdout-saml-pending-limits",
+          138.427,
+          125.022,
+          0
+        ],
+        [
+          "holdout-postgres-skip-detection",
+          249.304,
+          238.118,
+          1
+        ],
+        [
+          "holdout-expired-step-owner",
+          115.845,
+          102.504,
+          3
+        ],
+        [
+          "holdout-rerank-data-approval",
+          229.735,
+          222.254,
+          1
+        ],
+        [
+          "holdout-heartbeat-shell-url",
+          176.921,
+          158.718,
+          3
+        ],
+        [
+          "m54",
+          269.864,
+          262.65,
+          0
+        ],
+        [
+          "holdout-cleanup-pending-meaning",
+          131.975,
+          120.058,
+          2
+        ],
+        [
+          "holdout-memory-client-portability",
+          243.864,
+          232.901,
+          2
+        ],
+        [
+          "holdout-selective-reindex",
+          105.427,
+          97.698,
+          5
+        ],
+        [
+          "m63",
+          209.806,
+          197.187,
+          1
+        ],
+        [
+          "holdout-authority-manifest-size",
+          142.429,
+          127.549,
+          1
+        ],
+        [
+          "holdout-receipt-command-reexecution",
+          254.845,
+          241.355,
+          1
+        ],
+        [
+          "holdout-duplicate-job-pressure",
+          119.146,
+          107.051,
+          10
+        ],
+        [
+          "m13",
+          235.375,
+          227.348,
+          1
+        ],
+        [
+          "m77",
+          95.667,
+          89.22,
+          10
+        ],
+        [
+          "holdout-scaffold-proposals-review",
+          218.163,
+          198.175,
+          0
+        ],
+        [
+          "holdout-audit-capacity-change",
+          159.473,
+          151.521,
+          1
+        ],
+        [
+          "holdout-client-index-truth",
+          286.311,
+          277.138,
+          1
+        ],
+        [
+          "holdout-pilot-existing-accounts",
+          157.237,
+          147.338,
+          3
+        ],
+        [
+          "holdout-saml-metadata-file",
+          260.565,
+          249.667,
+          5
+        ],
+        [
+          "holdout-audit-external-edits",
+          123.99,
+          108.381,
+          6
+        ],
+        [
+          "holdout-plan-after-start",
+          215.197,
+          203.11,
+          3
+        ],
+        [
+          "holdout-scaffold-approval-application",
+          150.448,
+          144.322,
+          0
+        ],
+        [
+          "m21",
+          258.315,
+          247.599,
+          3
+        ],
+        [
+          "m75",
+          113.958,
+          106.39,
+          1
+        ],
+        [
+          "m41",
+          210.123,
+          203.233,
+          4
+        ],
+        [
+          "holdout-rerank-spread",
+          148.093,
+          140.727,
+          1
+        ],
+        [
+          "holdout-score-scales",
+          265.296,
+          254.052,
+          1
+        ],
+        [
+          "m31",
+          112.419,
+          101.461,
+          2
+        ],
+        [
+          "holdout-s3-multipart-threshold",
+          200.467,
+          194.47,
+          1
+        ],
+        [
+          "holdout-wal-replay-coverage",
+          145.235,
+          128.999,
+          0
+        ],
+        [
+          "holdout-legacy-status-unknown",
+          261.528,
+          255.099,
+          1
+        ],
+        [
+          "m12",
+          112.06,
+          100.5,
+          0
+        ],
+        [
+          "m71",
+          210.644,
+          200.02,
+          1
+        ],
+        [
+          "holdout-encryption-workspace-scope",
+          159.317,
+          152.81,
+          2
+        ],
+        [
+          "holdout-workspace-labels-permissions",
+          266.905,
+          254.524,
+          1
+        ],
+        [
+          "m02",
+          115.415,
+          105.003,
+          1
+        ],
+        [
+          "m25",
+          205.404,
+          195.058,
+          1
+        ],
+        [
+          "m79",
+          146.222,
+          135.756,
+          1
+        ],
+        [
+          "holdout-commit-operation-deadline",
+          236.822,
+          225.339,
+          7
+        ],
+        [
+          "m39",
+          92.727,
+          80.995,
+          0
+        ],
+        [
+          "holdout-llm-rate-direction",
+          199.772,
+          193.473,
+          1
+        ],
+        [
+          "m42",
+          138.855,
+          129.057,
+          1
+        ],
+        [
+          "m10",
+          236.11,
+          230.108,
+          1
+        ],
+        [
+          "m11",
+          89.471,
+          77.319,
+          0
+        ],
+        [
+          "m38",
+          193.548,
+          184.573,
+          1
+        ],
+        [
+          "holdout-bootstrap-budget",
+          124.667,
+          109.538,
+          1
+        ],
+        [
+          "holdout-git-without-embeddings",
+          228.356,
+          218.888,
+          1
+        ],
+        [
+          "holdout-mock-evidence-limit",
+          175.968,
+          169.717,
+          1
+        ],
+        [
+          "m33",
+          280.509,
+          269.235,
+          1
+        ],
+        [
+          "holdout-project-skill-discovery",
+          158.2,
+          148.113,
+          4
+        ],
+        [
+          "holdout-preset-secrets",
+          264.509,
+          257.633,
+          0
+        ],
+        [
+          "holdout-team-random-logout",
+          126.684,
+          116.51,
+          0
+        ],
+        [
+          "m35",
+          236.074,
+          228.736,
+          1
+        ],
+        [
+          "m00",
+          105.011,
+          88.742,
+          1
+        ],
+        [
+          "holdout-ambiguous-workspace-binding",
+          215.315,
+          203.75,
+          2
+        ],
+        [
+          "holdout-langfuse-default-sampling",
+          167.704,
+          161.003,
+          1
+        ],
+        [
+          "holdout-persisted-watcher-state",
+          259.16,
+          246.461,
+          1
+        ],
+        [
+          "holdout-jwks-unreachable",
+          120.003,
+          112.817,
+          1
+        ],
+        [
+          "holdout-ocr-quality-metrics",
+          224.711,
+          210.537,
+          1
+        ],
+        [
+          "m43",
+          161.888,
+          155.087,
+          1
+        ],
+        [
+          "holdout-cutover-query-config",
+          270.144,
+          254.929,
+          0
+        ],
+        [
+          "holdout-vector-sync-contract",
+          119.346,
+          106.188,
+          0
+        ],
+        [
+          "holdout-consolidation-v-prune",
+          215.553,
+          205.265,
+          4
+        ],
+        [
+          "m51",
+          148.874,
+          142.535,
+          1
+        ],
+        [
+          "m48",
+          236.873,
+          225.341,
+          1
+        ],
+        [
+          "holdout-journal-confidentiality",
+          98.962,
+          92.196,
+          0
+        ],
+        [
+          "holdout-sync-invocation-surface",
+          194.993,
+          186.502,
+          0
+        ],
+        [
+          "m09",
+          132.864,
+          123.935,
+          3
+        ],
+        [
+          "holdout-raw-url-expiry",
+          233.651,
+          224.736,
+          1
+        ],
+        [
+          "holdout-nightly-repository-scope",
+          96.145,
+          86.114,
+          0
+        ],
+        [
+          "m19",
+          197.218,
+          186.784,
+          2
+        ],
+        [
+          "holdout-http-bind-default",
+          150.128,
+          143.316,
+          10
+        ],
+        [
+          "holdout-onboarding-429",
+          248.086,
+          236.621,
+          0
+        ],
+        [
+          "m22",
+          98.709,
+          87.392,
+          3
+        ],
+        [
+          "m28",
+          197.707,
+          191.956,
+          1
+        ],
+        [
+          "m49",
+          136.627,
+          125.914,
+          1
+        ],
+        [
+          "m60",
+          236.871,
+          227.664,
+          1
+        ],
+        [
+          "m73",
+          89.452,
+          78.825,
+          1
+        ],
+        [
+          "m08",
+          199.723,
+          190.337,
+          1
+        ],
+        [
+          "m23",
+          131.925,
+          119.563,
+          5
+        ],
+        [
+          "holdout-authority-integration-negative",
+          242.001,
+          234.129,
+          3
+        ]
+      ],
+      "model": "multilingual-e5-base-q8_0-roles",
+      "weights": "548c31b068947aa26b86c8bbfc1f2fabe5233f6d0e1241319832b20a01e5968a",
+      "binary": "4facc9234575bdd69714352d1ad2c5c87173679c98d6e0c795d36eeb9c9e2564",
+      "corpus": "cf33d8333b17818ffcd38c5b7aa6808d77466753720f028676b4884a0227eee6",
+      "stand": "d68dd07ef6bb8af4e1a9848002b8550878b38249ea41b57a340527e4dbea8e17",
+      "first64_end_upper_s": 90.175,
+      "first64_ms": {
+        "p50": 176.921,
+        "p95": 269.864,
+        "p99": 355.233
+      }
+    }
+  },
+  "paired": {
+    "mac_memory": {
+      "both": 26,
+      "gemma_only": 2,
+      "e5_only": 7,
+      "neither": 4
+    },
+    "mac_docs": {
+      "both": 37,
+      "gemma_only": 14,
+      "e5_only": 2,
+      "neither": 4
+    },
+    "mac_beyond_first_window": {
+      "both": 32,
+      "gemma_only": 13,
+      "e5_only": 2,
+      "neither": 4
+    },
+    "mac_all": {
+      "both": 63,
+      "gemma_only": 16,
+      "e5_only": 9,
+      "neither": 8
+    },
+    "pi_memory": {
+      "both": 26,
+      "gemma_only": 2,
+      "e5_only": 7,
+      "neither": 4
+    },
+    "pi_docs": {
+      "both": 38,
+      "gemma_only": 13,
+      "e5_only": 1,
+      "neither": 5
+    },
+    "pi_beyond_first_window": {
+      "both": 33,
+      "gemma_only": 12,
+      "e5_only": 1,
+      "neither": 5
+    },
+    "pi_all": {
+      "both": 64,
+      "gemma_only": 15,
+      "e5_only": 8,
+      "neither": 9
+    }
+  },
+  "smoke_sha256": {
+    "mac": "fde6a495ef57563d2dd17c03165f3d122f1dc0a1e0df68563cc812db93956adc",
+    "pi": "85763a2810294759715c7e1f988670f5bbacbba3fbc7df88f1a076002808ec38"
+  }
+}

@@ -60,13 +60,13 @@ func TestClientRechecksBreakerAfterGateWait(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	if gate.waitingForeground() != 1 {
-		gate.release()
+		gate.release(false)
 		t.Fatal("client did not queue at gate")
 	}
 	for range 3 {
 		c.breaker.RecordFailure()
 	}
-	gate.release()
+	gate.release(false)
 	select {
 	case err := <-done:
 		if !errors.Is(err, ErrBreakerOpen) || hits.Load() != 0 {

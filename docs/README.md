@@ -9,6 +9,7 @@ Entry points by role:
 | I want to… | Start here |
 |---|---|
 | Understand what Levara is in 5 minutes | [README.md](../README.md) ([RU](../README_RU.md)) |
+| Keep memory in the project folder (RU) | [Personal setup and transfer](product/project-server-c.ru.md) · [BM25, E5 and Room × Hall](product/project-personal-bm25.ru.md) |
 | Install and run the server | [getting-started.md](getting-started.md) |
 | Learn by doing (RU, step-by-step) | [tutorials/00-getting-started-ru.md](tutorials/00-getting-started-ru.md) |
 | First memory in 15 minutes | [tutorials/01-first-memory.md](tutorials/01-first-memory.md) |
@@ -25,6 +26,7 @@ Entry points by role:
 | Deploy for a team | [deployment.md](deployment.md) |
 | Configure runtime profiles | [profile-presets.md](profile-presets.md) |
 | Understand search strategies | [search-strategies-guide.md](search-strategies-guide.md) |
+| Review project isolation and storage (RU) | [Architecture audit and release criteria](product/project-memory-audit.ru.md), [A/B/C measurements](product/project-storage-results.ru.md) |
 | Use the Markdown workspace | [markdown-native-workspace.md](markdown-native-workspace.md), [recipes/](recipes/) |
 | Run long-horizon tasks | [long-horizon-runtime.md](long-horizon-runtime.md) ([RU](long-horizon-runtime.ru.md)) |
 | Operate and observe | [webui-operations.md](webui-operations.md), [cron-profiles.md](cron-profiles.md), [macos-levara-watchdog.md](macos-levara-watchdog.md) |

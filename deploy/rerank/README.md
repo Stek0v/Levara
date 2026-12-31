@@ -5,6 +5,22 @@ This guide describes configuration, not a current quality or latency ranking.
 Use [evaluation fixtures](eval/README.md) and
 [testing evidence](../../docs/testing.md) when comparing models.
 
+## MiniLM for precise search
+
+From the repository root, use Python 3.11–3.13 on ARM64 or x86-64 with AVX2.
+
+```bash
+python3 -m venv .venv-rerank
+.venv-rerank/bin/pip install -r deploy/rerank/requirements-precise.txt
+.venv-rerank/bin/python deploy/rerank/precise.py
+```
+
+The launcher listens on `127.0.0.1:9103`. On the first run it downloads the tokenizer and the CPU-specific INT8 weights from the pinned [MiniLM revision](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825). It checks the SHA-256 digests on every start. The model cache lives under `${XDG_CACHE_HOME:-~/.cache}/levara/rerank/<revision>`. Use `--prepare-only` to populate or verify the cache without starting the service.
+
+For an offline installation, pass `--model-dir /path/to/weights` containing `tokenizer.json` and the matching `model_qint8_arm64.onnx` or `model_quint8_avx2.onnx`. The loader accepts the ONNX file alongside the tokenizer or in an `onnx/` subdirectory. Override the listen port with `--port`.
+
+`POST /rerank` scores up to 20 query/document pairs in a single batch, using the ONNX CPU provider with four inference threads and truncation at 512 tokens per pair. It returns raw logits in descending order. Request text exists only in memory. Check startup with `curl -fsS http://127.0.0.1:9103/health`.
+
 ## Layout
 
 ```

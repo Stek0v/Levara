@@ -1,0 +1,116 @@
+{
+  "sources": [
+    {
+      "key": "k17",
+      "speaker": "Mara",
+      "owner": "north-pier",
+      "day": "2026-05-02",
+      "text": "At the packing table I enclosed the Halcyon rubbing in the round umber tube. The wave map went into a separate flat envelope for the evening courier."
+    },
+    {
+      "key": "k38",
+      "speaker": "Ollie",
+      "owner": "north-pier",
+      "day": "2026-05-03",
+      "text": "The round umber tube has been delivered to storage bay Juniper. I left the flat envelope at the desk so the evening courier could collect it."
+    },
+    {
+      "key": "k54",
+      "speaker": "Ruth",
+      "owner": "north-pier",
+      "day": "2026-05-04",
+      "text": "I signed the initial instructions for outbound Alder press plates this morning. Their crate prefix is Fern and the shipping clerk has the matching stencil."
+    },
+    {
+      "key": "k61",
+      "speaker": "Dev",
+      "owner": "north-pier",
+      "day": "2026-05-09",
+      "text": "The registrar approved a replacement instruction for outbound Alder press plates. Their crate prefix is Flint effective 9 May; I have returned the old stencil."
+    },
+    {
+      "key": "k89",
+      "speaker": "Iva",
+      "owner": "north-pier",
+      "day": "2026-05-16",
+      "text": "The first varnish trial for the Cinnabar panel is complete. Our conservator Neris signed the trial sheet and sent the painted coupon to the drying cabinet."
+    },
+    {
+      "key": "k14",
+      "speaker": "Noor",
+      "owner": "south-pier",
+      "day": "2026-05-02",
+      "text": "I packed the Halcyon rubbing in the square cedar tube before the loading bell. A round canvas roll beside it contains spare backing paper for the workshop."
+    },
+    {
+      "key": "k36",
+      "speaker": "Lin",
+      "owner": "south-pier",
+      "day": "2026-05-03",
+      "text": "The square cedar tube arrived undamaged and went straight to storage bay Glacier. The spare backing paper stayed in the workshop and has its own entry."
+    },
+    {
+      "key": "k51",
+      "speaker": "Emil",
+      "owner": "south-pier",
+      "day": "2026-05-12",
+      "text": "The signed gauge register records the reef gauge detent at noon on 12 May as Redwing. I copied that entry when preparing the morning shift handover."
+    },
+    {
+      "key": "k68",
+      "speaker": "Uma",
+      "owner": "south-pier",
+      "day": "2026-05-12",
+      "text": "I checked the second signed register for the same reef gauge. Its reading for the detent at noon on 12 May is Wagtail, with the inspector’s stamp on the page."
+    },
+    {
+      "key": "k95",
+      "speaker": "Cora",
+      "owner": "south-pier",
+      "day": "2026-05-16",
+      "text": "The courier Alderis signed the delivery slip for the Cinnabar panel. I pinned the slip to the outside of the varnish trial folder and placed it in the intake tray."
+    }
+  ],
+  "questions": [
+    {
+      "id": "t14",
+      "owner": "north-pier",
+      "text": "Which storage bay received the container holding the Halcyon rubbing?"
+    },
+    {
+      "id": "t53",
+      "owner": "south-pier",
+      "text": "Which storage bay received the container holding the Halcyon rubbing?"
+    },
+    {
+      "id": "t09",
+      "owner": "north-pier",
+      "text": "Which crate prefix applied to outbound Alder press plates on 5 May?"
+    },
+    {
+      "id": "t64",
+      "owner": "north-pier",
+      "text": "Which crate prefix applied to outbound Alder press plates on 14 May?"
+    },
+    {
+      "id": "t28",
+      "owner": "south-pier",
+      "text": "What detent do the signed registers give for the reef gauge at noon on 12 May?"
+    },
+    {
+      "id": "t71",
+      "owner": "south-pier",
+      "text": "Which company serviced the reef gauge before the reading at noon on 12 May?"
+    },
+    {
+      "id": "t32",
+      "owner": "north-pier",
+      "text": "Which conservator signed the first varnish trial for the Cinnabar panel?"
+    },
+    {
+      "id": "t86",
+      "owner": "south-pier",
+      "text": "Which conservator signed the first varnish trial for the Cinnabar panel?"
+    }
+  ]
+}

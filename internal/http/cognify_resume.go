@@ -87,11 +87,13 @@ type CognifyStarter interface {
 
 // ResumeUnfinishedCognify drains the unfinished-pipeline backlog. Never
 // blocks the caller: the drain runs in its own goroutine.
-func ResumeUnfinishedCognify(ctx context.Context, db *sql.DB, starter CognifyStarter) {
+func ResumeUnfinishedCognify(ctx context.Context, db *sql.DB, starter CognifyStarter) func() {
 	if !cognifyResumeEnabled() || db == nil || starter == nil {
-		return
+		return nil
 	}
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		for round := 1; ; round++ {
 			groups, err := UnfinishedCognifyGroups(ctx, db)
 			if err != nil {
@@ -105,6 +107,9 @@ func ResumeUnfinishedCognify(ctx context.Context, db *sql.DB, starter CognifySta
 			progressed := false
 			for _, g := range groups {
 				for attempt := 1; attempt <= cognifyResumeMaxAttempts; attempt++ {
+					if ctx.Err() != nil {
+						return
+					}
 					log.Printf("[cognify-resume] round %d: dataset %s collection %s, %d pending (attempt %d)",
 						round, g.DatasetID, g.Collection, g.Pending, attempt)
 					summary, err := starter.Start(ctx, g.DatasetID, g.Collection)
@@ -113,11 +118,14 @@ func ResumeUnfinishedCognify(ctx context.Context, db *sql.DB, starter CognifySta
 						// The resume starts before Listen: connection errors
 						// during the startup window are expected and must
 						// not consume the drain budget or stop the loop.
+						select {
+						case <-ctx.Done():
+							return
+						case <-time.After(cognifyResumeCooldown):
+						}
 						if isConnectRefused(err) && attempt < cognifyResumeMaxAttempts {
-							time.Sleep(cognifyResumeCooldown)
 							continue
 						}
-						time.Sleep(cognifyResumeCooldown)
 						break
 					}
 					fresh, err := PendingCognifyCount(ctx, db, g.DatasetID, g.Collection)
@@ -152,6 +160,7 @@ func ResumeUnfinishedCognify(ctx context.Context, db *sql.DB, starter CognifySta
 			}
 		}
 	}()
+	return func() { <-done }
 }
 
 // isConnectRefused matches the startup window when the loopback listener

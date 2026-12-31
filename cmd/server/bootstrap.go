@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -80,17 +81,20 @@ func initStorageBackend(dataDir string, srvLog *observe.Logger) (storage.Storage
 }
 
 type sqlRuntime struct {
-	DSN string
-	DB  *sql.DB
+	DSN             string
+	DB              *sql.DB
+	stopCheckpoints func()
+	indexCommits    <-chan struct{}
+	history         *personalHistory
 }
 
 // initSQLRuntimeSuppressed adds the profile-suppression input: when a
 // functional profile cleared --pg-url, inherited DB_HOST env must not
 // silently initialize PostgreSQL anyway (finding M22, 2026-09-03 review).
-func initSQLRuntimeSuppressed(dataDir string, pgURL string, pgSuppressed bool) sqlRuntime {
+func initSQLRuntimeSuppressed(dataDir, pgURL string, pgSuppressed, schemaReady bool) sqlRuntime {
 	dbProvider := os.Getenv("DB_PROVIDER")
 	if dbProvider == "sqlite" {
-		return initSQLiteRuntime(dataDir)
+		return initSQLiteRuntime(dataDir, !schemaReady)
 	}
 	// pg-url flag takes precedence over env vars.
 	if pgURL != "" {
@@ -109,16 +113,17 @@ type vectorRuntime struct {
 }
 
 type vectorRuntimeConfig struct {
-	Dim        int
-	DataDir    string
-	NodeID     string
-	NumShards  int
-	Standalone bool
-	Bootstrap  bool
-	RaftAddr   string
-	RaftPort   int
-	JoinAddr   string
-	HNSW       store.HNSWConfig
+	Dim          int
+	DataDir      string
+	NodeID       string
+	NumShards    int
+	Standalone   bool
+	PersonalCore bool
+	Bootstrap    bool
+	RaftAddr     string
+	RaftPort     int
+	JoinAddr     string
+	HNSW         store.HNSWConfig
 }
 
 func initVectorRuntime(cfg vectorRuntimeConfig) vectorRuntime {
@@ -154,7 +159,10 @@ func initVectorRuntime(cfg vectorRuntimeConfig) vectorRuntime {
 		shards = append(shards, raftNode)
 	}
 
-	replServer := initReplicationServer(cfg.NodeID, cfg.JoinAddr, shards)
+	var replServer *cluster.ReplicationServer
+	if !cfg.PersonalCore {
+		replServer = initReplicationServer(cfg.NodeID, cfg.JoinAddr, shards)
+	}
 	return vectorRuntime{
 		Shards:      shards,
 		Cluster:     store.NewCluster(shards),
@@ -214,13 +222,19 @@ type httpRuntime struct {
 	VersionHandler fiber.Handler
 }
 
-func initHTTPRuntime(clusterStore *store.Cluster, dim int, replServer *cluster.ReplicationServer, errTracker *observe.ErrorTracker) httpRuntime {
+func initHTTPRuntime(clusterStore *store.Cluster, dim int, replServer *cluster.ReplicationServer, errTracker *observe.ErrorTracker, snapshots, personalCore bool) httpRuntime {
 	// BodyLimit: fiber's 4 MiB default silently truncated real PDF uploads —
 	// the connection was reset mid-body and the WebUI proxy surfaced it as an
 	// opaque EPIPE (dogfood 2026-09-04). 100 MiB covers large documents; the
 	// upload handler keeps multipart parts in this bounded body memory, avoiding
 	// fasthttp's plaintext temporary files before encryption.
 	app := fiber.New(fiber.Config{BodyLimit: 100 << 20, DisablePreParseMultipartForm: true})
+	if personalCore {
+		app.Get("/health", func(c *fiber.Ctx) error {
+			return c.JSON(fiber.Map{"status": "ready", "health": "healthy", "version": "levara-go"})
+		})
+		return httpRuntime{App: app, API: app.Group("/api/v1"), VectorHandler: vectorHttp.NewHandler(clusterStore, dim)}
+	}
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://localhost:8080,http://localhost:8081",
 		AllowMethods:     "GET,POST,PUT,DELETE,PATCH,OPTIONS",
@@ -229,7 +243,15 @@ func initHTTPRuntime(clusterStore *store.Cluster, dim int, replServer *cluster.R
 		AllowCredentials: true,
 	}))
 	if httpAccessLogEnabled() {
-		app.Use(logger.New())
+		cfg := logger.Config{}
+		if snapshots {
+			if info, err := os.Stdout.Stat(); err == nil && info.Mode().IsRegular() {
+				out := newAccessWriter(os.Stdout)
+				cfg.Output = out
+				app.Hooks().OnShutdown(out.close)
+			}
+		}
+		app.Use(logger.New(cfg))
 	}
 
 	handler := vectorHttp.NewHandler(clusterStore, dim)
@@ -283,7 +305,7 @@ func httpAccessLogEnabled() bool {
 	return raw != "0" && raw != "false" && raw != "off" && raw != "no"
 }
 
-func initSQLiteRuntime(dataDir string) sqlRuntime {
+func initSQLiteRuntime(dataDir string, migrate bool) sqlRuntime {
 	vectorHttp.SetDBProvider(vectorHttp.DBSQLite)
 	ingest.SetSQLiteMode(true)
 	dbPath := os.Getenv("DB_PATH")
@@ -292,8 +314,26 @@ func initSQLiteRuntime(dataDir string) sqlRuntime {
 	}
 	_ = os.MkdirAll(filepath.Dir(dbPath), 0755)
 
-	dsn := "file:" + dbPath + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate"
-	db, err := sql.Open("sqlite3", dsn)
+	dsn := "file:" + dbPath + "?_pragma=busy_timeout(5000)&_txlock=immediate"
+	var db *sql.DB
+	var err error
+	var wake, commits chan struct{}
+	var history *personalHistory
+	if personalWorker() {
+		dsn += "&_pragma=foreign_keys(ON)"
+	}
+	if personalWorker() && os.Getenv("LEVARA_PERSONAL_INIT") != "1" {
+		dsn += "&mode=rw"
+		wake = make(chan struct{}, 1)
+		commits = make(chan struct{}, 1)
+		if migrate {
+			history = takePersonalHistory(dbPath, os.Getenv("LEVARA_PERSONAL_HISTORY"))
+		}
+		db, err = openTrackedPersonalSQLite(dsn, wake, commits, history)
+	} else {
+		dsn += "&_pragma=journal_mode(WAL)"
+		db, err = sql.Open("sqlite3", dsn)
+	}
 	log.Printf("SQLite DSN: %s", dsn)
 	if err != nil {
 		log.Printf("SQLite init warning: %v (running without DB)", err)
@@ -309,10 +349,42 @@ func initSQLiteRuntime(dataDir string) sqlRuntime {
 		return sqlRuntime{}
 	}
 	log.Printf("SQLite database ready: %s", dbPath)
-	if err := vectorHttp.MigrateSchema(db); err != nil {
-		log.Printf("Schema migration warning: %v", err)
+	if personalWorker() {
+		if err := bindPersonalDB(db); err != nil {
+			log.Fatalf("personal project identity: %v", err)
+		}
+		// Changing journal mode persists in the file. Verify the project's
+		// identity first, including on legacy databases in rollback mode.
+		if wake != nil {
+			var mode string
+			if err := db.QueryRow("PRAGMA journal_mode=WAL").Scan(&mode); err != nil || mode != "wal" {
+				log.Fatalf("personal WAL unavailable (mode %q): %v", mode, err)
+			}
+		}
 	}
-	return sqlRuntime{DB: db}
+	if migrate && personalWorker() {
+		// Install tracking before publication too. Recovery must not add
+		// a new history table to an otherwise unchanged fresh project.
+		receipt := &vectorHttp.PersonalHistory{}
+		if history != nil {
+			receipt = &history.prior
+		}
+		if err := vectorHttp.MigratePersonalWithHistory(db, receipt); err != nil {
+			log.Fatalf("personal migration: %v", err)
+		}
+		if history != nil {
+			history.revision.Store(receipt.Revision)
+		}
+	} else if migrate {
+		if err := vectorHttp.MigrateSchema(db); err != nil {
+			log.Printf("Schema migration warning: %v", err)
+		}
+	}
+	rt := sqlRuntime{DB: db, indexCommits: commits, history: history}
+	if wake != nil {
+		rt.stopCheckpoints = startPersonalCheckpoints(db, wake, history)
+	}
+	return rt
 }
 
 func initPostgresRuntime(pgURL string) sqlRuntime {
@@ -522,20 +594,18 @@ func startReplicaClient(primaryAddr, nodeID string, db *store.Levara, collection
 	}
 }
 
-// installGracefulShutdown stops accepting traffic first, then closes backing
-// services after in-flight HTTP requests have drained. The returned channel is
-// closed only after all cleanup finishes so main does not exit early.
-func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colManager *store.CollectionManager, pgDB *sql.DB, grpcServer *grpc.Server, beforeClose ...func()) <-chan struct{} {
-	done := make(chan struct{})
+// A listener error and an OS signal both take the same shutdown path.
+// Do not report a successful detach until all mandatory stores have closed.
+func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colManager *store.CollectionManager, pgDB *sql.DB, grpcServer *grpc.Server, beforeClose ...func()) func() error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	done := make(chan error, 1)
 	go func() {
-		defer close(done)
-		sigCh := make(chan os.Signal, 1)
-		signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
-		defer signal.Stop(sigCh)
-		sig := <-sigCh
-		log.Printf("Received %v, shutting down gracefully...", sig)
+		<-ctx.Done()
 		if err := app.ShutdownWithTimeout(10 * time.Second); err != nil {
-			log.Printf("HTTP shutdown: %v", err)
+			// Active requests may still own the stores. Fail the process
+			// rather than racing their writes with storage teardown.
+			done <- fmt.Errorf("HTTP shutdown: %w", err)
+			return
 		}
 		if grpcServer != nil {
 			grpcDone := make(chan struct{})
@@ -546,36 +616,56 @@ func installGracefulShutdown(app *fiber.App, shards []store.ShardHandler, colMan
 			select {
 			case <-grpcDone:
 			case <-time.After(10 * time.Second):
-				log.Printf("gRPC graceful shutdown timed out; forcing stop")
 				grpcServer.Stop()
+				done <- errors.New("gRPC drain timed out")
+				return
 			}
 		}
 
-		for _, stop := range beforeClose {
-			if stop != nil {
-				stop()
-			}
-		}
-		for i, shard := range shards {
-			if dn, ok := shard.(*cluster.DirectNode); ok {
-				if err := dn.DB.Close(); err != nil {
-					log.Printf("shard %d close error: %v", i, err)
-				}
-			}
-		}
-		if colManager != nil {
-			if err := colManager.Close(); err != nil {
-				log.Printf("collection manager close: %v", err)
-			}
-		}
-		if pgDB != nil {
-			if err := pgDB.Close(); err != nil {
-				log.Printf("pgDB close: %v", err)
-			}
-		}
-		log.Println("All shards flushed and closed")
+		done <- closeServerStorage(shards, colManager, pgDB, beforeClose...)
 	}()
-	return done
+	return func() error {
+		stop()
+		return <-done
+	}
+}
+
+func closeServerStorage(shards []store.ShardHandler, colManager *store.CollectionManager, pgDB *sql.DB, beforeClose ...func()) error {
+	for _, stop := range beforeClose {
+		if stop != nil {
+			stop()
+		}
+	}
+	// SQLite and the native WALs are independent after all producers join.
+	var collectionsDone chan error
+	if colManager != nil && personalWorker() && colManager.Lazy() {
+		collectionsDone = make(chan error, 1)
+		go func() {
+			fatal, warning := colManager.CloseWithSnapshotWarnings()
+			if warning != nil {
+				log.Printf("rebuildable snapshot warning: %v", warning)
+			}
+			collectionsDone <- fatal
+		}()
+	}
+	var result error
+	for i, shard := range shards {
+		if dn, ok := shard.(*cluster.DirectNode); ok {
+			if err := dn.DB.Close(); err != nil {
+				result = errors.Join(result, fmt.Errorf("shard %d close: %w", i, err))
+			}
+		}
+	}
+	if colManager != nil && collectionsDone == nil {
+		result = errors.Join(result, colManager.Close())
+	}
+	if pgDB != nil {
+		result = errors.Join(result, pgDB.Close())
+	}
+	if collectionsDone != nil {
+		result = errors.Join(result, <-collectionsDone)
+	}
+	return result
 }
 
 // registerHealthDetails wires the verbose /health/details endpoint that

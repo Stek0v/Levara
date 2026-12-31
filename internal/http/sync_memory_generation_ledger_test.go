@@ -294,6 +294,48 @@ func TestSyncMemoryGenerationPreregistration(t *testing.T) {
 	}
 }
 
+func TestSyncMemoryGenerationRepeatMigration(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			db := syncMemoryConflictConfig(t, dialect).DB
+			exec := func(statement string) {
+				t.Helper()
+				if _, err := db.Exec(statement); err != nil {
+					t.Fatal(err)
+				}
+			}
+			exec("INSERT INTO memories(id,key,value,owner_id,collection_name) VALUES('same','same','v','o','c'),('older','older','v','o','c'),('missing','missing','v','o','c')")
+			exec("UPDATE memory_sync_heads SET generation=9 WHERE logical_key='older'")
+			exec("DELETE FROM memory_sync_heads WHERE logical_key='missing'")
+			exec("INSERT INTO memories(id,key,value,owner_id,collection_name) VALUES('first','lagging','v','o','c')")
+			exec("DELETE FROM memories WHERE id='first'")
+			exec("INSERT INTO memories(id,key,value,owner_id,collection_name) VALUES('next','lagging','v','o','c')")
+			exec("UPDATE memory_sync_heads SET generation=0 WHERE logical_key='lagging'")
+			exec("CREATE TABLE head_updates (k TEXT)")
+			if dialect == "sqlite" {
+				exec("CREATE TRIGGER count_heads AFTER UPDATE ON memory_sync_heads BEGIN INSERT INTO head_updates VALUES(NEW.logical_key); END")
+			} else {
+				exec("CREATE FUNCTION count_head() RETURNS TRIGGER AS $$ BEGIN INSERT INTO head_updates VALUES(NEW.logical_key); RETURN NEW; END; $$ LANGUAGE plpgsql")
+				exec("CREATE TRIGGER count_heads AFTER UPDATE ON memory_sync_heads FOR EACH ROW EXECUTE FUNCTION count_head()")
+			}
+			if err := MigrateSchema(db); err != nil {
+				t.Fatal(err)
+			}
+			var heads, updates, newest int
+			if err := db.QueryRow("SELECT COUNT(*), (SELECT COUNT(*) FROM head_updates), MAX(generation) FROM memory_sync_heads").Scan(&heads, &updates, &newest); err != nil {
+				t.Fatal(err)
+			}
+			var repaired int
+			if err := db.QueryRow("SELECT generation FROM memory_sync_heads JOIN head_updates ON k=logical_key WHERE k='lagging'").Scan(&repaired); err != nil || repaired != 1 {
+				t.Fatalf("repair lagging generation: got %d, err=%v", repaired, err)
+			}
+			if heads != 4 || updates != 1 || newest != 9 {
+				t.Fatalf("heads=%d updates=%d newest=%d", heads, updates, newest)
+			}
+		})
+	}
+}
+
 func TestSyncMemoryGenerationHistoricalBackfill(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "postgres"} {
 		t.Run(dialect, func(t *testing.T) {

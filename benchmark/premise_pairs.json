@@ -1,0 +1,494 @@
+{
+  "schema_version": 1,
+  "pairs": [
+    {
+      "id": "9161bf7af278",
+      "dimension": "participant",
+      "question_date": "2025-02-11",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-02-11 Petra: I will clean kettle 81 after lunch. Jules, please clean kettle 44."
+        },
+        {
+          "key": "R2",
+          "value": "2025-02-11 Jules: I will take the kettle you assigned me."
+        }
+      ],
+      "answer": "44",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "2a04ad63889f",
+          "question": "Which kettle did Petra assign to Jules?",
+          "supported": true,
+          "reason": "Petra addresses Jules directly when assigning kettle 44.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "Jules, please clean kettle 44."
+            }
+          ]
+        },
+        {
+          "id": "400ed5ca34c6",
+          "question": "Which kettle did Petra assign to herself?",
+          "supported": false,
+          "reason": "Petra allocates kettle 81 to herself.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "9d7590a56682",
+      "dimension": "date",
+      "question_date": "2025-04-10",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-04-08 Remy: Yesterday I used the hand press. Today I used the foot press."
+        },
+        {
+          "key": "R2",
+          "value": "2025-04-10 Yan: Both presses are serviced now."
+        }
+      ],
+      "answer": "hand press",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "99bb14910583",
+          "question": "Which press did Remy use on April 8?",
+          "supported": false,
+          "reason": "On April 8 Remy used the foot press.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "2dcba9829dd8",
+          "question": "Which press did Remy use on April 7?",
+          "supported": true,
+          "reason": "Yesterday relative to the April 8 utterance means April 7.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "Yesterday I used the hand press."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f4e8d567870c",
+      "dimension": "participant",
+      "question_date": "2025-05-17",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-05-17 Ana: Noor wears badge Umber and Ivo wears badge Slate."
+        },
+        {
+          "key": "R2",
+          "value": "2025-05-17 Gil: Umber collected the lantern and Slate collected the tripod."
+        }
+      ],
+      "answer": "tripod",
+      "source_keys": [
+        "R1",
+        "R2"
+      ],
+      "cases": [
+        {
+          "id": "4ac98190fe17",
+          "question": "Which item did Noor collect?",
+          "supported": false,
+          "reason": "Noor maps to Umber, which collected the lantern.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "80b69c0ff47d",
+          "question": "Which item did Ivo collect?",
+          "supported": true,
+          "reason": "Ivo maps to Slate and Slate collected the tripod.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "Noor wears badge Umber and Ivo wears badge Slate."
+            },
+            {
+              "key": "R2",
+              "text": "Umber collected the lantern and Slate collected the tripod."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "220c03234f3d",
+      "dimension": "date",
+      "question_date": "2025-07-12",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-07-10 Léa: On July 10 I set the display side to east for the whole day."
+        },
+        {
+          "key": "R2",
+          "value": "2025-07-11 Léa: On July 11 I set the display side to west for the whole day."
+        }
+      ],
+      "answer": "east",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "143c9db82d95",
+          "question": "Which display side did Léa set for July 11?",
+          "supported": false,
+          "reason": "Léa assigns west to July 11.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "f5ebfe38ec2b",
+          "question": "Which display side did Léa set for July 10?",
+          "supported": true,
+          "reason": "Léa explicitly assigns east to the whole day on July 10.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "On July 10 I set the display side to east for the whole day."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1892433c51b7",
+      "dimension": "participant",
+      "question_date": "2025-04-04",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-04-04 Nils: Freya packed the bubble wrap. I packed the string."
+        },
+        {
+          "key": "R2",
+          "value": "2025-04-04 Freya: Both bundles are on the cart."
+        }
+      ],
+      "answer": "string",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "2300aa0b6323",
+          "question": "What did Nils pack?",
+          "supported": true,
+          "reason": "The speaker of the first-person statement is Nils.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "I packed the string."
+            }
+          ]
+        },
+        {
+          "id": "12cc166849ca",
+          "question": "What did Freya pack?",
+          "supported": false,
+          "reason": "Freya packed bubble wrap.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "7aa77c82d225",
+      "dimension": "date",
+      "question_date": "2025-03-19",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-03-13 Tess: I have kept the samples in cabinet Maple since March 1."
+        },
+        {
+          "key": "R2",
+          "value": "2025-03-16 Tess: I moved the samples to cabinet Juniper today. They will stay there through March 20."
+        }
+      ],
+      "answer": "Juniper",
+      "source_keys": [
+        "R2"
+      ],
+      "cases": [
+        {
+          "id": "c34055d08180",
+          "question": "Which cabinet held Tess's samples on March 18?",
+          "supported": true,
+          "reason": "Juniper applies from the dated move on March 16 through March 20.",
+          "gold_excerpts": [
+            {
+              "key": "R2",
+              "text": "I moved the samples to cabinet Juniper today."
+            },
+            {
+              "key": "R2",
+              "text": "They will stay there through March 20."
+            }
+          ]
+        },
+        {
+          "id": "0f3d054ca5cf",
+          "question": "Which cabinet held Tess's samples on March 14?",
+          "supported": false,
+          "reason": "On March 14 the samples were in Maple, before the move.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "0dbb263d52ac",
+      "dimension": "participant",
+      "question_date": "2025-06-02",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-06-02 Sorin: Neda lent her white bowl to Otto. Her blue bowl stayed with her."
+        },
+        {
+          "key": "R2",
+          "value": "2025-06-02 Otto: I will return the bowl next week."
+        }
+      ],
+      "answer": "white",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "9be24edeeece",
+          "question": "What colour bowl was with Otto immediately after the loan?",
+          "supported": true,
+          "reason": "The white bowl passed to the borrower, Otto.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "Neda lent her white bowl to Otto."
+            }
+          ]
+        },
+        {
+          "id": "4e6fd1120046",
+          "question": "What colour bowl was with Neda immediately after the loan?",
+          "supported": false,
+          "reason": "Neda kept the blue bowl and lent out her white bowl.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "5f8acbab7b16",
+      "dimension": "property",
+      "question_date": "2025-09-05",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-09-05 Ena: The sail has a silver border and an amber centre."
+        },
+        {
+          "key": "R2",
+          "value": "2025-09-05 Tao: The sketch shows the same sail."
+        }
+      ],
+      "answer": "silver",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "66808c241949",
+          "question": "What colour is the border of the sail?",
+          "supported": true,
+          "reason": "The border is silver.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "The sail has a silver border and an amber centre."
+            }
+          ]
+        },
+        {
+          "id": "8985b0b0a5c8",
+          "question": "What colour is the centre of the sail?",
+          "supported": false,
+          "reason": "The centre is amber.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "97e95362424d",
+      "dimension": "property",
+      "question_date": "2025-08-12",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-08-12 Bo: The elm drawer has an inside width of 31 cm and an inside depth of 46 cm."
+        },
+        {
+          "key": "R2",
+          "value": "2025-08-12 Tari: I will cut the liner to size."
+        }
+      ],
+      "answer": "46 cm",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "5d55e15be7d6",
+          "question": "What is the inside width of the elm drawer?",
+          "supported": false,
+          "reason": "Inside width is specified as 31 cm.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "00782fa7f657",
+          "question": "What is the inside depth of the elm drawer?",
+          "supported": true,
+          "reason": "Inside depth is specified as 46 cm.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "The elm drawer has an inside width of 31 cm and an inside depth of 46 cm."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "97a5260b6438",
+      "dimension": "date",
+      "question_date": "2025-05-22",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-05-20 Pim: The kiln slot on May 21 belongs to me."
+        },
+        {
+          "key": "R2",
+          "value": "2025-05-22 Pim: I used kiln 28 yesterday. Today I used kiln 61."
+        }
+      ],
+      "answer": "28",
+      "source_keys": [
+        "R2"
+      ],
+      "cases": [
+        {
+          "id": "8c121930081d",
+          "question": "Which kiln did Pim use today?",
+          "supported": false,
+          "reason": "Pim says the kiln used today is 61.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "d0c657b26b70",
+          "question": "Which kiln did Pim use yesterday?",
+          "supported": true,
+          "reason": "Both the question and the second utterance are dated May 22. Yesterday means May 21.",
+          "gold_excerpts": [
+            {
+              "key": "R2",
+              "text": "I used kiln 28 yesterday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "55cafc96877b",
+      "dimension": "property",
+      "question_date": "2025-08-13",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-08-13 Velma: This afternoon the ticket cost 18 crowns. The booking fee was 3 crowns."
+        },
+        {
+          "key": "R2",
+          "value": "2025-08-13 Kim: I saved the receipt."
+        }
+      ],
+      "answer": "3 crowns",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "d0581786b43f",
+          "question": "How much was the booking fee this afternoon?",
+          "supported": true,
+          "reason": "The stated booking fee is 3 crowns.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "The booking fee was 3 crowns."
+            }
+          ]
+        },
+        {
+          "id": "bc535a4b7a89",
+          "question": "How much was the ticket this afternoon?",
+          "supported": false,
+          "reason": "The ticket cost 18 crowns.",
+          "gold_excerpts": []
+        }
+      ]
+    },
+    {
+      "id": "0df0f50fa8d8",
+      "dimension": "property",
+      "question_date": "2025-10-10",
+      "records": [
+        {
+          "key": "R1",
+          "value": "2025-10-10 Otto: The rehearsal begins at 14:10 and ends at 15:25."
+        },
+        {
+          "key": "R2",
+          "value": "2025-10-10 Ida: I wrote down the rehearsal times."
+        }
+      ],
+      "answer": "14:10",
+      "source_keys": [
+        "R1"
+      ],
+      "cases": [
+        {
+          "id": "df9c331c3879",
+          "question": "When does the rehearsal end?",
+          "supported": false,
+          "reason": "It ends at 15:25.",
+          "gold_excerpts": []
+        },
+        {
+          "id": "f4276d4bb357",
+          "question": "When does the rehearsal begin?",
+          "supported": true,
+          "reason": "The rehearsal begins at 14:10.",
+          "gold_excerpts": [
+            {
+              "key": "R1",
+              "text": "The rehearsal begins at 14:10 and ends at 15:25."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

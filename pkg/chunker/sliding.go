@@ -4,7 +4,6 @@ import (
 	"log"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 )
 
 // ChunkBySliding splits text into fixed-size windows with overlap.
@@ -36,6 +35,23 @@ func ChunkBySlidingOpts(text string, windowChars, overlapChars int, snapToSenten
 		return nil
 	}
 
+	runes := []rune(text)
+	var chunks []Chunk
+	WalkSlidingWindows(runes, windowChars, overlapChars, snapToSentence, func(start, end int) {
+		chunks = append(chunks, Chunk{
+			ID:         chunkID(documentID, len(chunks)),
+			Text:       string(runes[start:end]),
+			ChunkIndex: len(chunks),
+			CutType:    "sliding",
+		})
+	})
+	return chunks
+}
+
+// WalkSlidingWindows emits the same rune windows as ChunkBySlidingOpts on
+// trimmed, newline-normalized input. The offsets let a caller map overlapping
+// and identical windows back to the original source without text matching.
+func WalkSlidingWindows(runes []rune, windowChars, overlapChars int, snapToSentence bool, emit func(start, end int)) {
 	// Clamp parameters
 	if windowChars <= 0 {
 		windowChars = DefaultMaxChunkChars
@@ -49,45 +65,24 @@ func ChunkBySlidingOpts(text string, windowChars, overlapChars int, snapToSenten
 		overlapChars = clamped
 	}
 
-	runes := []rune(text)
 	totalRunes := len(runes)
-
-	var chunks []Chunk
 	pos := 0
 
 	for pos < totalRunes {
-		end := pos + windowChars
-		if end > totalRunes {
-			end = totalRunes
-		}
+		end := pos + min(windowChars, totalRunes-pos)
 
 		// Snap end boundary to sentence/word if not at text end
 		if snapToSentence && end < totalRunes {
 			end = snapBoundary(runes, pos, end, windowChars)
 		}
 
-		chunkText := string(runes[pos:end])
-
-		// Skip chunks below minimum threshold
-		if utf8.RuneCountInString(chunkText) < DefaultMinChunkChars {
-			if len(chunks) == 0 {
-				// Exception: first/only chunk — keep even if short
-				chunks = append(chunks, Chunk{
-					ID:         chunkID(documentID, 0),
-					Text:       chunkText,
-					ChunkIndex: 0,
-					CutType:    "sliding",
-				})
+		if end-pos < DefaultMinChunkChars {
+			if pos == 0 {
+				emit(pos, end)
 			}
 			break
 		}
-
-		chunks = append(chunks, Chunk{
-			ID:         chunkID(documentID, len(chunks)),
-			Text:       chunkText,
-			ChunkIndex: len(chunks),
-			CutType:    "sliding",
-		})
+		emit(pos, end)
 
 		if end >= totalRunes {
 			break
@@ -103,8 +98,6 @@ func ChunkBySlidingOpts(text string, windowChars, overlapChars int, snapToSenten
 		}
 		pos = nextPos
 	}
-
-	return chunks
 }
 
 // snapBoundary adjusts end position to a sentence or word boundary.
@@ -126,7 +119,7 @@ func snapBoundary(runes []rune, chunkStart, targetEnd, windowChars int) int {
 	bestSentenceDist := tolerance + 1
 	for i := searchStart; i < searchEnd-1; i++ {
 		if isSentenceEnd(runes[i]) && (i+1 >= len(runes) || unicode.IsSpace(runes[i+1])) {
-			dist := abs(i+1 - targetEnd) // snap AFTER the punctuation
+			dist := abs(i + 1 - targetEnd) // snap AFTER the punctuation
 			if dist < bestSentenceDist {
 				bestSentenceDist = dist
 				bestSentence = i + 1

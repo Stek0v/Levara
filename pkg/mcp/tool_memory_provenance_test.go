@@ -96,20 +96,39 @@ func TestWakeUpBudgetKeepsProvenanceTogether(t *testing.T) {
 		}
 	}
 	ctx := context.WithValue(context.Background(), UserIDKey, "alice")
-	result := ToolWakeUp(ctx, deps, map[string]any{"collection": "project", "max_tokens": float64(200)})
-	if len(result.Content[0].Text) > 800 {
-		t.Fatalf("budget exceeded: %d", len(result.Content[0].Text))
-	}
 	var payload struct {
-		Pinned []map[string]any `json:"pinned"`
+		Pinned []struct {
+			Key, Value         string
+			VerificationStatus string   `json:"verification_status"`
+			SourceTaskID       string   `json:"source_task_id"`
+			SourceReceiptIDs   []string `json:"source_receipt_ids"`
+		} `json:"pinned"`
 	}
-	if err := json.Unmarshal([]byte(result.Content[0].Text), &payload); err != nil {
-		t.Fatal(err)
+	wake := func(budget int) int {
+		t.Helper()
+		result := ToolWakeUp(ctx, deps, map[string]any{"collection": "project", "max_tokens": float64(budget)})
+		wire := []byte(result.Content[0].Text)
+		payload.Pinned = nil
+		if err := json.Unmarshal(wire, &payload); err != nil || result.IsError {
+			t.Fatalf("wake_up: %v: %s", err, wire)
+		}
+		if len(wire) > budget*wakeUpCharsPerToken {
+			t.Fatalf("budget exceeded: %d bytes for %d tokens", len(wire), budget)
+		}
+		return len(wire)
 	}
-	if len(payload.Pinned) != 1 || payload.Pinned[0]["key"] != "high" {
+	fullBytes := wake(1000)
+	if len(payload.Pinned) != 2 {
+		t.Fatalf("expected both pins before trimming: %+v", payload.Pinned)
+	}
+	// Leave room for the complete first pin and only part of the second.
+	wake((fullBytes - len(payload.Pinned[1].Value)/2) / wakeUpCharsPerToken)
+	if len(payload.Pinned) != 1 || payload.Pinned[0].Key != "high" {
 		t.Fatalf("expected only highest-priority complete record: %+v", payload.Pinned)
 	}
-	if payload.Pinned[0]["verification_status"] != "unverified" || payload.Pinned[0]["source_task_id"] != "task-1" || payload.Pinned[0]["source_receipt_ids"] == nil {
-		t.Fatalf("provenance stripped to fit: %+v", payload.Pinned)
+	high := payload.Pinned[0]
+	if high.Value != strings.Repeat("fact ", 20) || high.VerificationStatus != "unverified" || high.SourceTaskID != "task-1" ||
+		len(high.SourceReceiptIDs) != 1 || high.SourceReceiptIDs[0] != "receipt-1" {
+		t.Fatalf("record or provenance stripped to fit: %+v", high)
 	}
 }

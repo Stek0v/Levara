@@ -136,8 +136,27 @@ func TestWorkspaceAPIWriteReadAndReindexUseFilesystemTruth(t *testing.T) {
 	if readResp.Text != "# Source\n\nFilesystem truth with exact phrase." {
 		t.Fatalf("read text=%q", readResp.Text)
 	}
-	if len(readResp.Chunks) == 0 {
-		t.Fatal("read should include manifest chunk records")
+	if len(readResp.Citations) == 0 || len(readResp.Citations) != len(readResp.Chunks) {
+		t.Fatal("read should include chunk records and citations")
+	}
+	searchBody, searchStatus := workspaceTestPost(t, app, "/workspace/search", map[string]any{
+		"project_id": "payments", "search_type": "CHUNKS_LEXICAL", "search_query": "Filesystem truth", "top_k": 1,
+	})
+	var search struct {
+		Results []struct {
+			Text     string                  `json:"text"`
+			Citation workspaceSourceCitation `json:"citation"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(searchBody, &search); err != nil || searchStatus != http.StatusOK || len(search.Results) != 1 {
+		t.Fatalf("REST search status=%d body=%s err=%v", searchStatus, searchBody, err)
+	}
+	hit := search.Results[0]
+	span := hit.Citation.SourceSpan
+	if span == nil || span.ByteStart != len("# Source\n\n") || span.ByteEnd != len(readResp.Text) ||
+		span.LineStart != 3 || span.LineEnd != 3 || hit.Citation.FileDigest != readResp.FileDigest ||
+		readResp.Text[span.ByteStart:span.ByteEnd] != hit.Text {
+		t.Fatalf("REST search citation cannot recover quote from read: %+v", hit)
 	}
 
 	filePath, _, err := workspaceFilePath(cfg, "payments", "main", "docs/source.md")
@@ -3846,4 +3865,31 @@ func waitForWorkspaceCondition(t *testing.T, timeout time.Duration, ok func() bo
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatal("condition not met before timeout")
+}
+
+func TestWorkspaceLexicalSearchRussianWordForms(t *testing.T) {
+	cfg, closeFn := newWorkspaceTestConfig(t)
+	defer closeFn()
+	app := fiber.New()
+	RegisterWorkspaceAPI(app, cfg)
+	text := "Список открытых проектов."
+	const collection = "workspace_forms"
+	body, status := workspaceTestPost(t, app, "/workspace/write", map[string]any{
+		"project_id": "alpha", "generation": "one", "collection": collection,
+		"path": "guide.md", "text": text, "min_chunk_chars": 1, "activate_generation": true,
+	})
+	if status != http.StatusOK {
+		t.Fatalf("write: %d %s", status, body)
+	}
+	body, status = workspaceTestPost(t, app, "/workspace/search", map[string]any{
+		"project_id": "alpha", "search_type": "CHUNKS_LEXICAL", "search_query": "проектам", "top_k": 1,
+	})
+	var result struct{ Results []struct{ Text string } }
+	if err := json.Unmarshal(body, &result); err != nil || status != http.StatusOK || len(result.Results) != 1 || result.Results[0].Text != text {
+		t.Fatalf("workspace search: %d %s (%v)", status, body, err)
+	}
+	hits, err := (&mcpHandler{cfg: cfg}).LexicalSearch(collection, "проектам", 1)
+	if err != nil || len(hits) != 0 {
+		t.Fatalf("literal search returned %+v (%v)", hits, err)
+	}
 }

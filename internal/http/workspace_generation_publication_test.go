@@ -278,7 +278,8 @@ func TestWorkspaceGenerationInventoryAndSelectedMissingScope(t *testing.T) {
 
 func TestWorkspaceGenerationContextMembershipAndSourceCitationRead(t *testing.T) {
 	workspaceGenerationModes(t, func(t *testing.T, cfg APIConfig, actor accesspkg.MetadataActor, ctx context.Context) {
-		const sourceText = "Copper ledger authorization preserves exact source citations."
+		const paragraph = "Copper ledger authorization.\r\nТочная цитата."
+		const sourceText = paragraph + "\r\n\r\n" + paragraph
 		workspaceIntegrityPut(t, cfg, "a.md", []byte(sourceText))
 		workspaceIntegrityPut(t, cfg, "b.md", []byte("Zinc separate control."))
 		request := workspaceGenerationRequest()
@@ -336,7 +337,7 @@ func TestWorkspaceGenerationContextMembershipAndSourceCitationRead(t *testing.T)
 			}
 		}
 		h := &mcpHandler{cfg: cfg}
-		result := h.toolWorkspaceSearch(ctx, map[string]any{"project_id": "alpha", "branch": "main", "search_query": "Copper ledger authorization", "search_type": "CHUNKS_LEXICAL", "top_k": 10})
+		result := h.toolWorkspaceSearch(ctx, map[string]any{"project_id": "alpha", "branch": "main", "search_query": "Copper ledger authorization", "search_type": "CHUNKS_LEXICAL", "top_k": 10, "dedup": false})
 		if result.IsError || len(result.Content) == 0 {
 			t.Fatalf("actual source search failed: %+v", result)
 		}
@@ -347,22 +348,61 @@ func TestWorkspaceGenerationContextMembershipAndSourceCitationRead(t *testing.T)
 		if err := json.Unmarshal([]byte(result.Content[0].Text), &response); err != nil {
 			t.Fatal(err)
 		}
-		found := false
+		expected := map[workspace.SourceSpan]bool{
+			{ByteStart: 0, ByteEnd: len(paragraph), LineStart: 1, LineEnd: 2}:                   false,
+			{ByteStart: len(paragraph) + 4, ByteEnd: len(sourceText), LineStart: 4, LineEnd: 5}: false,
+		}
 		for _, hit := range response.Results {
 			raw, _ := json.Marshal(hit)
 			if strings.Contains(string(raw), "malformed-") {
 				t.Fatalf("actual workspace context admitted missing chunk_id: %s", raw)
 			}
-			if strings.Contains(string(raw), "a.md") && strings.Contains(string(raw), workspaceFileCitation("alpha", "main", "a.md").SourceURI) {
-				found = true
+			if hit["path"] == "a.md" {
+				var item struct {
+					Citation workspaceSourceCitation `json:"citation"`
+				}
+				if err := json.Unmarshal(raw, &item); err != nil {
+					t.Fatal(err)
+				}
+				cite := item.Citation
+				if cite.SourceURI != workspaceFileCitation("alpha", "main", "a.md").SourceURI || cite.FileDigest != digestBytes([]byte(sourceText)) || cite.SourceSpan == nil {
+					t.Fatalf("incorrect source citation: %+v", cite)
+				}
+				if _, ok := expected[*cite.SourceSpan]; !ok {
+					t.Fatalf("incorrect coordinates: %+v", cite.SourceSpan)
+				}
+				expected[*cite.SourceSpan] = true
 			}
 		}
-		if !found {
-			t.Fatalf("actual search lacks source citation status=%s results=%s", response.Status, result.Content[0].Text)
+		for span, found := range expected {
+			if !found {
+				t.Fatalf("actual search lacks citation %+v status=%s results=%s", span, response.Status, result.Content[0].Text)
+			}
 		}
 		exact, err := readWorkspaceMarkdownAuthorized(ctx, cfg, workspaceReadRequest{ProjectID: "alpha", Branch: "main", Path: "a.md"}, actor)
 		if err != nil || exact.Text != sourceText {
 			t.Fatalf("citation exact read=%q err=%v", exact.Text, err)
+		}
+		if len(exact.Citations) != 2 || len(exact.Chunks) != 2 {
+			t.Fatalf("exact read lost repeated paragraphs: %+v", exact)
+		}
+		for i, citation := range exact.Citations {
+			ch := exact.Chunks[i]
+			if citation.SourceSpan == nil || !expected[*citation.SourceSpan] || ch.SourceSpan == nil ||
+				*ch.SourceSpan != *citation.SourceSpan || exact.FileDigest != citation.FileDigest ||
+				exact.Text[ch.SourceSpan.ByteStart:ch.SourceSpan.ByteEnd] != paragraph {
+				t.Fatalf("coordinates cannot reproduce the original quote: %+v %+v", ch, citation)
+			}
+		}
+		workspaceIntegrityPut(t, cfg, "a.md", []byte("Changed after indexing."))
+		current, err := readWorkspaceMarkdownAuthorized(ctx, cfg, workspaceReadRequest{ProjectID: "alpha", Branch: "main", Path: "a.md"}, actor)
+		if err != nil || current.Text != "Changed after indexing." || len(current.Citations) != 2 || len(current.Chunks) != 2 {
+			t.Fatalf("read after edit: %+v err=%v", current, err)
+		}
+		for i, citation := range current.Citations {
+			if citation.SourceSpan != nil || current.Chunks[i].SourceSpan != nil || current.FileDigest == citation.FileDigest {
+				t.Fatalf("read returned stale coordinates for edited bytes: %+v %+v", current.Chunks[i], citation)
+			}
 		}
 		if cfg.DB != nil && cfg.DB.Stats().InUse != 0 {
 			t.Fatalf("native generation controls leaked SQL: %+v", cfg.DB.Stats())

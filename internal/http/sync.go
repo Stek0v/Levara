@@ -706,6 +706,15 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		return fiber.Map{"detail": "embedding service or collections not configured"}, 503
 	}
 
+	base := cognifyEmbedClient(cfg)
+	if base == nil {
+		base = embed.NewClient(cfg.EmbedEndpoint, cfg.EmbedModel, 50, 3)
+	}
+	selected, err := base.ForCollection(cfg.Collections, export.Collection)
+	if err != nil {
+		return fiber.Map{"detail": err.Error()}, 409
+	}
+
 	runID := fmt.Sprintf("sync-%d", time.Now().UnixNano())
 	status := &syncCollectionImportStatus{
 		RunID:      runID,
@@ -715,7 +724,7 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 	}
 	syncImportRuns.Store(runID, status)
 
-	go func() {
+	cfg.startJob(func(server context.Context) {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Printf("[sync] collection import panic recovered run=%s: %v", runID, r)
@@ -727,6 +736,7 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		start := time.Now()
 		bgCtx, bgCancel := backgroundTaskContext()
 		defer bgCancel()
+		defer context.AfterFunc(server, bgCancel)()
 
 		// Split records that exceed the embed context into overlapping
 		// chunks; records that fit pass through unchanged. Each unit is
@@ -751,8 +761,10 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		if chunked {
 			batchSize, embedConcurrency, embedTimeout = 16, 1, 5*time.Minute
 		}
-		embedClient := embed.NewClient(cfg.EmbedEndpoint, cfg.EmbedModel, batchSize, embedConcurrency).
-			WithTimeout(embedTimeout)
+		embedClient := selected.WithBatchSize(batchSize).WithTimeout(embedTimeout)
+		if chunked || cfg.EmbedClientBackground == nil {
+			embedClient = embedClient.WithConcurrency(embedConcurrency)
+		}
 
 		// Auto-detect target dimension
 		testVecs, err := embedClient.EmbedTexts(bgCtx, []string{units[0].text})
@@ -763,28 +775,22 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		}
 		targetDim := len(testVecs[0])
 
-		// Create collection if not exists
-		if !cfg.Collections.Has(export.Collection) {
-			if err := cfg.Collections.CreateWithDim(export.Collection, targetDim, cfg.EmbedModel, "cosine"); err != nil {
-				status.Status = "FAILED"
-				status.Message = fmt.Sprintf("create collection: %v", err)
-				return
-			}
+		receiverContract := embedClient.Contract()
+		if !embedClient.RoutingEnabled() {
+			receiverContract = cfg.Collections.ResolveEmbeddingContract(embedClient.Model(), targetDim, "cosine")
 		}
-
-		receiverContract := cfg.Collections.ResolveEmbeddingContract(cfg.EmbedModel, targetDim, "cosine")
-		target := cfg.Collections.GetMeta(export.Collection)
-		if receiverContract.Empty() || target == nil || target.EmbeddingModel != receiverContract.Encoder ||
-			target.EmbeddingDim != receiverContract.Dim || strings.ToLower(target.DistanceMetric) != receiverContract.Metric ||
-			target.EmbeddingVersion != receiverContract.Fingerprint() || target.EmbeddingContract == nil ||
-			target.EmbeddingContract.Fingerprint() != receiverContract.Fingerprint() {
+		if receiverContract.Dim != targetDim {
 			status.Status = "FAILED"
-			status.Message = "target collection embedding contract does not match receiver"
+			status.Message = "embedding provider dimension differs from receiver contract"
+			return
+		}
+		if err := cfg.Collections.CreateWithContract(export.Collection, receiverContract); err != nil {
+			status.Status, status.Message = "FAILED", err.Error()
 			return
 		}
 
 		log.Printf("[sync-import] %s: %d records → %d units, source=%s/%d → target=%s/%d",
-			export.Collection, len(export.Records), len(units), export.SourceModel, export.SourceDim, cfg.EmbedModel, targetDim)
+			export.Collection, len(export.Records), len(units), export.SourceModel, export.SourceDim, embedClient.Model(), targetDim)
 
 		// Process in batches
 		for i := 0; i < len(units); i += batchSize {
@@ -821,7 +827,7 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 						}
 					}
 					stamped := embcontract.StampMetadata(metadata, receiverContract)
-					if err := cfg.Collections.Insert(export.Collection, batch[j].id, vec, stamped); err != nil {
+					if err := cfg.Collections.InsertWithVersion(export.Collection, batch[j].id, vec, stamped, receiverContract.Fingerprint()); err != nil {
 						status.Failed++
 					} else {
 						status.Processed++
@@ -839,9 +845,9 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		}
 		status.ElapsedMs = time.Since(start).Milliseconds()
 		status.Message = fmt.Sprintf("imported %d/%d units from %d records (%s dim=%d → %s dim=%d) in %dms",
-			status.Processed, len(units), len(export.Records), export.SourceModel, export.SourceDim, cfg.EmbedModel, targetDim, status.ElapsedMs)
+			status.Processed, len(units), len(export.Records), export.SourceModel, export.SourceDim, embedClient.Model(), targetDim, status.ElapsedMs)
 		log.Printf("[sync-import] %s", status.Message)
-	}()
+	})
 
 	return fiber.Map{
 		"status":     "started",
@@ -849,7 +855,7 @@ func startSyncCollectionImport(cfg APIConfig, export syncCollectionExport) (fibe
 		"collection": export.Collection,
 		"records":    len(export.Records),
 		"source":     fmt.Sprintf("%s (dim=%d)", export.SourceModel, export.SourceDim),
-		"target":     fmt.Sprintf("%s (dim=auto)", cfg.EmbedModel),
+		"target":     fmt.Sprintf("%s (dim=auto)", selected.Model()),
 	}, 200
 }
 

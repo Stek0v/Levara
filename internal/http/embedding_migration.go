@@ -206,7 +206,7 @@ func embeddingMigrationStartHandler(cfg APIConfig) fiber.Handler {
 			return c.JSON(run.snapshot())
 		}
 		run.persist()
-		go runEmbeddingMigration(context.Background(), cfg, run, nil)
+		cfg.startJob(func(ctx context.Context) { runEmbeddingMigration(ctx, cfg, run, nil) })
 		return c.JSON(run.snapshot())
 	}
 }
@@ -243,7 +243,7 @@ func embeddingMigrationRetryHandler(cfg APIConfig) fiber.Handler {
 		run.mu.Unlock()
 		run.persist()
 
-		go runEmbeddingMigration(context.Background(), cfg, run, failed)
+		cfg.startJob(func(ctx context.Context) { runEmbeddingMigration(ctx, cfg, run, failed) })
 		return c.JSON(run.snapshot())
 	}
 }
@@ -330,6 +330,29 @@ func embeddingMigrationDualWriteDisableHandler(cfg APIConfig) fiber.Handler {
 	}
 }
 
+func dualWriteEncoder(cfg APIConfig, rule embeddingDualWriteRule) (*embed.Client, error) {
+	base := cognifyEmbedClient(cfg)
+	if !base.RoutingEnabled() {
+		return embed.NewClient(rule.TargetEndpoint, rule.TargetModel, 1, 2), nil
+	}
+	client, err := base.ForContract(rule.TargetContract)
+	if err != nil {
+		return nil, err
+	}
+	if client.Model() != rule.TargetModel || client.Endpoint() != rule.TargetEndpoint {
+		return nil, fmt.Errorf("persisted dual-write rule differs from registered encoder")
+	}
+	return client.WithBatchSize(1), nil
+}
+
+func shadowMigrationEncoder(cfg APIConfig, req embeddingMigrationRequest) (*embed.Client, error) {
+	return migrationEncoder(cfg, reembedRequest{
+		TargetCollection: req.TargetCollection, TargetModel: req.TargetModel, TargetEndpoint: req.TargetEndpoint,
+		TargetDim: req.TargetDim, TargetTokenizer: req.TargetTokenizer, TargetPooling: req.TargetPooling,
+		TargetNormalize: req.TargetNormalize, TargetMetric: req.TargetMetric, BatchSize: req.BatchSize,
+	})
+}
+
 func validateEmbeddingMigrationRequest(cfg APIConfig, req *embeddingMigrationRequest) *fiber.Error {
 	if req.SourceCollection == "" || req.TargetCollection == "" {
 		return fiber.NewError(400, "source_collection and target_collection required")
@@ -343,11 +366,14 @@ func validateEmbeddingMigrationRequest(cfg APIConfig, req *embeddingMigrationReq
 	if !cfg.Collections.Has(req.SourceCollection) {
 		return fiber.NewError(404, fmt.Sprintf("source collection %q not found", req.SourceCollection))
 	}
-	req.TargetEndpoint = firstNonEmpty(req.TargetEndpoint, cfg.EmbedEndpoint)
-	req.TargetModel = firstNonEmpty(req.TargetModel, cfg.EmbedModel)
-	if req.TargetEndpoint == "" || req.TargetModel == "" {
-		return fiber.NewError(400, "target_model and embedding endpoint required")
+	client, err := shadowMigrationEncoder(cfg, *req)
+	if err != nil {
+		return fiber.NewError(400, err.Error())
 	}
+	if req.EnableDualWrite && cognifyEmbedClient(cfg).RoutingEnabled() && !client.RoutingEnabled() {
+		return fiber.NewError(400, "persistent dual-write requires a registered encoder route")
+	}
+	req.TargetModel, req.TargetEndpoint = client.Model(), client.Endpoint()
 	if req.BatchSize <= 0 {
 		req.BatchSize = 50
 	}
@@ -480,14 +506,18 @@ func installEmbeddingMigrationDualWriteHook(cfg APIConfig) {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		client := embed.NewClient(rule.TargetEndpoint, rule.TargetModel, 1, 2)
+		client, err := dualWriteEncoder(cfg, rule)
+		if err != nil {
+			log.Printf("[embedding-migrations] dual-write encoder: %v", err)
+			return
+		}
 		vec, err := client.EmbedSingle(ctx, text)
 		if err != nil {
 			log.Printf("[embedding-migrations] dual-write embed source=%s target=%s id=%s: %v", collection, rule.TargetCollection, id, err)
 			return
 		}
 		stamped := embcontract.StampMetadata(json.RawMessage(raw), rule.TargetContract)
-		if err := cfg.Collections.Insert(rule.TargetCollection, id, vec, stamped); err != nil {
+		if err := cfg.Collections.InsertWithVersion(rule.TargetCollection, id, vec, stamped, rule.TargetContract.Fingerprint()); err != nil {
 			log.Printf("[embedding-migrations] dual-write insert source=%s target=%s id=%s: %v", collection, rule.TargetCollection, id, err)
 		}
 	})
@@ -532,7 +562,11 @@ func dualWriteMemoryVector(cfg APIConfig, source, id string, raw []byte, rule em
 		fail(fmt.Errorf("memory source metadata changed"))
 		return
 	}
-	client := embed.NewClient(rule.TargetEndpoint, rule.TargetModel, 1, 2)
+	client, err := dualWriteEncoder(cfg, rule)
+	if err != nil {
+		fail(err)
+		return
+	}
 	vec, err := client.EmbedSingle(ctx, key+" "+value)
 	if err != nil {
 		fail(err)
@@ -556,7 +590,7 @@ func dualWriteMemoryVector(cfg APIConfig, source, id string, raw []byte, rule em
 			return nil, err
 		}
 		stamped := embcontract.StampMetadata(json.RawMessage(raw), rule.TargetContract)
-		hook, err := cfg.Collections.InsertDeferredHook(rule.TargetCollection, id, vec, stamped)
+		hook, err := cfg.Collections.InsertDeferredHookWithVersion(rule.TargetCollection, id, vec, stamped, rule.TargetContract.Fingerprint())
 		if err != nil {
 			return nil, err
 		}
@@ -701,7 +735,11 @@ func runEmbeddingMigration(ctx context.Context, cfg APIConfig, run *embeddingMig
 		return
 	}
 
-	client := embed.NewClient(run.request.TargetEndpoint, run.request.TargetModel, run.request.BatchSize, 3)
+	client, err := shadowMigrationEncoder(cfg, run.request)
+	if err != nil {
+		run.fail(start, err.Error())
+		return
+	}
 	targetDim := run.request.TargetDim
 	if targetDim <= 0 {
 		vecs, err := client.EmbedTexts(ctx, []string{units[0].Text})
@@ -721,7 +759,10 @@ func runEmbeddingMigration(ctx context.Context, cfg APIConfig, run *embeddingMig
 		Metric:        metric,
 	}.Normalized()
 
-	if err := ensureMigrationTargetCollection(cfg, run.request.TargetCollection, targetDim, metric, contract); err != nil {
+	if client.RoutingEnabled() {
+		contract = client.Contract()
+	}
+	if err := cfg.Collections.CreateWithContract(run.request.TargetCollection, contract); err != nil {
 		run.fail(start, fmt.Sprintf("prepare target: %v", err))
 		return
 	}
@@ -753,6 +794,9 @@ func runEmbeddingMigration(ctx context.Context, cfg APIConfig, run *embeddingMig
 			texts[j] = u.Text
 		}
 		vecs, err := client.EmbedTexts(ctx, texts)
+		if err == nil && len(vecs) != len(batch) {
+			err = fmt.Errorf("received %d vectors for %d records", len(vecs), len(batch))
+		}
 		if err != nil {
 			run.markBatchFailed(start, batch, i, fmt.Sprintf("embed batch: %v", err))
 			continue
@@ -760,7 +804,7 @@ func runEmbeddingMigration(ctx context.Context, cfg APIConfig, run *embeddingMig
 		for j, vec := range vecs {
 			u := batch[j]
 			meta := embcontract.StampMetadata(json.RawMessage(u.Meta), contract)
-			if err := cfg.Collections.Insert(run.request.TargetCollection, u.ID, vec, meta); err != nil {
+			if err := cfg.Collections.InsertWithVersion(run.request.TargetCollection, u.ID, vec, meta, contract.Fingerprint()); err != nil {
 				run.markFailedID(start, u.ID, i+j, fmt.Sprintf("insert: %v", err))
 				continue
 			}
@@ -826,19 +870,6 @@ func filterMigrationUnits(units []embeddingMigrationUnit, ids []string) []embedd
 		}
 	}
 	return out
-}
-
-func ensureMigrationTargetCollection(cfg APIConfig, name string, dim int, metric string, contract embcontract.Contract) error {
-	if cfg.Collections.Has(name) {
-		if got := cfg.Collections.Dim(name); got != dim {
-			return fmt.Errorf("target collection %q dim=%d, want %d", name, got, dim)
-		}
-		return cfg.Collections.UpdateEmbeddingContract(name, contract)
-	}
-	if err := cfg.Collections.CreateWithDim(name, dim, contract.Encoder, metric); err != nil {
-		return err
-	}
-	return cfg.Collections.UpdateEmbeddingContract(name, contract)
 }
 
 func (s *embeddingMigrationStatus) markProcessed(start time.Time, id string, idx int) {
@@ -935,14 +966,14 @@ func runEmbeddingShadowRead(ctx context.Context, cfg APIConfig, req embeddingSha
 	shadowMeta := cfg.Collections.GetMeta(req.ShadowCollection)
 	sourceModel := firstNonEmpty(req.SourceModel, modelFromMeta(sourceMeta), cfg.EmbedModel)
 	shadowModel := firstNonEmpty(req.ShadowModel, modelFromMeta(shadowMeta), cfg.EmbedModel)
-	sourceEndpoint := firstNonEmpty(req.SourceEndpoint, cfg.EmbedEndpoint)
-	shadowEndpoint := firstNonEmpty(req.ShadowEndpoint, cfg.EmbedEndpoint)
-	if sourceEndpoint == "" || shadowEndpoint == "" || sourceModel == "" || shadowModel == "" {
-		return embeddingShadowReadReport{}, errBadShadowReadConfig()
+	sourceClient, err := migrationEncoder(cfg, reembedRequest{TargetCollection: req.SourceCollection, TargetModel: sourceModel, TargetEndpoint: req.SourceEndpoint, BatchSize: 1})
+	if err != nil {
+		return embeddingShadowReadReport{}, err
 	}
-
-	sourceClient := embed.NewClient(sourceEndpoint, sourceModel, 1, 1)
-	shadowClient := embed.NewClient(shadowEndpoint, shadowModel, 1, 1)
+	shadowClient, err := migrationEncoder(cfg, reembedRequest{TargetCollection: req.ShadowCollection, TargetModel: shadowModel, TargetEndpoint: req.ShadowEndpoint, BatchSize: 1})
+	if err != nil {
+		return embeddingShadowReadReport{}, err
+	}
 	rows := make([]embeddingShadowReadRow, 0, len(req.Queries))
 	var sourceLatencies, shadowLatencies []int64
 	var jaccardSum, topScoreDeltaSum float64
@@ -955,6 +986,9 @@ func runEmbeddingShadowRead(ctx context.Context, cfg APIConfig, req embeddingSha
 		sourceResult, err := embedAndSearchIDs(ctx, cfg, sourceClient, req.SourceCollection, q, req.TopK)
 		row.SourceLatencyMs = time.Since(sourceStart).Milliseconds()
 		if err != nil {
+			if sourceClient.RoutingEnabled() {
+				return embeddingShadowReadReport{}, fmt.Errorf("source encoder: %w", err)
+			}
 			sourceResult.IDs = nil
 		}
 
@@ -962,6 +996,9 @@ func runEmbeddingShadowRead(ctx context.Context, cfg APIConfig, req embeddingSha
 		shadowResult, err := embedAndSearchIDs(ctx, cfg, shadowClient, req.ShadowCollection, q, req.TopK)
 		row.ShadowLatencyMs = time.Since(shadowStart).Milliseconds()
 		if err != nil {
+			if shadowClient.RoutingEnabled() {
+				return embeddingShadowReadReport{}, fmt.Errorf("shadow encoder: %w", err)
+			}
 			shadowResult.IDs = nil
 		}
 
@@ -1020,11 +1057,11 @@ type embeddingShadowSearchResult struct {
 }
 
 func embedAndSearchIDs(ctx context.Context, cfg APIConfig, client *embed.Client, collection, query string, topK int) (embeddingShadowSearchResult, error) {
-	vec, err := client.EmbedSingle(ctx, query)
+	vec, err := client.AsQuery().EmbedSingle(ctx, query)
 	if err != nil {
 		return embeddingShadowSearchResult{}, err
 	}
-	recs, err := cfg.Collections.Search(collection, vec, topK)
+	recs, err := cfg.Collections.SearchWithVersion(collection, vec, topK, client.ContractVersion())
 	if err != nil {
 		return embeddingShadowSearchResult{}, err
 	}
@@ -1120,8 +1157,4 @@ func modelFromMeta(meta *store.CollectionMeta) string {
 		return ""
 	}
 	return meta.EmbeddingModel
-}
-
-func errBadShadowReadConfig() error {
-	return fiber.NewError(400, "embedding endpoint and models required for source and shadow")
 }

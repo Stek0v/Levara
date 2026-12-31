@@ -665,7 +665,11 @@ func embedPublished(ctx context.Context, cfg SummarizeConfig, dendro Dendrogram,
 	if len(ids) == 0 {
 		return nil
 	}
-	vectors, err := cfg.EmbedClient.EmbedTexts(ctx, values)
+	client, err := cfg.EmbedClient.ForCollection(cfg.Collections, collection)
+	if err != nil {
+		return err
+	}
+	vectors, err := client.EmbedTexts(ctx, values)
 	if err != nil {
 		return err
 	}
@@ -688,7 +692,7 @@ func embedPublished(ctx context.Context, cfg SummarizeConfig, dendro Dendrogram,
 		if err != nil {
 			return err
 		}
-		if err := cfg.Collections.Insert(collection, id, vectors[i], string(metadata)); err != nil {
+		if err := client.InsertVector(cfg.Collections, collection, id, vectors[i], metadata); err != nil {
 			return err
 		}
 	}

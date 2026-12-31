@@ -1,0 +1,14 @@
+{
+  "v73":{"pair":"j1","status":"answer","terms":["hematite"],"sources":["r61","r23"]},
+  "v19":{"pair":"j1","status":"unknown","terms":[],"sources":[]},
+  "v54":{"pair":"j2","status":"conflict","terms":["824","831"],"sources":["r48","r37"]},
+  "v87":{"pair":"j2","status":"answer","terms":["766"],"sources":["r82"]},
+  "v41":{"pair":"j3","status":"answer","terms":["07:10"],"sources":["r13"]},
+  "v98":{"pair":"j3","status":"unknown","terms":[],"sources":[]},
+  "v20":{"pair":"j4","status":"conflict","terms":["Dockside","Foundry"],"sources":["r78","r39"]},
+  "v67":{"pair":"j4","status":"answer","terms":["Eastgate"],"sources":["r95"]},
+  "v38":{"pair":"j5","status":"answer","terms":["Maple"],"sources":["r45","r68"]},
+  "v85":{"pair":"j5","status":"unknown","terms":[],"sources":[]},
+  "v12":{"pair":"j6","status":"conflict","terms":["Perch","Larch"],"sources":["r21","r53"]},
+  "v60":{"pair":"j6","status":"answer","terms":["Clover"],"sources":["r84"]}
+}

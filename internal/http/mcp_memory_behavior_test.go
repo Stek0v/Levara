@@ -83,6 +83,41 @@ func TestSaveMemoryGuardrailRepeatWarningAndAudit(t *testing.T) {
 	}
 }
 
+func TestSaveMemoryGuardrailConcurrentRepeat(t *testing.T) {
+	db := newMCPMemoryBehaviorDB(t)
+	h := &mcpHandler{cfg: APIConfig{DB: db, PersonalMemoryWriter: make(chan struct{}, 1)}}
+	save := func(collection string) mcpToolResult {
+		return h.toolSaveMemory(t.Context(), &mcp.Session{}, map[string]any{
+			"key": "shared-key", "value": "same text", "collection": collection,
+		})
+	}
+	const writers = 8
+	results := make(chan mcpToolResult, writers)
+	for range writers {
+		go func() { results <- save("atlas") }()
+	}
+	first := 0
+	for range writers {
+		result := <-results
+		if result.IsError {
+			t.Errorf("save: %v", result.Content)
+		} else if decodeMemoryBehavior(t, result)["repeat_save"] == false {
+			first++
+		}
+	}
+	if first != 1 {
+		t.Fatalf("got %d first saves, want one", first)
+	}
+	if _, err := db.Exec("UPDATE memories SET superseded_by='retired' WHERE collection_name='atlas'"); err != nil {
+		t.Fatal(err)
+	}
+	for _, collection := range []string{"atlas", "other"} {
+		if got := decodeMemoryBehavior(t, save(collection))["repeat_save"]; got != false {
+			t.Fatalf("first save in %s reported repeat: %v", collection, got)
+		}
+	}
+}
+
 func decodeMemoryBehavior(t *testing.T, result mcpToolResult) map[string]any {
 	t.Helper()
 	behavior := decodeOptionalMemoryBehavior(t, result)

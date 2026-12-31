@@ -42,7 +42,7 @@ func ToolDescriptors() []Tool {
 				"interaction_id": stringProp("Opaque ID for explicit or implicit feedback correlation."),
 				"results":        arrayOfObjectsProp(searchResultItemSchema(), "Ranked hits from the selected strategy."),
 				"search_type":    stringProp("Strategy actually used (may differ from the request under AUTO routing)."),
-				"reranked":       booleanProp("Whether cross-encoder reranking was applied."),
+				"reranked":       booleanProp("Whether reranking was applied."),
 				"routing": objectSchema(map[string]any{
 					"selected_type": stringProp("Search type selected by AUTO routing."),
 					"reason":        stringProp("Router explanation."),
@@ -55,7 +55,7 @@ func ToolDescriptors() []Tool {
 				"type": "object",
 				"properties": map[string]any{
 					"search_query":    map[string]any{"type": "string", "description": "Natural language search query"},
-					"search_type":     map[string]any{"type": "string", "description": "Retrieval strategy: AUTO/FEELING_LUCKY routes only to implemented retrieval; CHUNKS/BASIC (vector), CHUNKS_LEXICAL/BM25 (lexical), HYBRID/WEIGHTED_HYBRID (fusion), PARENT_CHILD, MULTI_QUERY, RERANK, GRAPH_RERANK. Unsupported graph-only, RAG generation, temporal, summary, code and unknown strategies are rejected. MULTI_QUERY/RERANK/GRAPH_RERANK without usable dependencies report vector fallback. PARENT_CHILD denotes the selected algorithm and can internally fall back to vectors when child hits are unavailable.", "default": "AUTO"},
+					"search_type":     map[string]any{"type": "string", "description": "Retrieval strategy: AUTO/FEELING_LUCKY routes only to implemented retrieval; CHUNKS/BASIC (vector), PRECISE (MiniLM reranks up to 20 authorized vector hits, returns up to top_k, reports an error if unavailable), CHUNKS_LEXICAL/BM25 (lexical), HYBRID/WEIGHTED_HYBRID (fusion), PARENT_CHILD, MULTI_QUERY, RERANK, GRAPH_RERANK. Unsupported graph-only, RAG generation, temporal, summary, code and unknown strategies are rejected. MULTI_QUERY/RERANK/GRAPH_RERANK without usable dependencies report vector fallback. PARENT_CHILD denotes the selected algorithm and can internally fall back to vectors when child hits are unavailable.", "default": "AUTO"},
 					"top_k":           map[string]any{"type": "integer", "description": "Number of results to return", "default": 10},
 					"collection":      map[string]any{"type": "string", "description": "Project collection name to search in. Leave empty to search all."},
 					"room":            map[string]any{"type": "string", "description": "Filter chunks by room (sub-topic) attached during cognify."},
@@ -275,7 +275,7 @@ func ToolDescriptors() []Tool {
 				"freshness":           objectSchema(map[string]any{"stale": booleanProp("True when the searched generation is not the manifest active generation."), "potentially_stale": booleanProp("True when watcher state suggests pending or failed reconciliation."), "last_indexed_at": stringProp("Most recent chunk update timestamp for the searched generation.")}),
 				"exact_read_required": booleanProp("True: callers must read the exact markdown file before treating a hit as source of truth."),
 				"answer_contract":     objectSchema(map[string]any{"required": booleanProp("Whether citations are mandatory."), "read_tool": stringProp("Tool to call before answering from a hit."), "citation_field": stringProp("Result field containing source metadata.")}),
-				"results":             arrayOfObjectsProp(searchResultItemSchema(), "Ranked workspace hits enriched with path, heading_path, and text when metadata provides them."),
+				"results":             arrayOfObjectsProp(workspaceSearchHitSchema(), "Ranked workspace hits enriched with path, heading_path, and text when metadata provides them."),
 			}),
 			InputSchema: map[string]any{
 				"type": "object",
@@ -353,7 +353,8 @@ func ToolDescriptors() []Tool {
 				"text":        stringProp("Exact UTF-8 Markdown content."),
 				"file_digest": stringProp("SHA-256 of actually read file bytes; use as expected_file_digest for cooperative CAS."),
 				"citation":    objectSchema(map[string]any{"source_id": stringProp("Stable source ID."), "source_uri": stringProp("Workspace source URI."), "read_tool": stringProp("Tool that returns this exact source."), "read_args": objectSchema(map[string]any{})}),
-				"citations":   arrayOfObjectsProp(objectSchema(map[string]any{"source_id": stringProp("Chunk source ID."), "generation": stringProp("Generation containing this chunk."), "chunk_id": stringProp("Chunk ID."), "vector_id": stringProp("Vector ID.")}), "Chunk-level citations from the manifest."),
+				"citations":   arrayOfObjectsProp(workspaceChunkCitationSchema(), "Chunk citations. Source spans are optional for older indexes and omitted when the current file digest differs."),
+				"chunks":      arrayOfObjectsProp(objectSchema(map[string]any{"source_span": workspaceSpanSchema()}), "Manifest records for the file."),
 			}),
 			InputSchema: map[string]any{
 				"type": "object",

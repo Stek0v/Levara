@@ -1,0 +1,1940 @@
+{
+  "q79a4fb8df9": {
+    "pair": "p201c8d58ad",
+    "family": "lending-prints",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s4c68506b36",
+      "s2010935575",
+      "s61a8e752bb",
+      "s519ed4e277"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "qd39cf6148d": {
+    "pair": "p052f38f15f",
+    "family": "prism-press",
+    "status": "answer",
+    "terms": [
+      "Marlow"
+    ],
+    "sources": [
+      "s8b8b22bf7a",
+      "se0807dedc3"
+    ],
+    "oracle_sources": [
+      "s8b8b22bf7a",
+      "se0807dedc3",
+      "s5c899d8b35",
+      "scd98600d5e"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q0a676c48d4": {
+    "pair": "p2d10454db6",
+    "family": "night-cameras",
+    "status": "conflict",
+    "terms": [
+      "36",
+      "41"
+    ],
+    "sources": [
+      "sdd77f41693",
+      "s89085fdb28"
+    ],
+    "oracle_sources": [
+      "s473c183aa9",
+      "s3b24c74334",
+      "s89085fdb28",
+      "sdd77f41693"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "q839e7a5d67": {
+    "pair": "p987bfd37f2",
+    "family": "tile-mural",
+    "status": "conflict",
+    "terms": [
+      "240",
+      "260"
+    ],
+    "sources": [
+      "s88e435cc74",
+      "s88879bed33"
+    ],
+    "oracle_sources": [
+      "s88e435cc74",
+      "sd575195280",
+      "s88879bed33",
+      "s0c1fae53bf"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q1a39b7cf96": {
+    "pair": "p201c8d58ad",
+    "family": "lending-prints",
+    "status": "conflict",
+    "terms": [
+      "32",
+      "35"
+    ],
+    "sources": [
+      "s2367a1d4f2",
+      "s3d7feaec57"
+    ],
+    "oracle_sources": [
+      "s2367a1d4f2",
+      "s31b899b8c9",
+      "s6ad043ddad",
+      "s3d7feaec57"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "qfac6021958": {
+    "pair": "p49b33f8a95",
+    "family": "lending-prints",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s2367a1d4f2",
+      "s31b899b8c9",
+      "s6ad043ddad",
+      "s3d7feaec57"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "q8d18cdf629": {
+    "pair": "pb02a70e175",
+    "family": "theatre-props",
+    "status": "conflict",
+    "terms": [
+      "Bertin",
+      "Sela"
+    ],
+    "sources": [
+      "s5c59e77888",
+      "s07826ca06b"
+    ],
+    "oracle_sources": [
+      "s5c59e77888",
+      "s07826ca06b",
+      "s286d982930"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "qa2331a319b": {
+    "pair": "p22214b6754",
+    "family": "amber-supper",
+    "status": "conflict",
+    "terms": [
+      "52",
+      "57"
+    ],
+    "sources": [
+      "sa71ee75b69",
+      "scf4a9ad1ef"
+    ],
+    "oracle_sources": [
+      "sa71ee75b69",
+      "scf4a9ad1ef",
+      "s0e5a38975c",
+      "s3ce36cfb58"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "q8c2b952776": {
+    "pair": "pbb3f9948ce",
+    "family": "survey-beacons",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sbe1093763e",
+      "s9d9ce86040",
+      "sd920fca3f9"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "q33e6d9a702": {
+    "pair": "pdff637346b",
+    "family": "survey-beacons",
+    "status": "conflict",
+    "terms": [
+      "ochre",
+      "violet"
+    ],
+    "sources": [
+      "s5b16963b5e",
+      "s305d6492e1"
+    ],
+    "oracle_sources": [
+      "sc02e53eadf",
+      "s305d6492e1",
+      "s5b16963b5e"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "q82560a17ed": {
+    "pair": "p6b1091f29a",
+    "family": "studio-call",
+    "status": "answer",
+    "terms": [
+      "08:45"
+    ],
+    "sources": [
+      "s11b20943c2"
+    ],
+    "oracle_sources": [
+      "s81c6e7dbfd",
+      "sa970858b4e",
+      "s11b20943c2",
+      "s69bc79494a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "q9d0479e934": {
+    "pair": "p987bfd37f2",
+    "family": "tile-mural",
+    "status": "conflict",
+    "terms": [
+      "240",
+      "260"
+    ],
+    "sources": [
+      "s6a2e4f3be9",
+      "s3667d03d2b"
+    ],
+    "oracle_sources": [
+      "s59cf252757",
+      "s3667d03d2b",
+      "s6a2e4f3be9",
+      "s4e54ba1961"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q5c4638fb20": {
+    "pair": "p7132700163",
+    "family": "prism-press",
+    "status": "answer",
+    "terms": [
+      "84"
+    ],
+    "sources": [
+      "sa91b61e6b7",
+      "se80f7517b0"
+    ],
+    "oracle_sources": [
+      "se80f7517b0",
+      "saf7a54aea0",
+      "sa91b61e6b7",
+      "s8e5ea3a6a9"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q94c62d3e69": {
+    "pair": "p330b3ab835",
+    "family": "locker-fees",
+    "status": "answer",
+    "terms": [
+      "70"
+    ],
+    "sources": [
+      "s06bd26223d"
+    ],
+    "oracle_sources": [
+      "s53521accf3",
+      "sa38556e1d6",
+      "s06bd26223d"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "qd9f4816a0d": {
+    "pair": "p1fd2370c20",
+    "family": "night-cameras",
+    "status": "answer",
+    "terms": [
+      "hexagonal"
+    ],
+    "sources": [
+      "s473c183aa9",
+      "s3b24c74334"
+    ],
+    "oracle_sources": [
+      "s473c183aa9",
+      "s3b24c74334",
+      "s89085fdb28",
+      "sdd77f41693"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "q040bb00ce0": {
+    "pair": "p3958aa86f8",
+    "family": "biscuit-shift",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s2a90a12b29",
+      "sdfa52d74bd",
+      "sb434474893"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "q844cd9619c": {
+    "pair": "pace90a3619",
+    "family": "canal-route",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sbad87831fb",
+      "s9b2581a609",
+      "s2d53c85a2d",
+      "sbd5f8ca764"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q1c4e7133bc": {
+    "pair": "pf3f32e8a52",
+    "family": "seed-house",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s91da6ee486",
+      "s17ff214cad",
+      "s343116b649",
+      "sf8c67e4f82"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q89fd36a900": {
+    "pair": "pc5bc33772a",
+    "family": "night-cameras",
+    "status": "conflict",
+    "terms": [
+      "22:17",
+      "22:23"
+    ],
+    "sources": [
+      "s1ff15b927a",
+      "sc83bc4074a"
+    ],
+    "oracle_sources": [
+      "sc83bc4074a",
+      "s29ef7f0257",
+      "s1ff15b927a",
+      "s3f00e5fff8"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "q5a5de78277": {
+    "pair": "pace90a3619",
+    "family": "canal-route",
+    "status": "conflict",
+    "terms": [
+      "Dorian",
+      "Pavo"
+    ],
+    "sources": [
+      "s0c90b2181f",
+      "sab0eb82800"
+    ],
+    "oracle_sources": [
+      "sab0eb82800",
+      "s3aab3a3bc8",
+      "s03ddaec64e",
+      "s0c90b2181f"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q70a3128196": {
+    "pair": "p290f39c595",
+    "family": "rubble-sort",
+    "status": "conflict",
+    "terms": [
+      "W914",
+      "W941"
+    ],
+    "sources": [
+      "s5bfc9861da",
+      "sf4c936df01"
+    ],
+    "oracle_sources": [
+      "sf4c936df01",
+      "sc2c76f7915",
+      "s5bfc9861da",
+      "sb09725f30e"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q94f79510f5": {
+    "pair": "p3958aa86f8",
+    "family": "biscuit-shift",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s4c5baef9ea",
+      "s3278f2d004",
+      "s37ecd4b2be"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "q8476fdd254": {
+    "pair": "p49d118b6e6",
+    "family": "echo-copy",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sd233a379b3",
+      "s2d173a7799",
+      "s0071379872",
+      "s5f88cce19d"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "qc7cff31ef4": {
+    "pair": "p929bb1e087",
+    "family": "locker-fees",
+    "status": "answer",
+    "terms": [
+      "12"
+    ],
+    "sources": [
+      "s5d4efd9a3c"
+    ],
+    "oracle_sources": [
+      "secf57373ed",
+      "s5d4efd9a3c",
+      "s9ed0fd31a9"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "qc582d7f6db": {
+    "pair": "p8f89d7f469",
+    "family": "parcel-runs",
+    "status": "answer",
+    "terms": [
+      "48"
+    ],
+    "sources": [
+      "s139e01455b"
+    ],
+    "oracle_sources": [
+      "s31a0a65474",
+      "s139e01455b",
+      "sc46b7a93d7"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "q5926e266be": {
+    "pair": "p649198a293",
+    "family": "parcel-runs",
+    "status": "conflict",
+    "terms": [
+      "34",
+      "39"
+    ],
+    "sources": [
+      "s31a0a65474",
+      "sc46b7a93d7"
+    ],
+    "oracle_sources": [
+      "s31a0a65474",
+      "s139e01455b",
+      "sc46b7a93d7"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "q74817c706a": {
+    "pair": "p7132700163",
+    "family": "prism-press",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s8b8b22bf7a",
+      "se0807dedc3",
+      "s5c899d8b35",
+      "scd98600d5e"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "qc9cb786a73": {
+    "pair": "pec220029ff",
+    "family": "tile-mural",
+    "status": "answer",
+    "terms": [
+      "Rowan"
+    ],
+    "sources": [
+      "s59cf252757"
+    ],
+    "oracle_sources": [
+      "s59cf252757",
+      "s3667d03d2b",
+      "s6a2e4f3be9",
+      "s4e54ba1961"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q1d82e88cbd": {
+    "pair": "p3544d010d1",
+    "family": "seed-house",
+    "status": "answer",
+    "terms": [
+      "11"
+    ],
+    "sources": [
+      "s91da6ee486",
+      "s343116b649"
+    ],
+    "oracle_sources": [
+      "s91da6ee486",
+      "s17ff214cad",
+      "s343116b649",
+      "sf8c67e4f82"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q4e5600b25c": {
+    "pair": "pfefe9e69e0",
+    "family": "lending-prints",
+    "status": "answer",
+    "terms": [
+      "Mirren"
+    ],
+    "sources": [
+      "s519ed4e277",
+      "s2010935575"
+    ],
+    "oracle_sources": [
+      "s4c68506b36",
+      "s2010935575",
+      "s61a8e752bb",
+      "s519ed4e277"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "qbb8d31a5de": {
+    "pair": "p72ee027b1a",
+    "family": "rubble-sort",
+    "status": "answer",
+    "terms": [
+      "Luis"
+    ],
+    "sources": [
+      "s2c88d32c86",
+      "se9a6916fb3"
+    ],
+    "oracle_sources": [
+      "s34b11f8c99",
+      "se9a6916fb3",
+      "s2c88d32c86",
+      "sca69a820c1"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q78d5e54e12": {
+    "pair": "pc21d5ee474",
+    "family": "biscuit-shift",
+    "status": "answer",
+    "terms": [
+      "720"
+    ],
+    "sources": [
+      "s3278f2d004"
+    ],
+    "oracle_sources": [
+      "s4c5baef9ea",
+      "s3278f2d004",
+      "s37ecd4b2be"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "qfcb11ffb6b": {
+    "pair": "p53bf4d6163",
+    "family": "seed-house",
+    "status": "conflict",
+    "terms": [
+      "74",
+      "79"
+    ],
+    "sources": [
+      "sf8c67e4f82",
+      "s17ff214cad"
+    ],
+    "oracle_sources": [
+      "s91da6ee486",
+      "s17ff214cad",
+      "s343116b649",
+      "sf8c67e4f82"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q811eeadb3b": {
+    "pair": "pc0889fd8a0",
+    "family": "studio-call",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s81c6e7dbfd",
+      "sa970858b4e",
+      "s11b20943c2",
+      "s69bc79494a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "qe560d5330e": {
+    "pair": "p871f75d456",
+    "family": "amber-supper",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sdc3e226450",
+      "sbef0db8901",
+      "s540067c52d",
+      "sb0b58b52e1"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "qf776152abb": {
+    "pair": "p863fe3706c",
+    "family": "studio-call",
+    "status": "conflict",
+    "terms": [
+      "21",
+      "24"
+    ],
+    "sources": [
+      "s8c8f48a880",
+      "s57b23d5c4c"
+    ],
+    "oracle_sources": [
+      "s8c8f48a880",
+      "s57b23d5c4c",
+      "s1cb205bc17",
+      "s09c92c947a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "q5df6412a2f": {
+    "pair": "p543f7f3643",
+    "family": "survey-beacons",
+    "status": "conflict",
+    "terms": [
+      "cobalt",
+      "silver"
+    ],
+    "sources": [
+      "s9d9ce86040",
+      "sd920fca3f9"
+    ],
+    "oracle_sources": [
+      "sbe1093763e",
+      "s9d9ce86040",
+      "sd920fca3f9"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "qcfaf9e03e7": {
+    "pair": "p4676dbd82e",
+    "family": "parcel-runs",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s31a0a65474",
+      "s139e01455b",
+      "sc46b7a93d7"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "qa9587add6d": {
+    "pair": "pdff637346b",
+    "family": "survey-beacons",
+    "status": "answer",
+    "terms": [
+      "ochre"
+    ],
+    "sources": [
+      "sbe1093763e"
+    ],
+    "oracle_sources": [
+      "sbe1093763e",
+      "s9d9ce86040",
+      "sd920fca3f9"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "q5fd53d9867": {
+    "pair": "p184aa27f04",
+    "family": "theatre-props",
+    "status": "conflict",
+    "terms": [
+      "Amra",
+      "Gara"
+    ],
+    "sources": [
+      "se627398ff3",
+      "s25ab8a0144"
+    ],
+    "oracle_sources": [
+      "sfb72fe2e1c",
+      "se627398ff3",
+      "s25ab8a0144"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q0bdabf0311": {
+    "pair": "pee61d0eaae",
+    "family": "tile-mural",
+    "status": "answer",
+    "terms": [
+      "36"
+    ],
+    "sources": [
+      "sd575195280"
+    ],
+    "oracle_sources": [
+      "s88e435cc74",
+      "sd575195280",
+      "s88879bed33",
+      "s0c1fae53bf"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q3ab05551c1": {
+    "pair": "p929bb1e087",
+    "family": "locker-fees",
+    "status": "conflict",
+    "terms": [
+      "12",
+      "16"
+    ],
+    "sources": [
+      "sa38556e1d6",
+      "s53521accf3"
+    ],
+    "oracle_sources": [
+      "s53521accf3",
+      "sa38556e1d6",
+      "s06bd26223d"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "q6fab3355c5": {
+    "pair": "p43e2976a9c",
+    "family": "rubble-sort",
+    "status": "conflict",
+    "terms": [
+      "27",
+      "29"
+    ],
+    "sources": [
+      "sca69a820c1",
+      "s34b11f8c99"
+    ],
+    "oracle_sources": [
+      "s34b11f8c99",
+      "se9a6916fb3",
+      "s2c88d32c86",
+      "sca69a820c1"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q411e58af1d": {
+    "pair": "p22214b6754",
+    "family": "amber-supper",
+    "status": "conflict",
+    "terms": [
+      "52",
+      "57"
+    ],
+    "sources": [
+      "s540067c52d",
+      "sbef0db8901"
+    ],
+    "oracle_sources": [
+      "sdc3e226450",
+      "sbef0db8901",
+      "s540067c52d",
+      "sb0b58b52e1"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "qe55fc2347b": {
+    "pair": "p4676dbd82e",
+    "family": "parcel-runs",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sdb63e95017",
+      "s6e81b5256a",
+      "s035a4320c0"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "qc1a52c54ee": {
+    "pair": "pf58a839c3b",
+    "family": "canal-route",
+    "status": "answer",
+    "terms": [
+      "Lintel"
+    ],
+    "sources": [
+      "sbd5f8ca764",
+      "s2d53c85a2d"
+    ],
+    "oracle_sources": [
+      "sbad87831fb",
+      "s9b2581a609",
+      "s2d53c85a2d",
+      "sbd5f8ca764"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q4768f97603": {
+    "pair": "pe8f11f4d4d",
+    "family": "echo-copy",
+    "status": "conflict",
+    "terms": [
+      "14",
+      "17"
+    ],
+    "sources": [
+      "s5f88cce19d",
+      "s2d173a7799"
+    ],
+    "oracle_sources": [
+      "sd233a379b3",
+      "s2d173a7799",
+      "s0071379872",
+      "s5f88cce19d"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "qee74019948": {
+    "pair": "p262701a811",
+    "family": "locker-fees",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "secf57373ed",
+      "s5d4efd9a3c",
+      "s9ed0fd31a9"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "qca87a46eef": {
+    "pair": "pfefe9e69e0",
+    "family": "lending-prints",
+    "status": "answer",
+    "terms": [
+      "Mirren"
+    ],
+    "sources": [
+      "s31b899b8c9",
+      "s6ad043ddad"
+    ],
+    "oracle_sources": [
+      "s2367a1d4f2",
+      "s31b899b8c9",
+      "s6ad043ddad",
+      "s3d7feaec57"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "q4e52929989": {
+    "pair": "p563e55982f",
+    "family": "amber-supper",
+    "status": "answer",
+    "terms": [
+      "26"
+    ],
+    "sources": [
+      "sb0b58b52e1",
+      "sdc3e226450"
+    ],
+    "oracle_sources": [
+      "sdc3e226450",
+      "sbef0db8901",
+      "s540067c52d",
+      "sb0b58b52e1"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "q44c03fdc93": {
+    "pair": "pc0889fd8a0",
+    "family": "studio-call",
+    "status": "answer",
+    "terms": [
+      "Nessa"
+    ],
+    "sources": [
+      "s1cb205bc17"
+    ],
+    "oracle_sources": [
+      "s8c8f48a880",
+      "s57b23d5c4c",
+      "s1cb205bc17",
+      "s09c92c947a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "qb9285eb696": {
+    "pair": "p6748475252",
+    "family": "prism-press",
+    "status": "conflict",
+    "terms": [
+      "28",
+      "31"
+    ],
+    "sources": [
+      "s5c899d8b35",
+      "scd98600d5e"
+    ],
+    "oracle_sources": [
+      "s8b8b22bf7a",
+      "se0807dedc3",
+      "s5c899d8b35",
+      "scd98600d5e"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q96f222ae72": {
+    "pair": "pbb3f9948ce",
+    "family": "survey-beacons",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sc02e53eadf",
+      "s305d6492e1",
+      "s5b16963b5e"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "qd2cafccc12": {
+    "pair": "p64192395dd",
+    "family": "reservoir-weirs",
+    "status": "conflict",
+    "terms": [
+      "61",
+      "66"
+    ],
+    "sources": [
+      "sc4b18c6752",
+      "s0655248e63"
+    ],
+    "oracle_sources": [
+      "s0655248e63",
+      "sc4b18c6752",
+      "sc7aa27428a"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "q26e8b819c7": {
+    "pair": "p53bf4d6163",
+    "family": "seed-house",
+    "status": "conflict",
+    "terms": [
+      "74",
+      "79"
+    ],
+    "sources": [
+      "s50df36f60e",
+      "s316d8aa2e7"
+    ],
+    "oracle_sources": [
+      "sce043b3ec2",
+      "s316d8aa2e7",
+      "s50df36f60e",
+      "s7156424ad4"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q0cc443f0ee": {
+    "pair": "pf7c442561e",
+    "family": "canal-route",
+    "status": "conflict",
+    "terms": [
+      "18:12",
+      "18:19"
+    ],
+    "sources": [
+      "sbad87831fb",
+      "s9b2581a609"
+    ],
+    "oracle_sources": [
+      "sbad87831fb",
+      "s9b2581a609",
+      "s2d53c85a2d",
+      "sbd5f8ca764"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q230f0a0122": {
+    "pair": "pf3f32e8a52",
+    "family": "seed-house",
+    "status": "answer",
+    "terms": [
+      "823"
+    ],
+    "sources": [
+      "s7156424ad4",
+      "sce043b3ec2"
+    ],
+    "oracle_sources": [
+      "sce043b3ec2",
+      "s316d8aa2e7",
+      "s50df36f60e",
+      "s7156424ad4"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "qdc1e099421": {
+    "pair": "p1fd2370c20",
+    "family": "night-cameras",
+    "status": "answer",
+    "terms": [
+      "hexagonal"
+    ],
+    "sources": [
+      "s29ef7f0257",
+      "s3f00e5fff8"
+    ],
+    "oracle_sources": [
+      "sc83bc4074a",
+      "s29ef7f0257",
+      "s1ff15b927a",
+      "s3f00e5fff8"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "q23c6103146": {
+    "pair": "pec220029ff",
+    "family": "tile-mural",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s88e435cc74",
+      "sd575195280",
+      "s88879bed33",
+      "s0c1fae53bf"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q118ed24e84": {
+    "pair": "pe8f11f4d4d",
+    "family": "echo-copy",
+    "status": "conflict",
+    "terms": [
+      "14",
+      "17"
+    ],
+    "sources": [
+      "s04d744ae4e",
+      "sf3793ef308"
+    ],
+    "oracle_sources": [
+      "s04d744ae4e",
+      "sf3793ef308",
+      "sa3e3a588f6",
+      "sd80b11704e"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "q2b74bc4814": {
+    "pair": "p2d10454db6",
+    "family": "night-cameras",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sc83bc4074a",
+      "s29ef7f0257",
+      "s1ff15b927a",
+      "s3f00e5fff8"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "qeba12bb9ec": {
+    "pair": "p9d3936f502",
+    "family": "echo-copy",
+    "status": "answer",
+    "terms": [
+      "19"
+    ],
+    "sources": [
+      "sd233a379b3",
+      "s0071379872"
+    ],
+    "oracle_sources": [
+      "sd233a379b3",
+      "s2d173a7799",
+      "s0071379872",
+      "s5f88cce19d"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "q0fec304e58": {
+    "pair": "p563e55982f",
+    "family": "amber-supper",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sa71ee75b69",
+      "scf4a9ad1ef",
+      "s0e5a38975c",
+      "s3ce36cfb58"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "q6aadd449c4": {
+    "pair": "p871f75d456",
+    "family": "amber-supper",
+    "status": "answer",
+    "terms": [
+      "18"
+    ],
+    "sources": [
+      "s0e5a38975c",
+      "s3ce36cfb58"
+    ],
+    "oracle_sources": [
+      "sa71ee75b69",
+      "scf4a9ad1ef",
+      "s0e5a38975c",
+      "s3ce36cfb58"
+    ],
+    "skills": [
+      "relative-date",
+      "entity"
+    ]
+  },
+  "qea3c2b63d7": {
+    "pair": "p863fe3706c",
+    "family": "studio-call",
+    "status": "conflict",
+    "terms": [
+      "21",
+      "24"
+    ],
+    "sources": [
+      "s69bc79494a",
+      "s81c6e7dbfd"
+    ],
+    "oracle_sources": [
+      "s81c6e7dbfd",
+      "sa970858b4e",
+      "s11b20943c2",
+      "s69bc79494a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "qdeee56877c": {
+    "pair": "p43e2976a9c",
+    "family": "rubble-sort",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sf4c936df01",
+      "sc2c76f7915",
+      "s5bfc9861da",
+      "sb09725f30e"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q296cc3cd56": {
+    "pair": "p330b3ab835",
+    "family": "locker-fees",
+    "status": "conflict",
+    "terms": [
+      "70",
+      "75"
+    ],
+    "sources": [
+      "s9ed0fd31a9",
+      "secf57373ed"
+    ],
+    "oracle_sources": [
+      "secf57373ed",
+      "s5d4efd9a3c",
+      "s9ed0fd31a9"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "q8795d55af0": {
+    "pair": "p0747458d9c",
+    "family": "reservoir-weirs",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s0655248e63",
+      "sc4b18c6752",
+      "sc7aa27428a"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "q58d0b41c0e": {
+    "pair": "p0747458d9c",
+    "family": "reservoir-weirs",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s0c5540c932",
+      "sd7d710a160",
+      "seb0d061299"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "q87e24bf454": {
+    "pair": "p052f38f15f",
+    "family": "prism-press",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "se80f7517b0",
+      "saf7a54aea0",
+      "sa91b61e6b7",
+      "s8e5ea3a6a9"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "q6c5619727e": {
+    "pair": "pb02a70e175",
+    "family": "theatre-props",
+    "status": "answer",
+    "terms": [
+      "Bertin"
+    ],
+    "sources": [
+      "sfb72fe2e1c"
+    ],
+    "oracle_sources": [
+      "sfb72fe2e1c",
+      "se627398ff3",
+      "s25ab8a0144"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "qda3a490c43": {
+    "pair": "p262701a811",
+    "family": "locker-fees",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s53521accf3",
+      "sa38556e1d6",
+      "s06bd26223d"
+    ],
+    "skills": [
+      "units",
+      "entity"
+    ]
+  },
+  "q39bcd12e55": {
+    "pair": "p12bb46d1f5",
+    "family": "reservoir-weirs",
+    "status": "answer",
+    "terms": [
+      "43"
+    ],
+    "sources": [
+      "sc7aa27428a"
+    ],
+    "oracle_sources": [
+      "s0655248e63",
+      "sc4b18c6752",
+      "sc7aa27428a"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "q7678a41773": {
+    "pair": "p290f39c595",
+    "family": "rubble-sort",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s34b11f8c99",
+      "se9a6916fb3",
+      "s2c88d32c86",
+      "sca69a820c1"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q1350a879e3": {
+    "pair": "p8f89d7f469",
+    "family": "parcel-runs",
+    "status": "conflict",
+    "terms": [
+      "48",
+      "51"
+    ],
+    "sources": [
+      "s035a4320c0",
+      "s6e81b5256a"
+    ],
+    "oracle_sources": [
+      "sdb63e95017",
+      "s6e81b5256a",
+      "s035a4320c0"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "q4b61257fc0": {
+    "pair": "p3544d010d1",
+    "family": "seed-house",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sce043b3ec2",
+      "s316d8aa2e7",
+      "s50df36f60e",
+      "s7156424ad4"
+    ],
+    "skills": [
+      "multi-hop",
+      "location"
+    ]
+  },
+  "q3ec0a86a85": {
+    "pair": "pee61d0eaae",
+    "family": "tile-mural",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s59cf252757",
+      "s3667d03d2b",
+      "s6a2e4f3be9",
+      "s4e54ba1961"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "qb455b59ff1": {
+    "pair": "p72ee027b1a",
+    "family": "rubble-sort",
+    "status": "answer",
+    "terms": [
+      "Luis"
+    ],
+    "sources": [
+      "sc2c76f7915",
+      "sb09725f30e"
+    ],
+    "oracle_sources": [
+      "sf4c936df01",
+      "sc2c76f7915",
+      "s5bfc9861da",
+      "sb09725f30e"
+    ],
+    "skills": [
+      "multi-hop",
+      "parallel-measure"
+    ]
+  },
+  "q5649f989ed": {
+    "pair": "p6748475252",
+    "family": "prism-press",
+    "status": "conflict",
+    "terms": [
+      "28",
+      "31"
+    ],
+    "sources": [
+      "s8e5ea3a6a9",
+      "saf7a54aea0"
+    ],
+    "oracle_sources": [
+      "se80f7517b0",
+      "saf7a54aea0",
+      "sa91b61e6b7",
+      "s8e5ea3a6a9"
+    ],
+    "skills": [
+      "multi-hop",
+      "identity"
+    ]
+  },
+  "qa31a7fd3d0": {
+    "pair": "p9d3936f502",
+    "family": "echo-copy",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s04d744ae4e",
+      "sf3793ef308",
+      "sa3e3a588f6",
+      "sd80b11704e"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "qee61c0044c": {
+    "pair": "pc5bc33772a",
+    "family": "night-cameras",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s473c183aa9",
+      "s3b24c74334",
+      "s89085fdb28",
+      "sdd77f41693"
+    ],
+    "skills": [
+      "multi-hop",
+      "conflict",
+      "missing-link"
+    ]
+  },
+  "q1524012b12": {
+    "pair": "p08a062bb5b",
+    "family": "biscuit-shift",
+    "status": "answer",
+    "terms": [
+      "44"
+    ],
+    "sources": [
+      "sdfa52d74bd"
+    ],
+    "oracle_sources": [
+      "s2a90a12b29",
+      "sdfa52d74bd",
+      "sb434474893"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "q716d9e0667": {
+    "pair": "p6b1091f29a",
+    "family": "studio-call",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s8c8f48a880",
+      "s57b23d5c4c",
+      "s1cb205bc17",
+      "s09c92c947a"
+    ],
+    "skills": [
+      "temporal",
+      "boundary"
+    ]
+  },
+  "qba1e0a0ade": {
+    "pair": "p5d1bd44571",
+    "family": "theatre-props",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sfb72fe2e1c",
+      "se627398ff3",
+      "s25ab8a0144"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q6544444320": {
+    "pair": "p49b33f8a95",
+    "family": "lending-prints",
+    "status": "conflict",
+    "terms": [
+      "82",
+      "87"
+    ],
+    "sources": [
+      "s61a8e752bb",
+      "s4c68506b36"
+    ],
+    "oracle_sources": [
+      "s4c68506b36",
+      "s2010935575",
+      "s61a8e752bb",
+      "s519ed4e277"
+    ],
+    "skills": [
+      "temporal",
+      "supersession"
+    ]
+  },
+  "q88ad80310f": {
+    "pair": "pf7c442561e",
+    "family": "canal-route",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "sab0eb82800",
+      "s3aab3a3bc8",
+      "s03ddaec64e",
+      "s0c90b2181f"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q484205212c": {
+    "pair": "p64192395dd",
+    "family": "reservoir-weirs",
+    "status": "answer",
+    "terms": [
+      "61"
+    ],
+    "sources": [
+      "s0c5540c932"
+    ],
+    "oracle_sources": [
+      "s0c5540c932",
+      "sd7d710a160",
+      "seb0d061299"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "qb547948f50": {
+    "pair": "p184aa27f04",
+    "family": "theatre-props",
+    "status": "answer",
+    "terms": [
+      "Amra"
+    ],
+    "sources": [
+      "s286d982930"
+    ],
+    "oracle_sources": [
+      "s5c59e77888",
+      "s07826ca06b",
+      "s286d982930"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  },
+  "q224869ebe5": {
+    "pair": "p649198a293",
+    "family": "parcel-runs",
+    "status": "answer",
+    "terms": [
+      "34"
+    ],
+    "sources": [
+      "sdb63e95017"
+    ],
+    "oracle_sources": [
+      "sdb63e95017",
+      "s6e81b5256a",
+      "s035a4320c0"
+    ],
+    "skills": [
+      "effective-time",
+      "same-entity"
+    ]
+  },
+  "q35f03bc620": {
+    "pair": "p08a062bb5b",
+    "family": "biscuit-shift",
+    "status": "conflict",
+    "terms": [
+      "44",
+      "49"
+    ],
+    "sources": [
+      "s4c5baef9ea",
+      "s37ecd4b2be"
+    ],
+    "oracle_sources": [
+      "s4c5baef9ea",
+      "s3278f2d004",
+      "s37ecd4b2be"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "qf7327c4b27": {
+    "pair": "p543f7f3643",
+    "family": "survey-beacons",
+    "status": "answer",
+    "terms": [
+      "cobalt"
+    ],
+    "sources": [
+      "sc02e53eadf"
+    ],
+    "oracle_sources": [
+      "sc02e53eadf",
+      "s305d6492e1",
+      "s5b16963b5e"
+    ],
+    "skills": [
+      "identity",
+      "attribute"
+    ]
+  },
+  "q00294f4686": {
+    "pair": "p12bb46d1f5",
+    "family": "reservoir-weirs",
+    "status": "conflict",
+    "terms": [
+      "43",
+      "47"
+    ],
+    "sources": [
+      "seb0d061299",
+      "sd7d710a160"
+    ],
+    "oracle_sources": [
+      "s0c5540c932",
+      "sd7d710a160",
+      "seb0d061299"
+    ],
+    "skills": [
+      "entity",
+      "conflict"
+    ]
+  },
+  "q50a7c1198a": {
+    "pair": "pf58a839c3b",
+    "family": "canal-route",
+    "status": "answer",
+    "terms": [
+      "Lintel"
+    ],
+    "sources": [
+      "s3aab3a3bc8",
+      "s03ddaec64e"
+    ],
+    "oracle_sources": [
+      "sab0eb82800",
+      "s3aab3a3bc8",
+      "s03ddaec64e",
+      "s0c90b2181f"
+    ],
+    "skills": [
+      "relative-date",
+      "multi-hop"
+    ]
+  },
+  "q7b352f0755": {
+    "pair": "pc21d5ee474",
+    "family": "biscuit-shift",
+    "status": "conflict",
+    "terms": [
+      "720",
+      "780"
+    ],
+    "sources": [
+      "sb434474893",
+      "s2a90a12b29"
+    ],
+    "oracle_sources": [
+      "s2a90a12b29",
+      "sdfa52d74bd",
+      "sb434474893"
+    ],
+    "skills": [
+      "requested-property",
+      "quantity"
+    ]
+  },
+  "q0d7d8fdc8a": {
+    "pair": "p49d118b6e6",
+    "family": "echo-copy",
+    "status": "answer",
+    "terms": [
+      "Sable"
+    ],
+    "sources": [
+      "sa3e3a588f6",
+      "sd80b11704e"
+    ],
+    "oracle_sources": [
+      "s04d744ae4e",
+      "sf3793ef308",
+      "sa3e3a588f6",
+      "sd80b11704e"
+    ],
+    "skills": [
+      "multi-hop",
+      "attribute"
+    ]
+  },
+  "q2a873a6f03": {
+    "pair": "p5d1bd44571",
+    "family": "theatre-props",
+    "status": "unknown",
+    "terms": [],
+    "sources": [],
+    "oracle_sources": [
+      "s5c59e77888",
+      "s07826ca06b",
+      "s286d982930"
+    ],
+    "skills": [
+      "role",
+      "scope"
+    ]
+  }
+}

@@ -470,17 +470,21 @@ func (h *mcpHandler) toolReconcileMemory(ctx context.Context, args map[string]an
 			if !apply {
 				continue
 			}
-			vec, embErr := h.Embed(ctx, mr.key+" "+mr.value)
+			vec, version, embErr := h.EmbedCollection(ctx, sidecar, mr.key+" "+mr.value, false)
 			if embErr != nil {
 				rep.RepairFailed++
 				metrics.MemoryReconcile.WithLabelValues("repair_failed").Inc()
 				continue
 			}
-			meta, _ := json.Marshal(map[string]string{
+			metadata := map[string]string{
 				"key": mr.key, "value": mr.value, "type": mr.mtype,
 				"collection": strings.TrimPrefix(strings.TrimPrefix(sidecar, "_memories_"), "_memories"),
 				"memory_id":  mr.id,
-			})
+			}
+			if version != "" {
+				metadata["embedding_version"] = version
+			}
+			meta, _ := json.Marshal(metadata)
 			if insErr := h.cfg.Collections.Insert(sidecar, mr.id, vec, meta); insErr != nil {
 				rep.RepairFailed++
 				metrics.MemoryReconcile.WithLabelValues("repair_failed").Inc()
