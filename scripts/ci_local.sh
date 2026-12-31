@@ -103,8 +103,7 @@ run_job vet_build bash -c 'go vet ./... && go build ./...'
 # go1.27.x bumped the stdlib export-data format beyond what
 # golangci-lint (v2.15.0 at the time of writing) can decode. The lint job
 # therefore pins GOTOOLCHAIN=go1.26.6 (the go.mod language directive);
-# all other jobs build and test on the go1.27.3 toolchain line, which
-# carries the GO-2026-6809 stdlib fix.
+# Other jobs use the toolchain selected by go.mod.
 run_job golangci-lint env GOTOOLCHAIN=go1.26.6 "$GOLANGCI" run --timeout=5m ./cmd/... ./docs/... ./internal/... ./pipeline/... ./pkg/... ./proto/...
 
 run_job test bash -c "go list ./... | grep -v '/webui/node_modules/' | grep -v '/internal/http\$' | xargs go test -count=1"
