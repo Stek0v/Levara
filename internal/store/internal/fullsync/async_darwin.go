@@ -47,9 +47,10 @@ func Sync(fd uintptr) error {
 	r.done.Lock()
 	C.fullSync(C.int(fd), C.uintptr_t(h))
 	r.done.Lock()
+	errno := r.errno
 	r.done.Unlock()
-	if r.errno != 0 {
-		return r.errno
+	if errno != 0 {
+		return errno
 	}
 	return nil
 }

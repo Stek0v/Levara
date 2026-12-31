@@ -809,10 +809,10 @@ func TestTinyReplacementCycle(t *testing.T) {
 	for i := 0; i <= exactScanSlots; i++ {
 		v := []float32{0, 0, 1}
 		id := "current"
-		switch {
-		case i == 0:
+		switch i {
+		case 0:
 			v = []float32{1, 0, 0}
-		case i == 1 || i == exactScanSlots-1:
+		case 1, exactScanSlots - 1:
 			h.MarkDeleted(h.Nodes[id].ArenaOffset)
 			v = []float32{0, 1, 0}
 		default:

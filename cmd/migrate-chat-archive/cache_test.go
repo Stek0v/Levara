@@ -170,7 +170,8 @@ func TestArchiveCacheScopesRequireAttestedBuildAndSelectedWeights(t *testing.T) 
 		return s
 	}
 	first := scope(file)
-	if scope(file) != first || scope("") == scope("") {
+	unpinned := scope("")
+	if scope(file) != first || scope("") == unpinned {
 		t.Fatal("only a pinned file and attested runtime may share across process restarts")
 	}
 	build.Store("second-build")

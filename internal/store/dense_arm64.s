@@ -1,4 +1,4 @@
-//go:build !purego
+//go:build !purego && go1.27
 
 #include "textflag.h"
 

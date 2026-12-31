@@ -136,7 +136,7 @@ func (r *personalRegistry) adopt(path, id string, move bool, t *personalTransfer
 		return err
 	}
 	if sum != t.Digest {
-		return errors.New("Personal transfer integrity mismatch")
+		return errors.New("personal transfer integrity mismatch")
 	}
 	return r.bind(id, path, move)
 }

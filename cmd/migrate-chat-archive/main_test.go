@@ -50,7 +50,7 @@ func testOrigin(t *testing.T, failAt *atomic.Int64, onEmbed ...func(int64)) stri
 				notify(n)
 			}
 			if failAt.Load() == n {
-				http.Error(w, "temporary", 503)
+				http.Error(w, "temporary", http.StatusServiceUnavailable)
 				return
 			}
 			var data []map[string]any

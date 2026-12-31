@@ -1,4 +1,4 @@
-//go:build !arm64 || purego
+//go:build !arm64 || purego || !go1.27
 
 package store
 

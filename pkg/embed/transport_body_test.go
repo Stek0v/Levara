@@ -20,7 +20,7 @@ func TestTransportBody(t *testing.T) {
 		case "/truncated":
 			w.Header().Set("Content-Length", "100")
 		case "/error":
-			http.Error(w, strings.Repeat("x", 8192)+"unexpected tail", 503)
+			http.Error(w, strings.Repeat("x", 8192)+"unexpected tail", http.StatusServiceUnavailable)
 			return
 		}
 		fmt.Fprint(w, payload)

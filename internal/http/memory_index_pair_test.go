@@ -87,7 +87,9 @@ func checkIndexPair(t *testing.T, short bool) {
 		if !<-done || len(batch) != 2 || len(inputs) != 0 {
 			t.Fatalf("requests: %v + %d", batch, len(inputs))
 		}
-		if !(batch[0] == "first A" && batch[1] == "second B" || batch[0] == "second B" && batch[1] == "first A") {
+		forward := batch[0] == "first A" && batch[1] == "second B"
+		reverse := batch[0] == "second B" && batch[1] == "first A"
+		if !forward && !reverse {
 			t.Fatalf("unexpected inputs: %v", batch)
 		}
 		if short {

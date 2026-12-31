@@ -17,7 +17,7 @@ func MigratePersonalSQLite(db *sql.DB) error {
 // has matched the closed file to the private registry under its writer lease.
 func MigratePersonalWithHistory(db *sql.DB, history *PersonalHistory) error {
 	if activeDBProvider != DBSQLite {
-		return fmt.Errorf("Personal requires SQLite")
+		return fmt.Errorf("personal requires SQLite")
 	}
 	ctx := context.Background()
 	if err := personalDDL(ctx, db, schemaDDL()); err != nil {

@@ -590,7 +590,7 @@ func runServer() (result error) {
 	pgDSN := sqlRuntime.DSN
 	pgDB := sqlRuntime.DB
 	// A newly published private database cannot contain abandoned uploads.
-	if pgDB != nil && !(creating && personalCore) {
+	if pgDB != nil && (!creating || !personalCore) {
 		writer, err := ingest.NewMetadataWriterForStorage(pgDB, fileStore)
 		if err != nil {
 			log.Fatalf("ingest storage configuration: %v", err)
