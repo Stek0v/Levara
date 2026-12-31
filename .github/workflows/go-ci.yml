@@ -195,11 +195,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Install the project toolchain on PATH for the scanner and its subprocesses.
+      - id: toolchain
+        run: awk '$1 == "toolchain" {print "version=" substr($2,3)}' go.mod >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: ${{ steps.toolchain.outputs.version }}
           cache-dependency-path: go.sum
-      - run: GOTOOLCHAIN="$(go env GOVERSION)" go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
       - run: govulncheck ./...
 
   webui:
