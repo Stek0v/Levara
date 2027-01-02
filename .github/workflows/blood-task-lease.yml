@@ -1,0 +1,49 @@
+name: Blood task lease model
+
+on:
+  pull_request:
+    paths: &task_runtime_paths
+      - '.github/workflows/blood-task-lease.yml'
+      - 'cmd/server/main.go'
+      - 'internal/http/api.go'
+      - 'internal/http/schema.go'
+      - 'internal/http/task*.go'
+      - 'pkg/mcp/task*.go'
+      - 'pkg/mcp/tool_task*.go'
+      - 'pkg/mcp/tools_light.go'
+      - 'pkg/mcp/tools_long_horizon.go'
+      - 'experiments/task-lease-blood/**'
+  push:
+    branches: [main]
+    paths: *task_runtime_paths
+
+permissions:
+  contents: read
+
+jobs:
+  blood-task-lease:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/task-lease-blood
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the lease model with Blood 0.0.30
+        run: |
+          tool_dir="$RUNNER_TEMP/blood-0.0.30"
+          archive='blood-0.0.30-linux-x86_64.tar.gz'
+          mkdir -p "$tool_dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/anomalyco/blood/releases/download/v0.0.30/$archive" \
+            --output "$tool_dir/$archive"
+          printf '%s  %s\n' '634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab' "$tool_dir/$archive" | sha256sum --check
+          tar -xzf "$tool_dir/$archive" -C "$tool_dir"
+
+          blood="$tool_dir/blood"
+          "$blood" --version
+          "$blood" pkg fetch
+          "$blood" --frozen test --engine native --show-output

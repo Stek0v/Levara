@@ -1,0 +1,128 @@
+@derive(Copy, Eq, Ord, Hash, Show)
+priv enum Worker { A, B }
+
+@derive(Copy, Eq, Ord, Hash, Show)
+priv struct Claim {
+    worker: Worker,
+    attempt: u8,
+}
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct State {
+    current: Option<Claim>,
+    first: Option<Claim>,
+    live: bool,
+    first_receipt: bool,
+    second_receipt: bool,
+    stale_receipt_written: bool,
+}
+
+@derive(Copy, Eq, Ord, Hash, Show)
+priv enum Action {
+    ClaimStep(Worker),
+    Expire,
+    WriteReceipt(Claim),
+}
+
+@derive(Copy)
+priv struct LeaseModel {
+    ignore_receipt_binding: bool,
+}
+
+impl verify.Model<State, Action> for LeaseModel {
+    fn init(_model: Self, mut out: Vec<State>) {
+        out.push(State {
+            current: .None, first: .None, live: false,
+            first_receipt: false, second_receipt: false, stale_receipt_written: false,
+        })
+    }
+
+    fn actions(model: Self, state: State, mut out: Vec<Action>) {
+        let inputs: Vec<Action> = [
+            .ClaimStep(.A), .ClaimStep(.B), .Expire,
+            .WriteReceipt(Claim { worker: .A, attempt: 1 }),
+            .WriteReceipt(Claim { worker: .B, attempt: 1 }),
+            .WriteReceipt(Claim { worker: .A, attempt: 2 }),
+            .WriteReceipt(Claim { worker: .B, attempt: 2 }),
+        ]
+        for action in inputs {
+            if verify.Model.step(model, state, action).is_some() { out.push(action) }
+        }
+    }
+
+    fn step(model: Self, state: State, action: Action) -> Option<State> {
+        let next = state
+        match action {
+            Action.ClaimStep(worker) => {
+                if state.live { return .None }
+                // ponytail: one step can be claimed twice, by two different workers.
+                let attempt: u8 = if state.current is .Some(old) {
+                    if old.attempt != 1 || old.worker == worker { return .None }
+                    2
+                } else { 1 }
+                let claim = Claim { worker, attempt }
+                if attempt == 1 { next.first = .Some(claim) }
+                next.current = .Some(claim)
+                next.live = true
+            },
+            Action.Expire => {
+                if !state.live { return .None }
+                next.live = false
+            },
+            Action.WriteReceipt(claim) => {
+                let current = state.current == .Some(claim)
+                let former = state.first == .Some(claim)
+                if !state.live || (!current && !(model.ignore_receipt_binding && former)) {
+                    return .None
+                }
+                if claim.attempt == 1 {
+                    if state.first_receipt { return .None }
+                    next.first_receipt = true
+                } else {
+                    if state.second_receipt { return .None }
+                    next.second_receipt = true
+                }
+                next.stale_receipt_written = state.stale_receipt_written || !current
+            },
+        }
+        .Some(next)
+    }
+
+    fn check(_model: Self, state: State, mut broken: Vec<verify.FailureId>) {
+        if state.stale_receipt_written {
+            broken.push(verify.FailureId.invariant("receipt", .Custom("stale claim wrote a receipt")))
+        }
+    }
+}
+
+test "all reachable states reject stale receipt writes" {
+    let model = LeaseModel { ignore_receipt_binding: false }
+    let report = verify.spec<LeaseModel, State, Action>(model).try_explore(.{ name: "lease-receipts" })
+    let assert .Proved { stats: .Graph { states, edges, .. } } = report.verdict
+    let _ = dbg(states)
+    let _ = dbg(edges)
+}
+
+test "only the replacement writes after expiry and reclaim" {
+    let model = LeaseModel { ignore_receipt_binding: false }
+    let starts: Vec<State> = []
+    verify.Model.init(model, mut starts)
+    let old = Claim { worker: .A, attempt: 1 }
+    let replacement = Claim { worker: .B, attempt: 2 }
+    let assert .Some(held) = verify.Model.step(model, starts[0], .ClaimStep(.A))
+    assert verify.Model.step(model, held, .ClaimStep(.B)).is_none()
+    let assert .Some(expired) = verify.Model.step(model, held, .Expire)
+    assert verify.Model.step(model, expired, .WriteReceipt(old)).is_none()
+    let assert .Some(reclaimed) = verify.Model.step(model, expired, .ClaimStep(.B))
+    assert verify.Model.step(model, reclaimed, .WriteReceipt(old)).is_none()
+    let assert .Some(written) = verify.Model.step(model, reclaimed, .WriteReceipt(replacement))
+    assert written.second_receipt && !written.first_receipt
+}
+
+test "missing receipt binding yields a four step counterexample" {
+    let model = LeaseModel { ignore_receipt_binding: true }
+    let report = verify.spec<LeaseModel, State, Action>(model).try_explore(.{ name: "broken-lease-receipts" })
+    let assert .Violated { witness: .Trace { steps, .. }, .. } = report.verdict
+    assert steps.len() == 4
+    let _ = dbg(steps)
+}
