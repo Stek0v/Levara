@@ -46,6 +46,25 @@ is insufficient. Current request/error behavior is exercised by
 [transport tests](../internal/http/mcp_latest_test.go) and
 [authentication tests](../internal/http/mcp_latest_auth_test.go).
 
+## A2A evidence pilot
+
+Set `LEVARA_LONG_HORIZON_RUNTIME=1` and `LEVARA_A2A_PUBLIC_URL` to the server's
+HTTPS origin, for example `https://levara.example.com`. Loopback HTTP is supported
+for local testing. The pilot requires the Task Runtime SQL database.
+
+Discover `verify-task-evidence` at `/.well-known/agent-card.json`. Send an A2A
+1.0 JSON-RPC `SendMessage` request to the advertised `/api/v1/a2a` endpoint with
+`A2A-Version: 1.0`, a Levara bearer token, and one data part containing
+`{"task_id":"<existing Levara task UUID>"}`. Use a fresh message with role
+`ROLE_USER` and a `messageId`.
+
+The reply is a direct A2A message with the observed Levara task version, a
+`valid` verdict and counts for missing, stale or failed receipts, incomplete
+steps, active blockers and leases. It also reports whether a reviewer is
+required and satisfied. The caller must own the task, and artifact reads
+use the caller's current permissions. Shared tasks are excluded. The pilot
+does not create A2A tasks or write to the Task Runtime ledger.
+
 ## Choose a workflow
 
 - Upload files or text, check extraction/indexing, search with source evidence:

@@ -1036,6 +1036,49 @@ func containsString(values []string, needle string) bool {
 	return false
 }
 
+// TaskEvidenceReport summarizes the observed evidence without exposing receipt contents.
+type TaskEvidenceReport struct {
+	TaskID              string `json:"task_id"`
+	Version             int    `json:"version"`
+	Valid               bool   `json:"valid"`
+	MissingReceiptCount int    `json:"missing_receipt_count"`
+	StaleReceiptCount   int    `json:"stale_receipt_count"`
+	FailedReceiptCount  int    `json:"failed_receipt_count"`
+	IncompleteStepCount int    `json:"incomplete_step_count"`
+	ActiveBlockerCount  int    `json:"active_blocker_count"`
+	ActiveLeaseCount    int    `json:"active_lease_count"`
+	AuditRequired       bool   `json:"audit_required"`
+	ReviewerSatisfied   bool   `json:"reviewer_satisfied"`
+}
+
+// ReadOwnedTaskEvidence evaluates an existing task under the caller's
+// authorization fence. It neither records a heartbeat nor modifies the ledger.
+func ReadOwnedTaskEvidence(ctx context.Context, deps Deps, tx *sql.Tx, policy access.SQLPolicy, taskID string) (TaskEvidenceReport, error) {
+	if tx == nil || policy.DB != deps.DB() {
+		return TaskEvidenceReport{}, errors.New("task evidence requires an authorization transaction")
+	}
+	actor := deps.MetadataActor(ctx)
+	if actor.UserID == "" || actor.TrustedLocal || actor.Credential.Kind == "" {
+		return TaskEvidenceReport{}, sql.ErrNoRows
+	}
+	var owned int
+	if err := tx.QueryRowContext(ctx, deps.Q("SELECT 1 FROM tasks WHERE id=$1 AND owner_id=$2"), taskID, actor.UserID).Scan(&owned); err != nil {
+		return TaskEvidenceReport{}, err
+	}
+	ctx = context.WithValue(ctx, artifactReadPolicyKey{}, policy.WithReadTransaction(tx))
+	v, version, err := validateTask(ctx, deps, taskID, actor.UserID, "completion", tx)
+	if err != nil {
+		return TaskEvidenceReport{}, err
+	}
+	return TaskEvidenceReport{
+		TaskID: taskID, Version: version, Valid: v.Valid,
+		MissingReceiptCount: len(v.MissingReceipts), StaleReceiptCount: len(v.StaleReceipts),
+		FailedReceiptCount: len(v.FailedReceipts), IncompleteStepCount: len(v.IncompleteSteps),
+		ActiveBlockerCount: len(v.ActiveBlockers), ActiveLeaseCount: len(v.ActiveLeases),
+		AuditRequired: v.AuditRequired, ReviewerSatisfied: v.ReviewerSatisfied,
+	}, nil
+}
+
 func ToolTaskValidate(ctx context.Context, deps Deps, args map[string]any) ToolResult {
 	if deps.DB() == nil {
 		return toolError("database not configured")

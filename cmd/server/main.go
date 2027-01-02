@@ -743,6 +743,10 @@ func runServer() (result error) {
 		return c.Next()
 	})
 
+	a2aOrigin := strings.TrimSpace(os.Getenv("LEVARA_A2A_PUBLIC_URL"))
+	if a2aOrigin != "" {
+		vectorHttp.RegisterA2AEvidenceBearerGuard(api)
+	}
 	api.Use(vectorHttp.JWTMiddlewareWithOIDC(authCfg.JWTSecret, *requireAuth, oidcAuth, authCfg.CookieOrigins...))
 	api.Use(vectorHttp.APIKeyPermissionMiddleware())
 
@@ -1185,6 +1189,9 @@ func runServer() (result error) {
 	}
 	// MCP (Model Context Protocol) server — JSON-RPC 2.0 for AI agent integration
 	vectorHttp.RegisterMCPAPI(app, mcpCfg)
+	if err := vectorHttp.RegisterA2ATaskEvidence(app, api, mcpCfg, a2aOrigin); err != nil {
+		return fmt.Errorf("A2A task evidence: %w", err)
+	}
 	if !creating || !personalCore {
 		vectorHttp.StartConsolidationRecovery(mcpCfg)
 	}
